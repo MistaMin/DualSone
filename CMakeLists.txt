@@ -19,13 +19,28 @@ project(DualLoudnessComp VERSION ${DUALSONE_VERSION_STR})
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# JUCE is not vendored here; by default use the copy Min Comp already checks out.
-set(JUCE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../Min Comp/HarmonicCompressor/JUCE" CACHE PATH "JUCE checkout")
-add_subdirectory("${JUCE_ROOT}" "${CMAKE_CURRENT_BINARY_DIR}/juce")
+include(FetchContent)
 
-# GoodLookinUI (toolkit repo, checked out separately, as for HybridEQ and Harmonic Compressor).
+# JUCE and GoodLookinUI are not vendored. Local builds use the sibling checkouts below; when they are not
+# there (CI), the same pinned revisions are fetched.
+set(JUCE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../Min Comp/HarmonicCompressor/JUCE" CACHE PATH "JUCE checkout")
+if(EXISTS "${JUCE_ROOT}/CMakeLists.txt")
+    add_subdirectory("${JUCE_ROOT}" "${CMAKE_CURRENT_BINARY_DIR}/juce")
+else()
+    FetchContent_Declare(juce GIT_REPOSITORY https://github.com/juce-framework/JUCE.git GIT_TAG 8.0.15 GIT_SHALLOW TRUE)
+    FetchContent_MakeAvailable(juce)
+    set(JUCE_ROOT "${juce_SOURCE_DIR}" CACHE PATH "JUCE checkout" FORCE)
+endif()
+
 set(GOODLOOKINUI_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../HybridEQ/third_party/GoodLookinUI" CACHE PATH "GoodLookinUI toolkit location")
-add_subdirectory("${GOODLOOKINUI_ROOT}" "${CMAKE_CURRENT_BINARY_DIR}/goodlookinui")
+if(EXISTS "${GOODLOOKINUI_ROOT}/CMakeLists.txt")
+    add_subdirectory("${GOODLOOKINUI_ROOT}" "${CMAKE_CURRENT_BINARY_DIR}/goodlookinui")
+else()
+    FetchContent_Declare(goodlookinui GIT_REPOSITORY https://github.com/MistaMin/GoodLookinUI.git
+                         GIT_TAG 54ad7984b63daf4008ddc9844cb7c21f0238005a)
+    FetchContent_MakeAvailable(goodlookinui)
+    set(GOODLOOKINUI_ROOT "${goodlookinui_SOURCE_DIR}" CACHE PATH "GoodLookinUI toolkit location" FORCE)
+endif()
 set_target_properties(goodlookinui goodlookinui_juce PROPERTIES SYSTEM TRUE)   # toolkit headers: not ours to warn about
 
 # The knob design (style, colour, label, position) is a GoodLookinUI CSV, embedded at build time.
@@ -71,7 +86,6 @@ juce_add_plugin(DualLoudnessComp
 
 option(DUALSONE_BUILD_CLAP "Build the CLAP plugin" ON)
 if(DUALSONE_BUILD_CLAP)
-    include(FetchContent)
     set(DUALSONE_CLAP_EXT_SOURCE "" CACHE PATH "Use an existing clap-juce-extensions checkout")
     if(DUALSONE_CLAP_EXT_SOURCE)
         set(FETCHCONTENT_SOURCE_DIR_CLAP-JUCE-EXTENSIONS "${DUALSONE_CLAP_EXT_SOURCE}")
