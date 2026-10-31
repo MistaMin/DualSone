@@ -246,12 +246,12 @@ private:
     juce::ParameterAttachment attachment;
 };
 
-// Key bank for a UI-only choice (the skin): not a host parameter, calls back instead.
-class SkinSwitch : public KeyBankBase
+// Key bank for a UI-only choice (the look, the waterfall view): not a host parameter, calls back instead.
+class CallbackKeys : public KeyBankBase
 {
 public:
-    SkinSwitch (int initial, std::function<void (int)> onChoose)
-        : KeyBankBase (juce::StringArray (theme::skinNames, theme::numSkins)), callback (std::move (onChoose))
+    CallbackKeys (juce::StringArray keyNames, int initial, std::function<void (int)> onChoose)
+        : KeyBankBase (std::move (keyNames)), callback (std::move (onChoose))
     {
         selected = initial;
     }

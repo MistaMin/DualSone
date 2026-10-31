@@ -35,7 +35,7 @@ inline const std::vector<Def>& all()
         { "slowRatio",     "Slow Ratio",      "Slow engine (loudness)", Kind::Float, 1, 10, 2, 2.5f, ":1" },
         { "slowAttack",    "Slow Attack",     "Slow engine (loudness)", Kind::Float, 50, 5000, 800, 500, "ms" },
         { "slowRelease",   "Slow Release",    "Slow engine (loudness)", Kind::Float, 100, 10000, 2500, 1500, "ms" },
-        { "slowWindow",    "Slow Window",     "Slow engine (loudness)", Kind::Choice, 0, 2, 0, 0, "", { "400 ms", "3 s", "200 ms" } },
+        { "slowWindow",    "Slow Window",     "Slow engine (loudness)", Kind::Choice, 0, 2, 1, 0, "", { "200 ms", "400 ms", "3 s" } },
 
         { "fastOn",        "Fast On",         "Fast engine (crest)", Kind::Bool,  0, 1, 1, 0, "" },
         { "fastCrest",     "Fast Crest",      "Fast engine (crest)", Kind::Float, 0, 24, 6, 0, "dB" },
@@ -97,9 +97,9 @@ dlc::Settings toSettings (Getter&& v)
     s.slowRatio       = v ("slowRatio");
     s.slowAttackMs    = v ("slowAttack");
     s.slowReleaseMs   = v ("slowRelease");
-    // choices are appended (sessions keep their index): 0 = 400 ms, 1 = 3 s, 2 = 200 ms
+    // 0 = 200 ms, 1 = 400 ms (default, BS.1770 momentary), 2 = 3 s (short-term)
     const int window = juce::jlimit (0, 2, (int) std::lround (v ("slowWindow")));
-    s.slowWindowSeconds = window == 1 ? 3.0f : window == 2 ? 0.2f : 0.4f;
+    s.slowWindowSeconds = window == 0 ? 0.2f : window == 2 ? 3.0f : 0.4f;
     s.fastOn          = v ("fastOn") > 0.5f;
     s.fastCrestDb     = v ("fastCrest");
     s.fastRatio       = v ("fastRatio");

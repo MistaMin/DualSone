@@ -31,7 +31,8 @@ void DualLoudnessProcessor::prepareToPlay (double sampleRate, int)
     inputMeter.prepare (sampleRate, 2);
     outputMeter.prepare (sampleRate, 2);
     historyBuilder.prepare (sampleRate, core.latencySamples());
-    for (auto* v : { &inMag, &slowTrace, &fastTrace })
+    monoDelay.prepare (core.latencySamples());
+    for (auto* v : { &inMag, &slowTrace, &fastTrace, &monoIn })
         v->assign ((size_t) scratchSize, 0.0f);
     inSq.assign ((size_t) scratchSize, 0.0);
     setLatencySamples (core.latencySamples());
@@ -90,6 +91,10 @@ void DualLoudnessProcessor::run (juce::AudioBuffer<float>& buffer, const dlc::Se
             }
             inMag[(size_t) i] = mag;
             inSq[(size_t) i] = sq;
+            float mono = 0.0f;
+            for (int c = 0; c < numChannels; ++c)
+                mono += ch[c][i];
+            monoIn[(size_t) i] = monoDelay.push (mono / (float) juce::jmax (1, numChannels), core.latencySamples());
         }
 
         dlc::Trace trace {};
@@ -97,6 +102,9 @@ void DualLoudnessProcessor::run (juce::AudioBuffer<float>& buffer, const dlc::Se
         trace.fastGainDb = fastTrace.data();
         core.process (ch, numChannels, n, &trace);
         outputMeter.process (ch, numChannels, n);
+        const float* delayedInput = monoIn.data();
+        spectrumIn.push (&delayedInput, 1, n);
+        spectrumOut.push (ch, numChannels, n);
         blockSlow = juce::jmin (blockSlow, core.meterSlowGr);
         blockFast = juce::jmin (blockFast, core.meterFastGr);
         blockCrest = juce::jmax (blockCrest, core.meterCrest);

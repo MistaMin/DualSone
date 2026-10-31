@@ -352,35 +352,75 @@ int main (int argc, char* argv[])
         check (compared > 1500 && matched >= compared * 95 / 100, "waterfall: input and output of a point are the same audio (latency aligned)",
                juce::String (matched) + " of " + juce::String (compared) + " points within 0.5 dB");
 
-        thr->setValueNotifyingHost (thr->convertTo0to1 (-30.0f));
-        crestP->setValueNotifyingHost (crestP->convertTo0to1 (3.0f));
-        feed (940, 0.08f);
+        // 3D waterfall from a music-like signal (kick, bass, chord, hats), one slice per 3 blocks (~32 ms)
         std::unique_ptr<juce::AudioProcessorEditor> we (w.createEditorAndMakeActive());
         auto* wed = dynamic_cast<DualLoudnessEditor*> (we.get());
-        auto& view = wed->getWaterfallView();
-        w.history.drain ([&] (const dlc::HistoryPoint& pt) { view.add (pt); });
-        view.setThreshold (-30.0f);
-        view.setSize (920, 420);
-        for (int i = 0; i < theme::numSkins; i += 3)   // cyber and matrix
+        auto& panel = wed->getWaterfall();
+        juce::Random hatRng (9);
+        double phase = 0.0;
+        auto music = [&] (int blocks)
         {
-            view.setLook (theme::look ((theme::Skin) i));
+            for (int i = 0; i < blocks; ++i)
+            {
+                for (int n = 0; n < 512; ++n)
+                {
+                    const double tm = (phase += 1.0) / 48000.0;
+                    const double beat = std::fmod (tm, 0.5), half = std::fmod (tm, 0.25);
+                    const double kick = 0.8 * std::exp (-beat / 0.08) * std::sin (2 * juce::MathConstants<double>::pi * (55.0 + 90.0 * std::exp (-beat / 0.02)) * beat);
+                    const double bass = 0.15 * std::sin (2 * juce::MathConstants<double>::pi * 110.0 * tm);
+                    double chord = 0.0;
+                    for (double f : { 440.0, 554.4, 659.3 })
+                        chord += 0.05 * std::sin (2 * juce::MathConstants<double>::pi * f * tm);
+                    const double hat = 0.12 * std::exp (-half / 0.015) * (hatRng.nextFloat() * 2.0 - 1.0);
+                    const float v = (float) (kick + bass + chord + hat);
+                    b.setSample (0, n, v);
+                    b.setSample (1, n, v);
+                }
+                w.processBlock (b, m);
+                if (i % 3 == 2)
+                    wed->updateWaterfall (true);
+            }
+        };
+        music (300);   // nothing compresses yet: each slice's input and output spectra must be the same audio
+        const auto& newest = panel.view3d().slice (0);
+        int matching = 0, audible = 0;
+        for (size_t col = 0; col < (size_t) Waterfall3D::columns; ++col)
+            if (newest.in[col] > -80.0f)
+            {
+                ++audible;
+                matching += std::abs (newest.in[col] - newest.out[col]) < 0.5f ? 1 : 0;
+            }
+        // The view keeps `depth` slices; this signal is sparse above the hats, so 30+ audible columns is plenty.
+        check (panel.view3d().size() == Waterfall3D::depth && audible > 30 && matching == audible,
+               "3D waterfall: a slice's input and output spectra are the same audio (latency aligned)",
+               juce::String (panel.view3d().size()) + " slices; " + juce::String (matching) + " of " + juce::String (audible) + " audible columns within 0.5 dB");
+
+        thr->setValueNotifyingHost (thr->convertTo0to1 (-30.0f));
+        crestP->setValueNotifyingHost (crestP->convertTo0to1 (3.0f));
+        music (300);
+        panel.setSize (960, 520);
+        for (int i : { 0, 3, 1 })   // cyber, matrix, modern
+        {
+            panel.setLook (theme::look ((theme::Skin) i));
             if (argc > 1)
             {
                 auto out = juce::File::getCurrentWorkingDirectory().getChildFile (argv[1]);
-                out = out.getSiblingFile ("waterfall-" + juce::String (theme::skinNames[i]).toLowerCase() + ".png");
+                out = out.getSiblingFile ("waterfall3d-" + juce::String (theme::skinNames[i]).toLowerCase() + ".png");
                 out.deleteFile();
                 juce::FileOutputStream stream (out);
-                juce::PNGImageFormat().writeImageToStream (view.createComponentSnapshot (view.getLocalBounds(), true, 2.0f), stream);
+                juce::PNGImageFormat().writeImageToStream (panel.createComponentSnapshot (panel.getLocalBounds(), true, 2.0f), stream);
                 std::cout << "snapshot: " << out.getFullPathName() << std::endl;
             }
         }
-        view.setLook (theme::look (theme::Skin::modern));
+        panel.view2d().setThreshold (-30.0f);
+        panel.view2d().setSize (960, 520);
         if (argc > 1)
         {
-            auto out = juce::File::getCurrentWorkingDirectory().getChildFile (argv[1]).getSiblingFile ("waterfall-modern.png");
+            panel.view2d().setLook (theme::look (theme::Skin::cyber));
+            auto out = juce::File::getCurrentWorkingDirectory().getChildFile (argv[1]).getSiblingFile ("waterfall2d-cyber.png");
             out.deleteFile();
             juce::FileOutputStream stream (out);
-            juce::PNGImageFormat().writeImageToStream (view.createComponentSnapshot (view.getLocalBounds(), true, 2.0f), stream);
+            juce::PNGImageFormat().writeImageToStream (panel.view2d().createComponentSnapshot (panel.view2d().getLocalBounds(), true, 2.0f), stream);
         }
         w.editorBeingDeleted (we.get());
         we.reset();

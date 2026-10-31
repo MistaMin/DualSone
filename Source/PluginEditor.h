@@ -23,10 +23,12 @@ public:
     void setSkin (theme::Skin, bool rememberOnThisMachine = true);
     theme::Skin getSkin() const { return look->skin; }
 
-    // The waterfall window (level and gain-reduction history). The view collects history while closed.
+    // The waterfall window: a 3D spectral waterfall (default) or the 2D level history. The 2D history collects
+    // while the window is closed; spectra are analysed only while the 3D view is on screen (or `force`).
     void setWaterfallOpen (bool);
     bool isWaterfallOpen() const { return waterfallWindow != nullptr && waterfallWindow->isVisible(); }
-    WaterfallView& getWaterfallView() { return waterfallView; }
+    WaterfallPanel& getWaterfall() { return waterfall; }
+    void updateWaterfall (bool force = false);
 
 private:
     struct Section
@@ -51,7 +53,7 @@ private:
     std::vector<std::unique_ptr<KeyBank>> banks;
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>> sliderAttachments;
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>> buttonAttachments;
-    std::unique_ptr<SkinSwitch> skinSwitch;
+    std::unique_ptr<CallbackKeys> skinSwitch;
     std::unique_ptr<WindowButton> waterfallButton;
 
     ArcWell inWell { "INPUT", -40.0f, 4.0f, false, "PEAK", { -40, -30, -20, -12, -6, 0, 4 } };
@@ -59,8 +61,12 @@ private:
     ArcWell outWell { "OUTPUT", -40.0f, 4.0f, false, "PEAK", { -40, -30, -20, -12, -6, 0, 4 } };
     juce::Rectangle<int> header, readoutArea;   // only the readouts repaint at 30 Hz
 
-    WaterfallView waterfallView;                       // declared before the window, destroyed after it
+    WaterfallPanel waterfall;                          // declared before the window, destroyed after it
     std::unique_ptr<WaterfallWindow> waterfallWindow;
+    goodlookinui::spectrum::Analyser inAnalyser, outAnalyser;
+    std::vector<float> inColumns, outColumns, smoothScratch;
+    std::vector<double> smoothPrefix;
+    float sliceSlow = 0.0f, sliceTotal = 0.0f;
 
     juce::Image background;   // backdrop, plates and titles, drawn once per look and size
     float backgroundScale = 0.0f;

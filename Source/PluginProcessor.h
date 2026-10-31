@@ -4,6 +4,7 @@
 #include "Params.h"
 #include "dsp/LevelMeter.h"
 #include "dsp/History.h"
+#include <goodlookinui/Spectrum.h>
 
 class DualLoudnessProcessor : public juce::AudioProcessor
 {
@@ -46,6 +47,10 @@ public:
     // Level and gain-reduction history for the waterfall window (one point per 5 ms).
     dlc::HistoryRing history;
 
+    // Audio for the 3D waterfall's spectra (mono): the input delayed by the latency, and the output, so a slice of
+    // each describes the same moment. The FFT runs on the UI thread, only while the window is open.
+    goodlookinui::spectrum::SampleRing spectrumIn, spectrumOut;
+
 private:
     void run (juce::AudioBuffer<float>&, const dlc::Settings&);
 
@@ -53,7 +58,8 @@ private:
     dlc::LevelMeter inputMeter, outputMeter;
     dlc::HistoryBuilder historyBuilder;
     static constexpr int scratchSize = 2048;
-    std::vector<float> inMag, slowTrace, fastTrace;
+    std::vector<float> inMag, slowTrace, fastTrace, monoIn;
+    dlc::DelayLine<float> monoDelay;
     std::vector<double> inSq;
     params::Reader reader { state };
 

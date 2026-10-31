@@ -11,7 +11,7 @@ juce::StringArray keyNames (const juce::String& id, const juce::StringArray& fal
 {
     if (id == "mode")       return { "PARALLEL", "SERIES", "FAST-LED", "MIX" };
     if (id == "detector")   return { "LUFS", "RMS" };
-    if (id == "slowWindow") return { "400 MS", "3 S", "200 MS" };
+    if (id == "slowWindow") return { "200 MS", "400 MS", "3 S" };
     return fallback;
 }
 
@@ -126,7 +126,8 @@ DualLoudnessEditor::DualLoudnessEditor (DualLoudnessProcessor& p)
     const auto saved = owner.state.state.getProperty (skinProperty);
     const int initial = saved.isVoid() ? machineSettings()->getIntValue ("skin", 0) : (int) saved;
     look = &theme::look (skinFromIndex (initial));
-    skinSwitch = std::make_unique<SkinSwitch> ((int) look->skin, [this] (int i) { setSkin (skinFromIndex (i)); });
+    skinSwitch = std::make_unique<CallbackKeys> (juce::StringArray (theme::skinNames, theme::numSkins), (int) look->skin,
+                                                  [this] (int i) { setSkin (skinFromIndex (i)); });
     skinSwitch->setComponentID ("skin");
     skinSwitch->setTitle ("Look");
     skinSwitch->setBounds (300, 12, 228, 24);
@@ -144,6 +145,56 @@ DualLoudnessEditor::DualLoudnessEditor (DualLoudnessProcessor& p)
     startTimerHz (30);
 }
 
+void DualLoudnessEditor::updateWaterfall (bool force)
+{
+    // 2D history: always collect; note the deepest gain reduction for the next 3D slice
+    bool added = false;
+    owner.history.drain ([this, &added] (const dlc::HistoryPoint& pt)
+    {
+        waterfall.view2d().add (pt);
+        sliceSlow = juce::jmin (sliceSlow, pt.slowGr);
+        sliceTotal = juce::jmin (sliceTotal, pt.slowGr + pt.fastGr);
+        added = true;
+    });
+    waterfall.view2d().setThreshold (owner.state.getRawParameterValue ("threshold")->load());
+    const bool open = isWaterfallOpen();
+    if (added && open && ! waterfall.showing3d())
+        waterfall.view2d().repaint();
+
+    // 3D: one spectrum slice per tick while it is on screen
+    if (! (force || (open && waterfall.showing3d())) || ! added)
+        return;
+    const double rate = owner.getSampleRate() > 0.0 ? owner.getSampleRate() : 48000.0;
+    if (inAnalyser.fftSize() == 0 || ! juce::approximatelyEqual (inAnalyser.sampleRate(), rate))
+    {
+        for (auto* a : { &inAnalyser, &outAnalyser })
+        {
+            a->configure (4096, rate);
+            a->setTilt (4.5f);   // pink noise reads flat
+        }
+        inColumns.assign (Waterfall3D::columns, 0.0f);
+        outColumns.assign (Waterfall3D::columns, 0.0f);
+        smoothScratch.assign (Waterfall3D::columns, 0.0f);
+        smoothPrefix.assign (Waterfall3D::columns + 1, 0.0);
+    }
+    inAnalyser.reset();
+    outAnalyser.reset();
+    if (! inAnalyser.analyse (owner.spectrumIn, 0) || ! outAnalyser.analyse (owner.spectrumOut, 0))
+        return;
+    namespace sp = goodlookinui::spectrum;
+    const float octaves = std::log2 (Waterfall3D::fMax / Waterfall3D::fMin);
+    std::vector<float> raw (Waterfall3D::columns);
+    for (auto [an, cols] : { std::pair { &inAnalyser, &inColumns }, std::pair { &outAnalyser, &outColumns } })
+    {
+        sp::toColumns (an->displayDb().data(), an->numBins(), rate, Waterfall3D::columns, Waterfall3D::fMin, Waterfall3D::fMax, raw.data());
+        sp::smoothColumns (raw.data(), cols->data(), Waterfall3D::columns, octaves, 6, smoothScratch.data(), smoothPrefix.data());
+    }
+    waterfall.view3d().addSlice (inColumns.data(), outColumns.data(), sliceSlow, sliceTotal);
+    sliceSlow = sliceTotal = 0.0f;
+    if (open)
+        waterfall.view3d().repaint();
+}
+
 DualLoudnessEditor::~DualLoudnessEditor()
 {
     waterfallWindow.reset();   // before the view it shows
@@ -152,7 +203,7 @@ DualLoudnessEditor::~DualLoudnessEditor()
 void DualLoudnessEditor::setWaterfallOpen (bool open)
 {
     if (open && waterfallWindow == nullptr)
-        waterfallWindow = std::make_unique<WaterfallWindow> (waterfallView, [this] { waterfallButton->setOpen (false); });
+        waterfallWindow = std::make_unique<WaterfallWindow> (waterfall, [this] { waterfallButton->setOpen (false); });
     if (waterfallWindow != nullptr)
     {
         waterfallWindow->setVisible (open);
@@ -196,7 +247,7 @@ void DualLoudnessEditor::applyLook()
     skinSwitch->setLook (l, l.flat() ? l.main : l.slow);
     skinSwitch->setSelected ((int) l.skin);
     waterfallButton->setLook (l, l.flat() ? l.main : l.fast);
-    waterfallView.setLook (l);
+    waterfall.setLook (l);
     background = {};
     repaint();
 }
@@ -369,12 +420,7 @@ void DualLoudnessEditor::timerCallback()
         repaint (readoutArea);
     }
 
-    // waterfall: always collect, repaint only while it is on screen
-    bool added = false;
-    owner.history.drain ([this, &added] (const dlc::HistoryPoint& pt) { waterfallView.add (pt); added = true; });
-    waterfallView.setThreshold (owner.state.getRawParameterValue ("threshold")->load());
-    if (added && isWaterfallOpen())
-        waterfallView.repaint();
+    updateWaterfall();
 
     // an engine switched off greys its knobs
     const bool slowOn = paramOn ("slowOn"), fastOn = paramOn ("fastOn");

@@ -3,7 +3,7 @@
 A two-engine compressor modelled on how hearing integrates loudness. The audio path is a pure delay
 times a gain, so the plugin adds no phase distortion at all; everything else happens in the sidechain.
 
-- **Slow engine (loudness):** a leveller driven by BS.1770 loudness (400 ms or 3 s window). It holds
+- **Slow engine (loudness):** a leveller driven by BS.1770 loudness (200 ms, 400 ms or 3 s window). It holds
   in pauses and gaps instead of releasing, so breaks do not pump.
 - **Fast engine (crest):** reacts to 5 ms loudness that stands more than *Crest* dB above the
   programme's loudness. Its gain envelope is symmetric (lookahead), so a transient's gain reduction
@@ -44,13 +44,19 @@ the machine (`~/Library/Application Support/MinComp/Dual Loudness Comp.settings`
   bracketed tabs, inverse-video keys, `flat_Led` dot-ring knobs and dot-matrix meter arcs; green is the slow
   engine, lime the fast engine.
 
-**WATERFALL** opens a separate, resizable window with the last 10 seconds of what the compressor did: input
-(grey) and output levels rising from the floor, the slow engine's gain reduction (filled) and the total gain
-reduction (line) hanging from the top on the same dB scale, and the threshold. One point per 5 ms, sent from
-the audio thread through a wait-free ring; the input is delayed by the plugin's latency in that stream, so a
-point's input, output and gain reduction are the same moment of audio.
+**WATERFALL** opens a separate, resizable window with a **3D spectral waterfall**: spectrum slices (20 Hz to
+20 kHz, 1/6-octave smoothed, tilted 4.5 dB/octave so pink noise reads flat) receding into depth, newest at the
+front, about 2.7 s deep. Each slice is the output spectrum, filled so nearer slices hide the ones behind, with
+the input spectrum as a faint line above it: the gap is what the compressor took, frequency by frequency. The
+output edge is coloured by that moment's gain reduction (slow colour at 0 dB toward the fast colour at 12 dB),
+and a gain-reduction wall runs down the right side. The input is delayed by the plugin's latency before
+analysis, so each slice compares the same audio. The FFTs run on the UI thread only while the 3D view is on
+screen. A **3D / 2D** switch in the window offers the 2D history instead (levels and gain reduction over the
+last 10 s on one dB scale).
 
-![Waterfall](qa/2026-10-31-qa/waterfall-cyber.png)
+| Cyber | Modern |
+|---|---|
+| ![3D waterfall, Cyber](qa/2026-10-31-qa/waterfall3d-cyber.png) | ![3D waterfall, Modern](qa/2026-10-31-qa/waterfall3d-modern.png) |
 
 - **Meters** are ArcVu's arc lamp meter, ported from ArcVu's `well` (40 lamps on a shallow arc, lit/unlit
   pairs with a halo, a white peak lamp, seven-segment digits) with ArcVu's ballistics: a second-order VU
@@ -74,7 +80,7 @@ point's input, output and gain reduction are the same moment of audio.
 | | Mix | Dry/wet. The dry path is delayed by the same latency, so parallel compression is phase-coherent |
 | | Output | Output gain |
 | Slow | Ratio, Attack, Release | Leveller ratio and one-pole ballistics (50 ms – 5 s, 100 ms – 10 s) |
-| | Window | 200 ms (fast loudness), 400 ms (momentary) or 3 s (short-term). 200 ms still follows loudness, not single hits (hearing integrates over roughly 100-200 ms; the fast engine works on 5 ms), so the engines keep separate jobs; it hears a change sooner, which matters most with a short Slow Attack |
+| | Window | 200 ms (fast loudness), 400 ms (momentary, the default) or 3 s (short-term). 200 ms still follows loudness, not single hits (hearing integrates over roughly 100-200 ms; the fast engine works on 5 ms), so the engines keep separate jobs; it hears a change sooner, which matters most with a short Slow Attack |
 | Fast | Crest | How far (dB) a transient may stand above the loudness before it is compressed |
 | | Ratio | Fast ratio |
 | | Attack | Length of the symmetric gain ramp (0.5 – 30 ms) |
