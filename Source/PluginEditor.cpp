@@ -30,7 +30,7 @@ juce::Rectangle<int> controlBounds (const juce::String& id)
 std::unique_ptr<juce::PropertiesFile> machineSettings()
 {
     juce::PropertiesFile::Options o;
-    o.applicationName = "Dual Loudness Comp";
+    o.applicationName = "DualSone";
     o.filenameSuffix = ".settings";
     o.folderName = "OpenGrid";
     o.osxLibrarySubFolder = "Application Support";

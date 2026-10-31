@@ -458,7 +458,7 @@ class WaterfallWindow : public juce::DocumentWindow
 {
 public:
     WaterfallWindow (juce::Component& content, std::function<void()> onClosed)
-        : juce::DocumentWindow ("Dual Loudness - Waterfall", juce::Colours::black, juce::DocumentWindow::closeButton),
+        : juce::DocumentWindow ("DualSone - Waterfall", juce::Colours::black, juce::DocumentWindow::closeButton),
           closed (std::move (onClosed))
     {
         setUsingNativeTitleBar (true);

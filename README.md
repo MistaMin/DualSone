@@ -1,4 +1,4 @@
-# Dual Loudness Comp
+# DualSone
 
 A two-engine compressor modelled on how hearing integrates loudness. The audio path is a pure delay
 times a gain, so the plugin adds no phase distortion at all; everything else happens in the sidechain.
@@ -34,7 +34,7 @@ All three gain lanes run all the time, and a mode is a blend of their gains, so 
 
 Four looks over the same layout, chosen with CYBER / MODERN / DARK / MATRIX in the header. The choice is saved
 with the session (a state property, not a host parameter), and new instances open in the look last chosen on
-the machine (`~/Library/Application Support/OpenGrid/Dual Loudness Comp.settings`).
+the machine (`~/Library/Application Support/OpenGrid/DualSone.settings`).
 
 - **Cyber**: GoodLookinUI Cyb neon knobs, neon keys, glow strokes, chamfered plates, scanlines; cyan is the
   slow engine, magenta the fast engine, yellow the main controls.

@@ -155,10 +155,10 @@ inline void title (juce::Graphics& g, const Look& l, juce::Rectangle<float> r)
         case Family::flat:
             g.setColour (l.text);
             g.setFont (juce::Font (juce::FontOptions (25.0f, juce::Font::bold)));
-            g.drawText ("Dual Loudness", r, juce::Justification::centredLeft, false);
+            g.drawText ("DualSone", r, juce::Justification::centredLeft, false);
             return;
         case Family::terminal:
-            label (g, l, juce::String (juce::CharPointer_UTF8 ("> DUAL_LOUDNESS\xe2\x96\x88")), r, l.slow, mono (22.0f));   // block cursor
+            label (g, l, juce::String (juce::CharPointer_UTF8 ("> DUAL_SONE\xe2\x96\x88")), r, l.slow, mono (22.0f));   // block cursor
             return;
         case Family::neon:
         default:
@@ -166,10 +166,10 @@ inline void title (juce::Graphics& g, const Look& l, juce::Rectangle<float> r)
             const auto f = font (27.0f).withExtraKerningFactor (0.12f);
             g.setFont (f);
             g.setColour (l.fast.withAlpha (0.75f));
-            g.drawText ("DUAL//LOUDNESS", r.translated (-1.6f, 0.6f), juce::Justification::centredLeft, false);
+            g.drawText ("DUAL//SONE", r.translated (-1.6f, 0.6f), juce::Justification::centredLeft, false);
             g.setColour (l.slow.withAlpha (0.75f));
-            g.drawText ("DUAL//LOUDNESS", r.translated (1.6f, -0.6f), juce::Justification::centredLeft, false);
-            label (g, l, "DUAL//LOUDNESS", r, l.main, f);
+            g.drawText ("DUAL//SONE", r.translated (1.6f, -0.6f), juce::Justification::centredLeft, false);
+            label (g, l, "DUAL//SONE", r, l.main, f);
         }
     }
 }

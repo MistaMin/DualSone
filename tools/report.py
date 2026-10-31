@@ -83,7 +83,7 @@ table = "\n".join(row(d) for d in stats)
 
 html = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dual Loudness Comp Test</title>
+<title>DualSone Test</title>
 <style>
 :root { color-scheme: light; --surface:#fcfcfb; --surface-2:#f3f2ef; --text:#0b0b0b; --text-2:#52514e; --muted:#8a8984;
   --grid:#e6e5e1; --input:#8a8984; --output:#6250d6; --slow:#2a78d6; --fast:#eb6834;
@@ -111,7 +111,7 @@ svg { display:block; width:100%; height:200px; overflow:visible; }
   border-radius:6px; padding:6px 8px; font-size:12px; font-variant-numeric:tabular-nums; display:none; white-space:nowrap; z-index:2; }
 code { font-size:13px; }
 </style></head><body><main>
-<h1>Dual Loudness Comp: """ + ("modes" if by_mode else "music test") + """</h1>
+<h1>DualSone: """ + ("modes" if by_mode else "music test") + """</h1>
 <p>Offline renders through the plugin's DSP core (the same code the VST3/AU runs), 512-sample blocks, latency compensated.
 Default settings unless the render name says otherwise: Threshold −18 LUFS, K-weighted detector; slow engine 2:1, attack 800 ms,
 release 2.5 s, 400 ms window; fast engine crest 6 dB, 3:1, attack 10 ms, release 100 ms, lookahead 100%.</p>

@@ -28,10 +28,10 @@ configure_file(Designs/EmbeddedDesign.h.in generated/EmbeddedDesign.h @ONLY)
 juce_add_plugin(DualLoudnessComp
     FORMATS VST3 AU Standalone
     PLUGIN_MANUFACTURER_CODE OpGr
-    PLUGIN_CODE Dlcp
-    PRODUCT_NAME "Dual Loudness Comp"
+    PLUGIN_CODE Dsne
+    PRODUCT_NAME "DualSone"
     COMPANY_NAME "OpenGrid"
-    BUNDLE_ID com.opengrid.dualloudnesscomp
+    BUNDLE_ID com.opengrid.dualsone
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
     NEEDS_MIDI_OUTPUT FALSE
@@ -92,7 +92,7 @@ juce_add_console_app(dlc_plugin_tests PRODUCT_NAME "dlc_plugin_tests")
 juce_generate_juce_header(dlc_plugin_tests)
 target_sources(dlc_plugin_tests PRIVATE tests/PluginTests.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
 target_include_directories(dlc_plugin_tests PRIVATE Source "${CMAKE_CURRENT_BINARY_DIR}/generated")
-target_compile_definitions(dlc_plugin_tests PRIVATE GOODLOOKINUI_ENABLE_EDITOR=0 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JucePlugin_Name="Dual Loudness Comp")
+target_compile_definitions(dlc_plugin_tests PRIVATE GOODLOOKINUI_ENABLE_EDITOR=0 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JucePlugin_Name="DualSone")
 target_link_libraries(dlc_plugin_tests
     PRIVATE
         goodlookinui_juce
@@ -107,7 +107,7 @@ juce_add_console_app(dlc_bench PRODUCT_NAME "dlc_bench")
 juce_generate_juce_header(dlc_bench)
 target_sources(dlc_bench PRIVATE tools/Bench.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
 target_include_directories(dlc_bench PRIVATE Source "${CMAKE_CURRENT_BINARY_DIR}/generated")
-target_compile_definitions(dlc_bench PRIVATE GOODLOOKINUI_ENABLE_EDITOR=0 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JucePlugin_Name="Dual Loudness Comp")
+target_compile_definitions(dlc_bench PRIVATE GOODLOOKINUI_ENABLE_EDITOR=0 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JucePlugin_Name="DualSone")
 target_link_libraries(dlc_bench
     PRIVATE
         goodlookinui_juce
