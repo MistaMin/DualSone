@@ -100,3 +100,17 @@ target_link_libraries(dlc_plugin_tests
         juce::juce_recommended_config_flags
         juce::juce_recommended_warning_flags)
 add_test(NAME plugin COMMAND dlc_plugin_tests)
+
+# Benchmark harness for bench_matrix.py (the processor as hosts run it).
+juce_add_console_app(dlc_bench PRODUCT_NAME "dlc_bench")
+juce_generate_juce_header(dlc_bench)
+target_sources(dlc_bench PRIVATE tools/Bench.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
+target_include_directories(dlc_bench PRIVATE Source "${CMAKE_CURRENT_BINARY_DIR}/generated")
+target_compile_definitions(dlc_bench PRIVATE GOODLOOKINUI_ENABLE_EDITOR=0 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JucePlugin_Name="Dual Loudness Comp")
+target_link_libraries(dlc_bench
+    PRIVATE
+        goodlookinui_juce
+        juce::juce_audio_utils
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_warning_flags)

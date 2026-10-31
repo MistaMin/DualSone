@@ -5,6 +5,28 @@
 #include <JuceHeader.h>
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include <atomic>
+#include <cstdlib>
+#include <new>
+
+// Allocation counter for the audio callback: armed only around processBlock on this thread.
+static thread_local bool countAllocations = false;
+static std::atomic<int> callbackAllocations { 0 };
+void* operator new (std::size_t size)
+{
+    if (countAllocations)
+        callbackAllocations.fetch_add (1);
+    if (void* p = std::malloc (size == 0 ? 1 : size))
+        return p;
+    throw std::bad_alloc();
+}
+void operator delete (void* p) noexcept
+{
+    if (countAllocations && p != nullptr)
+        callbackAllocations.fetch_add (1);
+    std::free (p);
+}
+void operator delete (void* p, std::size_t) noexcept { operator delete (p); }
 
 namespace
 {
@@ -115,6 +137,126 @@ int main (int argc, char* argv[])
         check (exact && worstJump <= signalJump, "host bypass keeps the latency and crossfades click-free",
                juce::String ("bypassed output ") + (exact ? "is" : "is NOT") + " the input delayed by " + juce::String (latency)
                    + " samples; largest step " + juce::String (worstJump, 3) + " vs signal " + juce::String (signalJump, 3));
+    }
+
+    // Realtime safety: no allocation or free inside processBlock / processBlockBypassed, steady state and while
+    // parameters (including the slow window and the attack, which resize running windows) change.
+    {
+        DualLoudnessProcessor rt;
+        rt.setPlayConfigDetails (2, 2, 48000.0, 512);
+        rt.prepareToPlay (48000.0, 512);
+        juce::AudioBuffer<float> b (2, 512);
+        juce::MidiBuffer m;
+        juce::Random r2 (5);
+        int worst = 0;
+        for (int i = 0; i < 400; ++i)
+        {
+            for (int c = 0; c < 2; ++c)
+                for (int n = 0; n < 512; ++n)
+                    b.setSample (c, n, (r2.nextFloat() * 2.0f - 1.0f) * 0.5f);
+            if (i % 50 == 25)
+                for (auto* param : rt.getParameters())
+                    param->setValueNotifyingHost (r2.nextFloat());   // outside the counted scope, as a host would
+            callbackAllocations = 0;
+            countAllocations = true;
+            if (i % 7 == 3)
+                rt.processBlockBypassed (b, m);
+            else
+                rt.processBlock (b, m);
+            countAllocations = false;
+            worst = juce::jmax (worst, callbackAllocations.load());
+        }
+        check (worst == 0, "no allocation or free in the audio callback (400 blocks, parameter changes, bypass)",
+               "worst block: " + juce::String (worst) + " allocations/frees");
+    }
+
+    // Hostile block sizes: 0, 1, odd, changing, larger than the 2048-sample scratch; output identical to fixed blocks.
+    {
+        auto render = [&] (std::vector<int> sizes)
+        {
+            DualLoudnessProcessor hb;
+            hb.setPlayConfigDetails (2, 2, 48000.0, 4096);
+            hb.prepareToPlay (48000.0, 4096);
+            auto* thr = hb.state.getParameter ("threshold");
+            thr->setValueNotifyingHost (thr->convertTo0to1 (-30.0f));
+            juce::Random r3 (21);
+            std::vector<float> out;
+            const int total = 48000 * 3;
+            int done = 0;
+            size_t k = 0;
+            juce::MidiBuffer m;
+            while (done < total)
+            {
+                const int n = juce::jmin (sizes[k++ % sizes.size()], total - done);
+                juce::AudioBuffer<float> b (2, juce::jmax (1, n));
+                for (int i = 0; i < n; ++i)
+                {
+                    const float burst = ((done + i) % 12000) < 1500 ? 0.9f : 0.1f;
+                    const float v = (r3.nextFloat() * 2.0f - 1.0f) * burst;
+                    b.setSample (0, i, v);
+                    b.setSample (1, i, -v);
+                }
+                juce::AudioBuffer<float> view (b.getArrayOfWritePointers(), 2, n);
+                hb.processBlock (view, m);
+                for (int i = 0; i < n; ++i)
+                    out.push_back (view.getSample (0, i));
+                done += n;
+            }
+            return out;
+        };
+        const auto fixed = render ({ 512 });
+        const auto hostile = render ({ 0, 1, 7, 4096, 3, 2049, 0, 511, 2048, 1 });
+        size_t differ = 0;
+        for (size_t i = 0; i < fixed.size(); ++i)
+            differ += juce::exactlyEqual (fixed[i], hostile[i]) ? 0 : 1;
+        check (fixed.size() == hostile.size() && differ == 0, "hostile block sizes (0, 1, odd, > scratch) give bit-identical output",
+               juce::String ((int) differ) + " of " + juce::String ((int) fixed.size()) + " samples differ");
+    }
+
+    // State: garbage, truncated or wrong-tag data keeps the current valid state (never half-applied).
+    {
+        DualLoudnessProcessor st;
+        auto* thr = st.state.getParameter ("threshold");
+        thr->setValueNotifyingHost (thr->convertTo0to1 (-27.0f));
+        juce::MemoryBlock good;
+        st.getStateInformation (good);
+        const char junk[] = "not a plugin state at all";
+        st.setStateInformation (junk, (int) sizeof junk);
+        st.setStateInformation (good.getData(), (int) good.getSize() / 2);
+        auto wrong = std::make_unique<juce::XmlElement> ("SomethingElse");
+        wrong->setAttribute ("threshold", 0.0);
+        juce::MemoryBlock wrongBlock;
+        juce::AudioProcessor::copyXmlToBinary (*wrong, wrongBlock);
+        st.setStateInformation (wrongBlock.getData(), (int) wrongBlock.getSize());
+        const float after = st.state.getRawParameterValue ("threshold")->load();
+        check (std::abs (after + 27.0f) < 1.0e-3f, "malformed, truncated or foreign state is rejected; the current state stays",
+               "threshold after three bad loads: " + juce::String (after, 2));
+    }
+
+    // Registry round trip: normalised <-> physical at the ends, interior points and every choice step.
+    {
+        DualLoudnessProcessor rp;
+        juce::StringArray bad;
+        for (const auto& d : params::all())
+        {
+            auto* param = dynamic_cast<juce::RangedAudioParameter*> (rp.state.getParameter (d.id));
+            std::vector<float> values;
+            if (d.kind == params::Kind::Float)
+                values = { d.min, d.max, d.def, d.min + 0.37f * (d.max - d.min) };
+            else
+                for (int i = 0; i <= (int) d.max; ++i)
+                    values.push_back ((float) i);
+            for (float v : values)
+            {
+                const float back = param->convertFrom0to1 (param->convertTo0to1 (v));
+                if (std::abs (back - v) > 1.0e-3f * juce::jmax (1.0f, std::abs (v)))
+                    bad.add (juce::String (d.id) + "@" + juce::String (v));
+            }
+            if (std::abs (param->convertFrom0to1 (param->getDefaultValue()) - d.def) > 1.0e-3f * juce::jmax (1.0f, std::abs (d.def)))
+                bad.add (juce::String (d.id) + " default");
+        }
+        check (bad.isEmpty(), "parameter registry round-trips at ends, interior, defaults and choice steps",
+               bad.isEmpty() ? juce::String ((int) params::all().size()) + " parameters" : bad.joinIntoString (", "));
     }
 
     // Random parameter states set mid-stream (host automation, a test suite's random states): the output

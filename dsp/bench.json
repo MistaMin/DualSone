@@ -1,0 +1,15 @@
+{
+  "candidate": "/Volumes/Developer/Dev Projects/DualLoudnessComp/build/dlc_bench_artefacts/Release/dlc_bench",
+  "order": ["C","C","C"],
+  "cpu_regex": "process CPU: avg ([0-9.]+)",
+  "miss_regex": "deadline .*: (\\d+)/",
+  "nonfinite_regex": "nonfinite samples (\\d+)",
+  "max_deadline_fraction": 0.5,
+  "cases": [
+    {"name": "44k1-32-mix",  "rate": 44100, "block": 32,  "args": ["{rate}", "{block}", "20", "3"]},
+    {"name": "48k-64-par",   "rate": 48000, "block": 64,  "args": ["{rate}", "{block}", "20", "0"]},
+    {"name": "48k-512-mix",  "rate": 48000, "block": 512, "args": ["{rate}", "{block}", "20", "3"]},
+    {"name": "96k-128-mix",  "rate": 96000, "block": 128, "args": ["{rate}", "{block}", "20", "3"]},
+    {"name": "192k-1024-mix","rate": 192000,"block": 1024,"args": ["{rate}", "{block}", "20", "3"]}
+  ]
+}

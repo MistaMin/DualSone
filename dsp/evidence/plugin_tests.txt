@@ -1,0 +1,25 @@
+PASS  every registry entry is a host parameter  -- 16 parameters
+PASS  latency is reported to the host  -- 1983 samples
+PASS  processBlock output is finite
+PASS  meters report gain reduction  -- slow -12.63 dB
+PASS  state round trip restores every parameter
+PASS  host bypass keeps the latency and crossfades click-free  -- bypassed output is the input delayed by 2160 samples; largest step 0.767 vs signal 0.793
+PASS  no allocation or free in the audio callback (400 blocks, parameter changes, bypass)  -- worst block: 0 allocations/frees
+PASS  hostile block sizes (0, 1, odd, > scratch) give bit-identical output  -- 0 of 144000 samples differ
+PASS  malformed, truncated or foreign state is rejected; the current state stays  -- threshold after three bad loads: -27.00
+PASS  parameter registry round-trips at ends, interior, defaults and choice steps  -- 16 parameters
+PASS  40 random parameter states set mid-stream: output stays finite and audible
+PASS  editor has a visible, non-overlapping control for every parameter  -- 16 controls
+PASS  design file has a knob for every float parameter and nothing else  -- 11 knobs
+PASS  meter refresh paints well inside a 30 Hz frame  -- meters 0.77 ms per frame (2.3 % of one core at 30 Hz), full editor 3.9 ms
+PASS  the chosen look is restored with the session and adds no host parameter
+PASS  the cyber look paints the whole editor  -- 48.8 ms at 2x (first frame, caches built)
+PASS  the modern look paints the whole editor  -- 43.6 ms at 2x (first frame, caches built)
+PASS  the dark look paints the whole editor  -- 41.1 ms at 2x (first frame, caches built)
+PASS  the matrix look paints the whole editor  -- 38.9 ms at 2x (first frame, caches built)
+PASS  every parameter visibly changes the editor in all four looks  -- 16 parameters x 4 looks
+PASS  waterfall: input and output of a point are the same audio (latency aligned)  -- 1805 of 1805 points within 0.5 dB
+PASS  3D waterfall: a slice's input and output spectra are the same audio (latency aligned)  -- 80 slices; 62 of 62 audible columns within 0.5 dB
+PASS  3D waterfall slices carry the slow and the total gain reduction  -- 80 slices with slow GR, 40 with fast GR beyond it
+
+ALL PASSED (0 failed)

@@ -1,0 +1,4 @@
+rate 48000 block 512 seconds 20.0
+process CPU: avg 0.080959 ms per block (0.759 % of real time)
+deadline 10.6667 ms: 0/1875
+nonfinite samples 0

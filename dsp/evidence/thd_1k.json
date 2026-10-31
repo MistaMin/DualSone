@@ -1,0 +1,16 @@
+{
+  "file": "dsp/evidence/out/sine1k_m6.wav",
+  "f0_hz": 1000.0,
+  "fundamental_dbfs": -16.014482919897407,
+  "harmonics_dbc": {
+    "2": -155.56691995732777,
+    "3": -159.73292773048766,
+    "4": -169.20627125831675,
+    "5": -170.9376521799251
+  },
+  "thd_percent": 2.0098129010633842e-06,
+  "thd_db": -153.9368874069912,
+  "thd_n_db": -90.96749955121507,
+  "definition": "harmonic amplitudes are windowed-FFT band sums relative to the fundamental; THD uses harmonics 2..5 below Nyquist; THD+N uses all bins outside +-4 bins of the fundamental",
+  "pass": true
+}

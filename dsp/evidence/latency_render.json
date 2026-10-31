@@ -1,0 +1,9 @@
+{
+  "file": "dsp/evidence/out/imp.wav",
+  "impulse_at": 0,
+  "peak_delay_samples": 0,
+  "energy_centroid_samples": 0.0,
+  "reported_samples": 0.0,
+  "mode": "linear",
+  "pass": true
+}

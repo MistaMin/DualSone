@@ -1,0 +1,382 @@
+{
+  "started": "2026-10-31T19:23:40",
+  "machine": "macOS-15.7.5-arm64-arm-64bit-Mach-O",
+  "processor": "arm",
+  "config": {
+    "candidate": "/Volumes/Developer/Dev Projects/DualLoudnessComp/build/dlc_bench_artefacts/Release/dlc_bench",
+    "order": [
+      "C",
+      "C",
+      "C"
+    ],
+    "cpu_regex": "process CPU: avg ([0-9.]+)",
+    "miss_regex": "deadline .*: (\\d+)/",
+    "nonfinite_regex": "nonfinite samples (\\d+)",
+    "max_deadline_fraction": 0.5,
+    "cases": [
+      {
+        "name": "44k1-32-mix",
+        "rate": 44100,
+        "block": 32,
+        "args": [
+          "{rate}",
+          "{block}",
+          "20",
+          "3"
+        ]
+      },
+      {
+        "name": "48k-64-par",
+        "rate": 48000,
+        "block": 64,
+        "args": [
+          "{rate}",
+          "{block}",
+          "20",
+          "0"
+        ]
+      },
+      {
+        "name": "48k-512-mix",
+        "rate": 48000,
+        "block": 512,
+        "args": [
+          "{rate}",
+          "{block}",
+          "20",
+          "3"
+        ]
+      },
+      {
+        "name": "96k-128-mix",
+        "rate": 96000,
+        "block": 128,
+        "args": [
+          "{rate}",
+          "{block}",
+          "20",
+          "3"
+        ]
+      },
+      {
+        "name": "192k-1024-mix",
+        "rate": 192000,
+        "block": 1024,
+        "args": [
+          "{rate}",
+          "{block}",
+          "20",
+          "3"
+        ]
+      }
+    ]
+  },
+  "sha256": {
+    "C": "b84500e828e52e29baed8d5e6ae2aa9f0910b0ac03c64bd3075813e7bdd9ea51"
+  },
+  "runs": [
+    {
+      "case": "44k1-32-mix",
+      "side": "C",
+      "index": 0,
+      "cmd": [
+        "/Volumes/Developer/Dev Projects/DualLoudnessComp/build/dlc_bench_artefacts/Release/dlc_bench",
+        "44100",
+        "32",
+        "20",
+        "3"
+      ],
+      "process_cpu_ms": 0.005718,
+      "missed_deadlines": 0,
+      "nonfinite": 0
+    },
+    {
+      "case": "44k1-32-mix",
+      "side": "C",
+      "index": 1,
+      "cmd": [
+        "/Volumes/Developer/Dev Projects/DualLoudnessComp/build/dlc_bench_artefacts/Release/dlc_bench",
+        "44100",
+        "32",
+        "20",
+        "3"
+      ],
+      "process_cpu_ms": 0.005741,
+      "missed_deadlines": 0,
+      "nonfinite": 0
+    },
+    {
+      "case": "44k1-32-mix",
+      "side": "C",
+      "index": 2,
+      "cmd": [
+        "/Volumes/Developer/Dev Projects/DualLoudnessComp/build/dlc_bench_artefacts/Release/dlc_bench",
+        "44100",
+        "32",
+        "20",
+        "3"
+      ],
+      "process_cpu_ms": 0.005711,
+      "missed_deadlines": 0,
+      "nonfinite": 0
+    },
+    {
+      "case": "48k-64-par",
+      "side": "C",
+      "index": 0,
+      "cmd": [
+        "/Volumes/Developer/Dev Projects/DualLoudnessComp/build/dlc_bench_artefacts/Release/dlc_bench",
+        "48000",
+        "64",
+        "20",
+        "0"
+      ],
+      "process_cpu_ms": 0.010745,
+      "missed_deadlines": 0,
+      "nonfinite": 0
+    },
+    {
+      "case": "48k-64-par",
+      "side": "C",
+      "index": 1,
+      "cmd": [
+        "/Volumes/Developer/Dev Projects/DualLoudnessComp/build/dlc_bench_artefacts/Release/dlc_bench",
+        "48000",
+        "64",
+        "20",
+        "0"
+      ],
+      "process_cpu_ms": 0.010864,
+      "missed_deadlines": 0,
+      "nonfinite": 0
+    },
+    {
+      "case": "48k-64-par",
+      "side": "C",
+      "index": 2,
+      "cmd": [
+        "/Volumes/Developer/Dev Projects/DualLoudnessComp/build/dlc_bench_artefacts/Release/dlc_bench",
+        "48000",
+        "64",
+        "20",
+        "0"
+      ],
+      "process_cpu_ms": 0.01074,
+      "missed_deadlines": 0,
+      "nonfinite": 0
+    },
+    {
+      "case": "48k-512-mix",
+      "side": "C",
+      "index": 0,
+      "cmd": [
+        "/Volumes/Developer/Dev Projects/DualLoudnessComp/build/dlc_bench_artefacts/Release/dlc_bench",
+        "48000",
+        "512",
+        "20",
+        "3"
+      ],
+      "process_cpu_ms": 0.08091,
+      "missed_deadlines": 0,
+      "nonfinite": 0
+    },
+    {
+      "case": "48k-512-mix",
+      "side": "C",
+      "index": 1,
+      "cmd": [
+        "/Volumes/Developer/Dev Projects/DualLoudnessComp/build/dlc_bench_artefacts/Release/dlc_bench",
+        "48000",
+        "512",
+        "20",
+        "3"
+      ],
+      "process_cpu_ms": 0.080959,
+      "missed_deadlines": 0,
+      "nonfinite": 0
+    },
+    {
+      "case": "48k-512-mix",
+      "side": "C",
+      "index": 2,
+      "cmd": [
+        "/Volumes/Developer/Dev Projects/DualLoudnessComp/build/dlc_bench_artefacts/Release/dlc_bench",
+        "48000",
+        "512",
+        "20",
+        "3"
+      ],
+      "process_cpu_ms": 0.080982,
+      "missed_deadlines": 0,
+      "nonfinite": 0
+    },
+    {
+      "case": "96k-128-mix",
+      "side": "C",
+      "index": 0,
+      "cmd": [
+        "/Volumes/Developer/Dev Projects/DualLoudnessComp/build/dlc_bench_artefacts/Release/dlc_bench",
+        "96000",
+        "128",
+        "20",
+        "3"
+      ],
+      "process_cpu_ms": 0.020938,
+      "missed_deadlines": 0,
+      "nonfinite": 0
+    },
+    {
+      "case": "96k-128-mix",
+      "side": "C",
+      "index": 1,
+      "cmd": [
+        "/Volumes/Developer/Dev Projects/DualLoudnessComp/build/dlc_bench_artefacts/Release/dlc_bench",
+        "96000",
+        "128",
+        "20",
+        "3"
+      ],
+      "process_cpu_ms": 0.020793,
+      "missed_deadlines": 0,
+      "nonfinite": 0
+    },
+    {
+      "case": "96k-128-mix",
+      "side": "C",
+      "index": 2,
+      "cmd": [
+        "/Volumes/Developer/Dev Projects/DualLoudnessComp/build/dlc_bench_artefacts/Release/dlc_bench",
+        "96000",
+        "128",
+        "20",
+        "3"
+      ],
+      "process_cpu_ms": 0.020875,
+      "missed_deadlines": 0,
+      "nonfinite": 0
+    },
+    {
+      "case": "192k-1024-mix",
+      "side": "C",
+      "index": 0,
+      "cmd": [
+        "/Volumes/Developer/Dev Projects/DualLoudnessComp/build/dlc_bench_artefacts/Release/dlc_bench",
+        "192000",
+        "1024",
+        "20",
+        "3"
+      ],
+      "process_cpu_ms": 0.16175,
+      "missed_deadlines": 0,
+      "nonfinite": 0
+    },
+    {
+      "case": "192k-1024-mix",
+      "side": "C",
+      "index": 1,
+      "cmd": [
+        "/Volumes/Developer/Dev Projects/DualLoudnessComp/build/dlc_bench_artefacts/Release/dlc_bench",
+        "192000",
+        "1024",
+        "20",
+        "3"
+      ],
+      "process_cpu_ms": 0.161595,
+      "missed_deadlines": 0,
+      "nonfinite": 0
+    },
+    {
+      "case": "192k-1024-mix",
+      "side": "C",
+      "index": 2,
+      "cmd": [
+        "/Volumes/Developer/Dev Projects/DualLoudnessComp/build/dlc_bench_artefacts/Release/dlc_bench",
+        "192000",
+        "1024",
+        "20",
+        "3"
+      ],
+      "process_cpu_ms": 0.161612,
+      "missed_deadlines": 0,
+      "nonfinite": 0
+    }
+  ],
+  "cases": [
+    {
+      "case": "44k1-32-mix",
+      "rate": 44100,
+      "block": 32,
+      "candidate_ms": 0.005723333333333333,
+      "candidate_ms_runs": [
+        0.005718,
+        0.005741,
+        0.005711
+      ],
+      "candidate_missed": 0,
+      "nonfinite": 0,
+      "deadline_ms": 0.7256235827664399,
+      "candidate_deadline_fraction": 0.00788746875
+    },
+    {
+      "case": "48k-64-par",
+      "rate": 48000,
+      "block": 64,
+      "candidate_ms": 0.010783,
+      "candidate_ms_runs": [
+        0.010745,
+        0.010864,
+        0.01074
+      ],
+      "candidate_missed": 0,
+      "nonfinite": 0,
+      "deadline_ms": 1.3333333333333333,
+      "candidate_deadline_fraction": 0.00808725
+    },
+    {
+      "case": "48k-512-mix",
+      "rate": 48000,
+      "block": 512,
+      "candidate_ms": 0.08095033333333333,
+      "candidate_ms_runs": [
+        0.08091,
+        0.080959,
+        0.080982
+      ],
+      "candidate_missed": 0,
+      "nonfinite": 0,
+      "deadline_ms": 10.666666666666666,
+      "candidate_deadline_fraction": 0.00758909375
+    },
+    {
+      "case": "96k-128-mix",
+      "rate": 96000,
+      "block": 128,
+      "candidate_ms": 0.020868666666666667,
+      "candidate_ms_runs": [
+        0.020938,
+        0.020793,
+        0.020875
+      ],
+      "candidate_missed": 0,
+      "nonfinite": 0,
+      "deadline_ms": 1.3333333333333333,
+      "candidate_deadline_fraction": 0.015651500000000002
+    },
+    {
+      "case": "192k-1024-mix",
+      "rate": 192000,
+      "block": 1024,
+      "candidate_ms": 0.16165233333333334,
+      "candidate_ms_runs": [
+        0.16175,
+        0.161595,
+        0.161612
+      ],
+      "candidate_missed": 0,
+      "nonfinite": 0,
+      "deadline_ms": 5.333333333333333,
+      "candidate_deadline_fraction": 0.0303098125
+    }
+  ],
+  "failures": []
+}
