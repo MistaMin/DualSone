@@ -135,8 +135,22 @@ ctest --test-dir build
 ```
 
 JUCE is taken from `../Min Comp/HarmonicCompressor/JUCE` (override with `-DJUCE_ROOT=...`).
-Targets: the plugin (VST3, AU, Standalone), `dlc_core_tests` (DSP, no JUCE), `dlc_plugin_tests`
-(processor + editor; pass a path to write an editor snapshot), and `dlc_render`.
+Targets: the plugin (VST3, AU, CLAP, LV2, Standalone, and AAX when `../aax-sdk-2-8-1` exists),
+`dlc_core_tests` (DSP, no JUCE), `dlc_plugin_tests` (processor + editor; pass a path to write an editor
+snapshot), `dlc_render` and `dlc_bench`. The version lives in `VERSION`.
+
+Release build (universal arm64 + x86_64, macOS 11+):
+
+```bash
+cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=Release -DDUALSONE_UNIVERSAL=ON
+cmake --build build/release
+python3 tools/build_user_manual.py          # output/pdf/DualSone-User-Manual.pdf from docs/USER_MANUAL.md
+python3 tools/collect_licenses.py build/release <dest>/Licenses mac
+```
+
+CLAP comes from clap-juce-extensions at a pinned commit (`-DDUALSONE_CLAP_EXT_SOURCE=<checkout>` to use a
+local copy). Licensing: source MIT (`LICENSE`), official binaries freeware (`BINARY_LICENSE.txt`), third
+parties in `THIRD_PARTY_LICENSES.md`.
 
 ## Offline render
 

@@ -1,9 +1,20 @@
 cmake_minimum_required(VERSION 3.22)
 
-set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "Build architecture for macOS")
+# Single source of truth for the version: VERSION (MAJOR.MINOR.PATCH).
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION")
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" DUALSONE_VERSION_STR)
+string(STRIP "${DUALSONE_VERSION_STR}" DUALSONE_VERSION_STR)
+
+# macOS release builds: -DDUALSONE_UNIVERSAL=ON builds arm64 + x86_64.
+option(DUALSONE_UNIVERSAL "Build arm64 + x86_64 on macOS" OFF)
+if(APPLE AND DUALSONE_UNIVERSAL)
+    set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "" FORCE)
+else()
+    set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "Build architecture for macOS")
+endif()
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS deployment target")
 
-project(DualLoudnessComp VERSION 0.1.0)
+project(DualLoudnessComp VERSION ${DUALSONE_VERSION_STR})
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -25,18 +36,60 @@ configure_file(Designs/EmbeddedDesign.h.in generated/EmbeddedDesign.h @ONLY)
 # ---------------------------------------------------------------------------
 # Plugin
 # ---------------------------------------------------------------------------
+# VST3, LV2 and Standalone everywhere, AU on macOS, CLAP through clap-juce-extensions. AAX is built when the
+# AAX SDK is present beside the repo (never distributed or committed).
+set(DUALSONE_FORMATS VST3 LV2 Standalone)
+if(APPLE)
+    list(APPEND DUALSONE_FORMATS AU)
+endif()
+set(DUALSONE_AAX_SDK "${CMAKE_CURRENT_SOURCE_DIR}/../aax-sdk-2-8-1" CACHE PATH "Optional AAX SDK location")
+option(DUALSONE_BUILD_AAX "Build the AAX format when the SDK is available" ON)
+if(DUALSONE_BUILD_AAX AND (APPLE OR WIN32) AND EXISTS "${DUALSONE_AAX_SDK}/Interfaces/AAX.h")
+    juce_set_aax_sdk_path("${DUALSONE_AAX_SDK}")
+    list(APPEND DUALSONE_FORMATS AAX)
+else()
+    message(STATUS "AAX SDK not used")
+endif()
+message(STATUS "DualSone formats: ${DUALSONE_FORMATS}")
+
 juce_add_plugin(DualLoudnessComp
-    FORMATS VST3 AU Standalone
+    FORMATS ${DUALSONE_FORMATS}
     PLUGIN_MANUFACTURER_CODE OpGr
     PLUGIN_CODE Dsne
     PRODUCT_NAME "DualSone"
     COMPANY_NAME "OpenGrid"
     BUNDLE_ID com.opengrid.dualsone
+    ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/Resources/dualsone-icon.png"
+    ICON_SMALL "${CMAKE_CURRENT_SOURCE_DIR}/Resources/dualsone-icon.png"
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
     NEEDS_MIDI_OUTPUT FALSE
     VST3_CATEGORIES "Fx Dynamics"
-    AU_MAIN_TYPE kAudioUnitType_Effect)
+    AU_MAIN_TYPE kAudioUnitType_Effect
+    AAX_CATEGORY AAX_ePlugInCategory_Dynamics
+    LV2URI "urn:opengrid:dualsone")
+
+option(DUALSONE_BUILD_CLAP "Build the CLAP plugin" ON)
+if(DUALSONE_BUILD_CLAP)
+    include(FetchContent)
+    set(DUALSONE_CLAP_EXT_SOURCE "" CACHE PATH "Use an existing clap-juce-extensions checkout")
+    if(DUALSONE_CLAP_EXT_SOURCE)
+        set(FETCHCONTENT_SOURCE_DIR_CLAP-JUCE-EXTENSIONS "${DUALSONE_CLAP_EXT_SOURCE}")
+    endif()
+    FetchContent_Declare(
+        clap-juce-extensions
+        GIT_REPOSITORY https://github.com/free-audio/clap-juce-extensions.git
+        # Pinned commit on main (the last tag predates JUCE 8); same as the other OpenGrid plugins.
+        GIT_TAG        55525c9858d4b25687be7759a5e0f70eccef218e
+        GIT_SUBMODULES_RECURSE TRUE
+    )
+    FetchContent_MakeAvailable(clap-juce-extensions)
+    clap_juce_extensions_plugin(TARGET DualLoudnessComp
+        CLAP_ID "com.opengrid.dualsone"
+        CLAP_FEATURES audio-effect compressor stereo
+        CLAP_MANUAL_URL ""
+        CLAP_SUPPORT_URL "")
+endif()
 
 juce_generate_juce_header(DualLoudnessComp)
 
