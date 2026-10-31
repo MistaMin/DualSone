@@ -1,0 +1,491 @@
+// Core tests: run without JUCE so they exercise exactly the code the plugin and render tool share.
+
+#include "dsp/DualLoudnessCore.h"
+
+#include <cstdio>
+#include <functional>
+#include <random>
+#include <string>
+
+namespace
+{
+
+int failures = 0;
+
+void check (bool ok, const std::string& name, const std::string& detail = {})
+{
+    std::printf ("%s  %s%s%s\n", ok ? "PASS" : "FAIL", name.c_str(), detail.empty() ? "" : "  -- ", detail.c_str());
+    failures += ok ? 0 : 1;
+}
+
+std::string fmt (const char* f, double a, double b = 0, double c = 0)
+{
+    char buf[256];
+    std::snprintf (buf, sizeof buf, f, a, b, c);
+    return buf;
+}
+
+constexpr double fs = 48000.0;
+constexpr double pi = 3.14159265358979323846;
+
+struct Signal
+{
+    std::vector<float> l, r;
+    explicit Signal (size_t n) : l (n, 0.0f), r (n, 0.0f) {}
+    size_t size() const { return l.size(); }
+};
+
+struct Run
+{
+    std::vector<float> l, r, gS, gF, lSlow, lFast, ref, tF;
+    int latency = 0;
+};
+
+// Settings with both engines switched off and unity everything; tests turn on what they need.
+dlc::Settings quiet()
+{
+    dlc::Settings s;
+    s.slowOn = false;
+    s.fastOn = false;
+    return s;
+}
+
+Run run (const Signal& in, const dlc::Settings& s, int block = 256,
+         std::function<void (dlc::DualLoudnessCore&, size_t)> beforeBlock = {})
+{
+    dlc::DualLoudnessCore core;
+    core.setSettings (s);
+    core.prepare (fs, 2);
+
+    Run r;
+    r.l = in.l;
+    r.r = in.r;
+    const size_t n = in.size();
+    for (auto* v : { &r.gS, &r.gF, &r.lSlow, &r.lFast, &r.ref, &r.tF })
+        v->assign (n, 0.0f);
+    r.latency = core.latencySamples();
+
+    for (size_t start = 0; start < n; start += (size_t) block)
+    {
+        if (beforeBlock)
+            beforeBlock (core, start);
+        const int len = (int) std::min ((size_t) block, n - start);
+        float* ch[2] = { r.l.data() + start, r.r.data() + start };
+        dlc::Trace t { r.gS.data() + start, r.gF.data() + start, r.lSlow.data() + start,
+                       r.lFast.data() + start, r.ref.data() + start, r.tF.data() + start };
+        core.process (ch, 2, len, &t);
+    }
+    return r;
+}
+
+Signal sine (size_t n, double freq, double dbfs)
+{
+    Signal s (n);
+    const double a = std::pow (10.0, dbfs / 20.0);
+    for (size_t i = 0; i < n; ++i)
+        s.l[i] = s.r[i] = (float) (a * std::sin (2.0 * pi * freq * (double) i / fs));
+    return s;
+}
+
+Signal noise (size_t n, double dbfs, unsigned seed = 1)
+{
+    Signal s (n);
+    std::mt19937 rng (seed);
+    std::normal_distribution<float> d (0.0f, (float) std::pow (10.0, dbfs / 20.0));
+    for (size_t i = 0; i < n; ++i)
+    {
+        s.l[i] = d (rng);
+        s.r[i] = d (rng);
+    }
+    return s;
+}
+
+void addBurst (Signal& s, size_t start, size_t len, double freq, double dbfs)
+{
+    const double a = std::pow (10.0, dbfs / 20.0);
+    for (size_t i = start; i < start + len && i < s.size(); ++i)
+    {
+        const auto v = (float) (a * std::sin (2.0 * pi * freq * (double) (i - start) / fs));
+        s.l[i] += v;
+        s.r[i] += v;
+    }
+}
+
+double mean (const std::vector<float>& v, size_t a, size_t b)
+{
+    double s = 0;
+    for (size_t i = a; i < b; ++i)
+        s += v[i];
+    return s / (double) (b - a);
+}
+
+struct Dip { size_t first = 0, last = 0, minAt = 0; float depth = 0; };
+
+Dip findDip (const std::vector<float>& g, float below = -0.01f)
+{
+    Dip d;
+    bool found = false;
+    for (size_t i = 0; i < g.size(); ++i)
+    {
+        if (g[i] < below)
+        {
+            if (! found) d.first = i;
+            d.last = i;
+            found = true;
+        }
+        if (g[i] < d.depth) { d.depth = g[i]; d.minAt = i; }
+    }
+    return d;
+}
+
+// A loud 2 ms 1 kHz burst on a quiet bed: only the fast engine should react.
+dlc::Settings burstSettings (float attackMs, float releaseMs, float lookahead, bool kWeighted = false)
+{
+    auto s = quiet();
+    s.kWeighted = kWeighted;   // flat by default, so envelope tests see the envelope and not the K-filter's group delay
+    s.fastOn = true;
+    s.thresholdDb = -60.0f;   // floor out of the way: these tests look at the crest behaviour
+    s.fastCrestDb = 6.0f;
+    s.fastRatio = 8.0f;
+    s.fastAttackMs = attackMs;
+    s.fastReleaseMs = releaseMs;
+    s.lookahead = lookahead;
+    return s;
+}
+
+Signal burstSignal (size_t burstAt)
+{
+    auto s = sine (48000, 220.0, -50.0);
+    addBurst (s, burstAt, 96, 1000.0, -6.0);
+    return s;
+}
+
+} // namespace
+
+int main()
+{
+    // ---------------------------------------------------------------- detector
+    {
+        dlc::KWeighting k;
+        k.prepare (48000.0);
+        const bool ok = std::abs (k.shelf.b0 - 1.53512485958697) < 1e-9 && std::abs (k.shelf.b1 + 2.69169618940638) < 1e-9
+                     && std::abs (k.shelf.b2 - 1.19839281085285) < 1e-9 && std::abs (k.shelf.a1 + 1.69065929318241) < 1e-9
+                     && std::abs (k.shelf.a2 - 0.73248077421585) < 1e-9 && std::abs (k.highPass.a1 + 1.99004745483398) < 1e-9
+                     && std::abs (k.highPass.a2 - 0.99007225036621) < 1e-9;
+        check (ok, "K-weighting matches BS.1770 coefficients at 48 kHz");
+    }
+    {
+        // EBU Tech 3341 case 1: stereo 1 kHz sine at -23 dBFS reads -23.0 LUFS momentary and short-term.
+        auto in = sine ((size_t) (fs * 4), 1000.0, -23.0);
+        auto s = quiet();
+        auto m = run (in, s);
+        s.slowShortTerm = true;
+        auto st = run (in, s);
+        const float lm = m.lSlow.back(), ls = st.lSlow.back();
+        check (std::abs (lm + 23.0f) < 0.1f && std::abs (ls + 23.0f) < 0.1f, "EBU 3341 -23 dBFS 1 kHz stereo reads -23.0 LUFS",
+               fmt ("momentary %.3f, short-term %.3f", lm, ls));
+    }
+
+    // ---------------------------------------------------------------- audio path
+    {
+        Signal in (4096);
+        in.l[100] = 1.0f;
+        in.r[100] = -0.5f;
+        auto r = run (in, quiet());
+        bool exact = true;
+        for (size_t i = 0; i < in.size(); ++i)
+        {
+            const float el = i == 100 + (size_t) r.latency ? 1.0f : 0.0f;
+            const float er = i == 100 + (size_t) r.latency ? -0.5f : 0.0f;
+            exact = exact && r.l[i] == el && r.r[i] == er;
+        }
+        const int expect = (int) (std::lround (0.030 * fs) | 1) + (int) (std::lround (0.005 * fs) | 1) - 2;
+        check (exact && r.latency == expect, "impulse comes out unchanged, delayed by the reported latency",
+               fmt ("latency %.0f samples (%.2f ms)", r.latency, 1000.0 * r.latency / fs));
+    }
+    {
+        // Engines on, signal far below both thresholds: bit-exact delayed copy (no phase, no gain).
+        auto in = noise ((size_t) fs * 2, -60.0);
+        dlc::Settings s;
+        s.thresholdDb = -10.0f;
+        s.fastCrestDb = 24.0f;
+        auto r = run (in, s);
+        double maxErr = 0;
+        for (size_t i = (size_t) r.latency; i < in.size(); ++i)
+            maxErr = std::max ({ maxErr, (double) std::abs (r.l[i] - in.l[i - (size_t) r.latency]),
+                                 (double) std::abs (r.r[i] - in.r[i - (size_t) r.latency]) });
+        check (maxErr == 0.0, "engines on, below threshold: output is a bit-exact delayed input", fmt ("max error %.3g", maxErr));
+    }
+    {
+        // Mix 0 while compressing hard: the dry path is still exact (parallel compression is phase-coherent).
+        auto in = noise ((size_t) fs * 2, -6.0);
+        dlc::Settings s;
+        s.thresholdDb = -40.0f;
+        s.fastCrestDb = 0.0f;
+        s.mix = 0.0f;
+        auto r = run (in, s);
+        double maxErr = 0;
+        for (size_t i = (size_t) r.latency; i < in.size(); ++i)
+            maxErr = std::max (maxErr, (double) std::abs (r.l[i] - in.l[i - (size_t) r.latency]));
+        check (maxErr == 0.0 && findDip (r.gS).depth < -3.0f, "mix 0 while compressing: output is the exact delayed dry signal",
+               fmt ("max error %.3g, slow GR %.1f dB", maxErr, findDip (r.gS).depth));
+    }
+    {
+        // Gain is computed per sample with state kept across blocks: block size must not matter.
+        auto in = noise ((size_t) fs * 3, -12.0);
+        addBurst (in, 70000, 500, 2000.0, -1.0);
+        dlc::Settings s;
+        auto a = run (in, s, 64), b = run (in, s, 1024);
+        check (a.l == b.l && a.r == b.r, "output identical with 64- and 1024-sample blocks");
+    }
+
+    // ---------------------------------------------------------------- fast engine envelope
+    const size_t burstAt = 20000;
+    const auto burst = burstSignal (burstAt);
+    const double burstCentre = (double) burstAt + 47.5;
+    {
+        auto r = run (burst, burstSettings (10.0f, 0.0f, 1.0f));
+        const auto d = findDip (r.gF);
+        const double centre = 0.5 * (double) (d.first + d.last);
+        double asym = 0;
+        for (size_t k = 0; k <= (d.last - d.first) / 2; ++k)
+            asym = std::max (asym, (double) std::abs (r.gF[d.first + k] - r.gF[d.last - k]));
+        check (asym < 0.01, "fast envelope is time-symmetric (release 0)", fmt ("max asymmetry %.4f dB, depth %.1f dB", asym, d.depth));
+        check (std::abs (centre - (burstCentre + r.latency)) <= 1.0, "fast envelope is centred on the delayed burst",
+               fmt ("dip centre %.1f, delayed burst centre %.1f", centre, burstCentre + r.latency));
+    }
+    {
+        // Never late: with full lookahead, every audio sample inside a detection window plays with at least
+        // that window's gain reduction (detection k covers audio k - W + 1 .. k).
+        bool ok = true;
+        double worst = -1e9;
+        const size_t w = (size_t) (std::lround (0.005 * fs) | 1);
+        for (float release : { 0.0f, 100.0f })
+            for (float attack : { 0.5f, 10.0f, 30.0f })
+            {
+                auto r = run (burst, burstSettings (attack, release, 1.0f));
+                for (size_t k = w; k + (size_t) r.latency < r.gF.size(); ++k)
+                {
+                    if (r.tF[k] > -1e-3f)
+                        continue;
+                    for (size_t m = k + 1 - w; m <= k; ++m)
+                    {
+                        const double late = r.gF[m + (size_t) r.latency] - r.tF[k];
+                        worst = std::max (worst, late);
+                        ok = ok && late <= 1e-4;
+                    }
+                }
+            }
+        check (ok, "lookahead 100%: every sample of a loud window gets its gain reduction in time",
+               fmt ("worst gain above target %.2g dB", worst));
+    }
+    {
+        // Attack sets the ramp; latency does not move.
+        auto rampOf = [&] (float attackMs)
+        {
+            auto r = run (burst, burstSettings (attackMs, 0.0f, 1.0f));
+            const auto d = findDip (r.gF);
+            size_t full = d.first;
+            while (r.gF[full] > d.depth + 0.01f)
+                ++full;
+            return std::make_pair ((double) (full - d.first) / fs * 1000.0, r.latency);
+        };
+        // The ramp is the attack plus the fast detector's own rise, so compare the difference. The S-curve's
+        // first and last few percent sit inside the 0.01 dB detection margin, a fixed fraction of the ramp,
+        // so allow 10% of the 18 ms difference.
+        const auto a = rampOf (2.0f), b = rampOf (20.0f);
+        check (std::abs ((b.first - a.first) - 18.0) < 1.8 && a.second == b.second, "Fast Attack sets the ramp time, latency unchanged",
+               fmt ("ramp %.2f ms at 2 ms, %.2f ms at 20 ms, latency %.0f", a.first, b.first, a.second));
+    }
+    {
+        // Lookahead 0 moves the whole envelope later by the ramp, so the transient plays before the gain falls.
+        auto a = run (burst, burstSettings (10.0f, 0.0f, 1.0f));
+        auto b = run (burst, burstSettings (10.0f, 0.0f, 0.0f));
+        const double shift = (double) findDip (b.gF).first - (double) findDip (a.gF).first;
+        const double h = (double) (std::lround (0.010 * fs) | 1) + (double) (std::lround (0.005 * fs) | 1) - 2;
+        const float atOnset = b.gF[burstAt + (size_t) b.latency];
+        check (std::abs (shift - h) <= 1.0 && atOnset > -0.05f, "Lookahead 0% lets the transient through before the gain falls",
+               fmt ("shift %.0f samples (expected %.0f), gain at burst onset %.3f dB", shift, h, atOnset));
+    }
+    {
+        // Fast Release sets recovery after the hold.
+        auto recovery = [&] (float releaseMs)
+        {
+            auto r = run (burst, burstSettings (2.0f, releaseMs, 1.0f));
+            const auto d = findDip (r.gF);
+            size_t i = d.minAt;
+            while (i < r.gF.size() && r.gF[i] < d.depth * 0.1f)
+                ++i;
+            return (double) (i - d.minAt) / fs * 1000.0;
+        };
+        const double a = recovery (20.0f), b = recovery (200.0f);
+        check (b > 5.0 * a, "Fast Release sets the recovery time", fmt ("90%% recovery %.1f ms at 20 ms, %.1f ms at 200 ms", a, b));
+    }
+    {
+        // Attack automation while compressing: the length glide keeps gain steps small.
+        auto in = noise ((size_t) fs * 2, -10.0);
+        for (size_t k = 0; k < 40; ++k)
+            addBurst (in, 2000 + k * 2300, 200, 1500.0, -1.0);
+        auto s = burstSettings (2.0f, 50.0f, 1.0f);
+        auto r = run (in, s, 256, [&] (dlc::DualLoudnessCore& core, size_t start)
+        {
+            auto t = s;
+            t.fastAttackMs = (start / 256) % 2 == 0 ? 2.0f : 30.0f;   // flip every block, worst case
+            t.lookahead = (start / 512) % 2 == 0 ? 1.0f : 0.0f;
+            core.setSettings (t);
+        });
+        auto steady = run (in, s);
+        double maxStep = 0, steadyStep = 0;
+        for (size_t i = 1; i < r.gF.size(); ++i)
+        {
+            maxStep = std::max (maxStep, (double) std::abs (r.gF[i] - r.gF[i - 1]));
+            steadyStep = std::max (steadyStep, (double) std::abs (steady.gF[i] - steady.gF[i - 1]));
+        }
+        check (maxStep < 2.0 * steadyStep + 0.05, "attack/lookahead automation does not jump the gain",
+               fmt ("max step %.3f dB/sample (static settings %.3f)", maxStep, steadyStep));
+    }
+
+    // ---------------------------------------------------------------- slow engine
+    {
+        // Level step: Slow Attack sets how fast the leveller pulls down.
+        auto in = noise ((size_t) fs * 12, -40.0);
+        for (size_t i = (size_t) fs * 2; i < in.size(); ++i) { in.l[i] *= 30.0f; in.r[i] *= 30.0f; }
+        auto halfTime = [&] (float attackMs)
+        {
+            auto s = quiet();
+            s.slowOn = true;
+            s.thresholdDb = -30.0f;
+            s.slowAttackMs = attackMs;
+            auto r = run (in, s);
+            const float final = r.gS.back();
+            size_t i = (size_t) fs * 2;
+            while (r.gS[i] > 0.5f * final)
+                ++i;
+            return std::make_pair ((double) (i - (size_t) fs * 2) / fs * 1000.0, final);
+        };
+        const auto a = halfTime (100.0f), b = halfTime (2000.0f);
+        check (b.first > 3.0 * a.first && a.second < -3.0f, "Slow Attack sets how fast the leveller pulls down",
+               fmt ("50%% at %.0f ms (attack 100 ms), %.0f ms (attack 2 s); GR %.1f dB", a.first, b.first, a.second));
+    }
+    {
+        // Slow Release, and the gate: in a pause the leveller holds instead of releasing.
+        auto in = noise ((size_t) fs * 16, -6.0);
+        for (size_t i = (size_t) fs * 6; i < (size_t) fs * 10; ++i) { in.l[i] = 0.0f; in.r[i] = 0.0f; }          // silence
+        for (size_t i = (size_t) fs * 10; i < in.size(); ++i) { in.l[i] *= 0.1f; in.r[i] *= 0.1f; }              // -20 dB
+        auto s = quiet();
+        s.slowOn = true;
+        s.thresholdDb = -30.0f;
+        s.slowReleaseMs = 500.0f;
+        auto r = run (in, s);
+        const float before = r.gS[(size_t) fs * 6 - 1], inPause = r.gS[(size_t) fs * 10 - 1], after = r.gS.back();
+        check (std::abs (inPause - before) < 0.1f && after > before + 5.0f, "leveller holds through a pause, then releases",
+               fmt ("GR %.2f before, %.2f end of pause, %.2f after", before, inPause, after));
+    }
+
+    // ---------------------------------------------------------------- engine independence
+    {
+        // A +6 dB level change should move the slow engine, not the fast one.
+        auto in = noise ((size_t) fs * 16, -24.0);
+        for (size_t i = (size_t) fs * 8; i < in.size(); ++i) { in.l[i] *= 2.0f; in.r[i] *= 2.0f; }
+        dlc::Settings s;
+        s.thresholdDb = -30.0f;
+        s.fastCrestDb = 6.0f;
+        auto r = run (in, s);
+        const double slowA = mean (r.gS, (size_t) fs * 6, (size_t) fs * 8), slowB = mean (r.gS, (size_t) fs * 14, (size_t) fs * 16);
+        const double fastA = mean (r.gF, (size_t) fs * 6, (size_t) fs * 8), fastB = mean (r.gF, (size_t) fs * 14, (size_t) fs * 16);
+        check (std::abs (slowB - slowA) > 2.0 && std::abs (fastB - fastA) < 0.25, "level step moves only the slow engine",
+               fmt ("slow %.2f dB, fast %.2f dB", slowB - slowA, fastB - fastA));
+    }
+    {
+        // Same loudness, more crest: should move the fast engine, not the slow one.
+        auto steady = sine ((size_t) fs * 8, 1000.0, -20.0);
+        Signal clicks ((size_t) fs * 8);
+        for (size_t i = 0; i < clicks.size(); i += 4800)
+            addBurst (clicks, i, 48, 1000.0, 0.0);
+        // Match loudness via the detector itself.
+        auto s = quiet();
+        const float lSteady = run (steady, s).lSlow.back(), lClicks = run (clicks, s).lSlow.back();
+        const float gainUp = std::pow (10.0f, (lSteady - lClicks) / 20.0f);
+        for (size_t i = 0; i < clicks.size(); ++i) { clicks.l[i] *= gainUp; clicks.r[i] *= gainUp; }
+
+        dlc::Settings t;
+        t.thresholdDb = -30.0f;
+        t.fastCrestDb = 6.0f;
+        auto a = run (steady, t), b = run (clicks, t);
+        const double slowDiff = mean (b.gS, (size_t) fs * 4, (size_t) fs * 8) - mean (a.gS, (size_t) fs * 4, (size_t) fs * 8);
+        std::vector<float> settledA (a.gF.begin() + (long) fs * 2, a.gF.end()), settledB (b.gF.begin() + (long) fs * 2, b.gF.end());
+        const double fastA = findDip (settledA).depth, fastB = findDip (settledB).depth;
+        check (std::abs (slowDiff) < 1.0 && fastB < -3.0 && fastA > -0.5, "crest change at equal loudness moves only the fast engine",
+               fmt ("slow diff %.2f dB, fast GR steady %.2f / clicks %.2f dB", slowDiff, fastA, fastB));
+    }
+    {
+        // K-weighting (an IIR in the sidechain) only shifts detection by its group delay; keep that small.
+        // Measured at half depth: the K-filter's high-pass rings for a few ms after the burst's hard edges,
+        // which stretches the faint tail of the dip without moving where the gain actually sits.
+        auto r = run (burst, burstSettings (10.0f, 0.0f, 1.0f, true));
+        const auto d = findDip (r.gF);
+        const auto half = findDip (r.gF, 0.5f * d.depth);
+        const double offsetMs = (0.5 * (double) (half.first + half.last) - (burstCentre + r.latency)) / fs * 1000.0;
+        check (std::abs (offsetMs) < 0.5 && d.depth < -3.0f, "K-weighted detector keeps the envelope within 0.5 ms of the burst",
+               fmt ("offset %.3f ms, depth %.1f dB", offsetMs, d.depth));
+    }
+    {
+        // First notes after silence (song start, playback from mid-song) must not be crushed by the fast engine.
+        Signal in ((size_t) fs * 3);
+        auto tone = sine ((size_t) fs * 2, 440.0, -14.0);
+        for (size_t i = 0; i < tone.size(); ++i) { in.l[i + (size_t) fs] = tone.l[i]; in.r[i + (size_t) fs] = tone.r[i]; }
+        dlc::Settings s;
+        s.slowOn = false;
+        auto r = run (in, s);
+        check (findDip (r.gF).depth > -1.0f, "entry after silence is not over-compressed by the fast engine",
+               fmt ("worst fast GR %.2f dB", findDip (r.gF).depth));
+    }
+    {
+        // Quiet intro: a transient that stands far out of a quiet passage but stays under the threshold is left alone;
+        // the same transient with the threshold below it is compressed.
+        auto in = noise ((size_t) fs * 3, -60.0);
+        addBurst (in, (size_t) fs * 2, 240, 1000.0, -30.0);
+        dlc::Settings s;
+        s.slowOn = false;
+        auto above = run (in, s);
+        s.thresholdDb = -50.0f;
+        auto below = run (in, s);
+        check (findDip (above.gF).depth > -0.5f && findDip (below.gF).depth < -6.0f,
+               "transients under the threshold are not compressed, however quiet the passage",
+               fmt ("fast GR %.2f dB (threshold -18), %.2f dB (threshold -50)", findDip (above.gF).depth, findDip (below.gF).depth));
+    }
+    {
+        // Sparse beat: a hit's fast GR should not depend on how long the gap before it was (up to the
+        // 2 s reference hold), so one hit per bar is treated like one hit per 400 ms.
+        auto hits = [&] (double everySeconds)
+        {
+            auto in = noise ((size_t) fs * 12, -40.0);
+            for (double t = 1.0; t < 12.0; t += everySeconds)
+                addBurst (in, (size_t) (t * fs), 480, 80.0, -3.0);
+            dlc::Settings s;
+            s.slowOn = false;
+            s.thresholdDb = -40.0f;
+            auto r = run (in, s);
+            std::vector<float> late (r.gF.begin() + (long) fs * 6, r.gF.end());
+            return findDip (late).depth;
+        };
+        const float dense = hits (0.4), sparse = hits (1.5);
+        check (std::abs (sparse - dense) < 1.5f, "sparse hits are not squashed harder than dense ones",
+               fmt ("fast GR every 0.4 s %.2f dB, every 1.5 s %.2f dB", dense, sparse));
+    }
+    {
+        // Stereo link is symmetric: swapping channels swaps the outputs and leaves the gain unchanged.
+        auto in = noise ((size_t) fs * 2, -40.0);
+        for (size_t i = 30000; i < 30200; ++i)
+            in.l[i] += 0.8f * (float) std::sin (2.0 * pi * 1000.0 * (double) i / fs);
+        Signal swapped (in.size());
+        swapped.l = in.r;
+        swapped.r = in.l;
+        dlc::Settings s;
+        auto a = run (in, s), b = run (swapped, s);
+        check (a.gF == b.gF && a.gS == b.gS && a.l == b.r && a.r == b.l, "stereo link is symmetric under a channel swap");
+    }
+
+    std::printf ("\n%s (%d failed)\n", failures == 0 ? "ALL PASSED" : "FAILURES", failures);
+    return failures == 0 ? 0 : 1;
+}

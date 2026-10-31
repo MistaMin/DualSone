@@ -1,0 +1,4 @@
+build/
+qa/*/renders/
+qa/*/traces/
+.DS_Store

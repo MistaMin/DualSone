@@ -1,0 +1,89 @@
+cmake_minimum_required(VERSION 3.22)
+
+set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "Build architecture for macOS")
+set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS deployment target")
+
+project(DualLoudnessComp VERSION 0.1.0)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# JUCE is not vendored here; by default use the copy Min Comp already checks out.
+set(JUCE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../Min Comp/HarmonicCompressor/JUCE" CACHE PATH "JUCE checkout")
+add_subdirectory("${JUCE_ROOT}" "${CMAKE_CURRENT_BINARY_DIR}/juce")
+
+# ---------------------------------------------------------------------------
+# Plugin
+# ---------------------------------------------------------------------------
+juce_add_plugin(DualLoudnessComp
+    FORMATS VST3 AU Standalone
+    PLUGIN_MANUFACTURER_CODE Mncp
+    PLUGIN_CODE Dlcp
+    PRODUCT_NAME "Dual Loudness Comp"
+    COMPANY_NAME "MinComp"
+    IS_SYNTH FALSE
+    NEEDS_MIDI_INPUT FALSE
+    NEEDS_MIDI_OUTPUT FALSE
+    VST3_CATEGORIES "Fx Dynamics"
+    AU_MAIN_TYPE kAudioUnitType_Effect)
+
+juce_generate_juce_header(DualLoudnessComp)
+
+target_sources(DualLoudnessComp PRIVATE
+    Source/PluginProcessor.cpp
+    Source/PluginEditor.cpp)
+
+target_include_directories(DualLoudnessComp PRIVATE Source)
+
+target_compile_definitions(DualLoudnessComp PUBLIC
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_VST3_CAN_REPLACE_VST2=0)
+
+target_link_libraries(DualLoudnessComp
+    PRIVATE
+        juce::juce_audio_utils
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_lto_flags
+        juce::juce_recommended_warning_flags)
+
+# ---------------------------------------------------------------------------
+# Offline render tool (same core, BS.1770 statistics, gain traces)
+# ---------------------------------------------------------------------------
+juce_add_console_app(dlc_render PRODUCT_NAME "dlc_render")
+juce_generate_juce_header(dlc_render)
+target_sources(dlc_render PRIVATE tools/Render.cpp)
+target_include_directories(dlc_render PRIVATE Source)
+target_compile_definitions(dlc_render PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+target_link_libraries(dlc_render
+    PRIVATE
+        juce::juce_audio_formats
+        juce::juce_audio_processors
+        juce::juce_gui_basics
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_warning_flags)
+
+# ---------------------------------------------------------------------------
+# Core tests (no JUCE)
+# ---------------------------------------------------------------------------
+enable_testing()
+add_executable(dlc_core_tests tests/CoreTests.cpp)
+target_include_directories(dlc_core_tests PRIVATE Source)
+target_compile_options(dlc_core_tests PRIVATE -Wall -Wextra)
+add_test(NAME core COMMAND dlc_core_tests)
+
+# Plugin tests: the real processor and editor sources in a console app (auval and hosts cover the built bundles)
+juce_add_console_app(dlc_plugin_tests PRODUCT_NAME "dlc_plugin_tests")
+juce_generate_juce_header(dlc_plugin_tests)
+target_sources(dlc_plugin_tests PRIVATE tests/PluginTests.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
+target_include_directories(dlc_plugin_tests PRIVATE Source)
+target_compile_definitions(dlc_plugin_tests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JucePlugin_Name="Dual Loudness Comp")
+target_link_libraries(dlc_plugin_tests
+    PRIVATE
+        juce::juce_audio_utils
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_warning_flags)
+add_test(NAME plugin COMMAND dlc_plugin_tests)
