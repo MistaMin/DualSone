@@ -186,7 +186,8 @@ private:
 // The 3D waterfall: spectrum slices receding into depth (newest at the front). Each slice is the output spectrum,
 // filled to hide the slices behind it, with the input spectrum as a faint line above, so the gap between them is
 // what the compressor took away, frequency by frequency. The output edge is coloured by the slice's total gain
-// reduction (slow colour at 0 dB, fast colour at 12 dB and beyond), and a gain-reduction wall runs down the right.
+// reduction (slow colour at 0 dB, fast colour at 12 dB and beyond). A gain-reduction wall runs down the right, as in
+// the 2D view: the slow engine's reduction as one band, the total (slow + fast) as a second band below it.
 class Waterfall3D : public juce::Component
 {
 public:
@@ -262,7 +263,9 @@ public:
             return l.slow.interpolatedWith (l.fast, juce::jlimit (0.0f, 1.0f, -totalGr / 12.0f));
         };
 
-        juce::Path wallTop, wallGr;
+        struct WallPoint { float x, top, slow, total; };
+        std::vector<WallPoint> wall;   // back to front
+        wall.reserve ((size_t) count);
         for (int age = count - 1; age >= 0; --age)
         {
             const auto& sl = slice (age);
@@ -299,32 +302,60 @@ public:
                 g.strokePath (outLine, juce::PathStrokeType (age == 0 ? 1.8f : 1.0f));
             }
 
-            // gain-reduction wall point for this slice
-            const float wx = left + width + 12.0f, wTop = base - height;
-            const float wGr = wTop + height * juce::jlimit (0.0f, 1.0f, -sl.totalGr / grRangeDb);
-            if (age == count - 1) { wallTop.startNewSubPath (wx, wTop); wallGr.startNewSubPath (wx, wGr); }
-            else { wallTop.lineTo (wx, wTop); wallGr.lineTo (wx, wGr); }
+            // gain-reduction wall: slow and total hang from the slice's top edge on one dB scale
+            const float top = base - height;
+            auto depthOf = [&] (float gr) { return top + height * juce::jlimit (0.0f, 1.0f, -gr / grRangeDb); };
+            wall.push_back ({ left + width + 12.0f, top, depthOf (sl.slowGr), depthOf (juce::jmin (sl.totalGr, sl.slowGr)) });
         }
 
-        if (count > 1)
+        if (wall.size() > 1)
         {
-            // the wall: filled between the slice tops and their gain reduction
-            juce::Path wall (wallTop);
-            for (int age = 0; age < count; ++age)
+            // Two bands, as in the 2D view: the slow engine's reduction (slow colour) from the top, then the fast
+            // engine's extra reduction down to the total (fast colour), each with its edge line.
+            juce::Path topLine, slowBand, totalBand, slowLine, totalLine;
+            for (size_t i = 0; i < wall.size(); ++i)
             {
-                float left, width, base, height;
-                geometry (age, left, width, base, height);
-                const auto& sl = slice (age);
-                const float wTop = base - height;
-                wall.lineTo (left + width + 12.0f, wTop + height * juce::jlimit (0.0f, 1.0f, -sl.totalGr / grRangeDb));
+                const auto& w = wall[i];
+                if (i == 0)
+                {
+                    topLine.startNewSubPath (w.x, w.top);
+                    slowBand.startNewSubPath (w.x, w.top);
+                    totalBand.startNewSubPath (w.x, w.slow);
+                    slowLine.startNewSubPath (w.x, w.slow);
+                    totalLine.startNewSubPath (w.x, w.total);
+                }
+                else
+                {
+                    topLine.lineTo (w.x, w.top);
+                    slowBand.lineTo (w.x, w.top);
+                    totalBand.lineTo (w.x, w.slow);
+                    slowLine.lineTo (w.x, w.slow);
+                    totalLine.lineTo (w.x, w.total);
+                }
             }
-            wall.closeSubPath();
+            for (size_t i = wall.size(); i-- > 0;)
+            {
+                slowBand.lineTo (wall[i].x, wall[i].slow);
+                totalBand.lineTo (wall[i].x, wall[i].total);
+            }
+            slowBand.closeSubPath();
+            totalBand.closeSubPath();
+
+            g.setColour (l.slow.withAlpha (0.35f));
+            g.fillPath (slowBand);
             g.setColour (l.fast.withAlpha (0.28f));
-            g.fillPath (wall);
-            g.setColour (l.fast.withAlpha (0.9f));
-            g.strokePath (wallGr, juce::PathStrokeType (1.4f));
+            g.fillPath (totalBand);
+            g.setColour (l.slow.withAlpha (0.9f));
+            g.strokePath (slowLine, juce::PathStrokeType (1.2f));
+            if (l.glow())
+                gj::retro::glowStroke (g, totalLine, l.fast, 1.5f, 0.6f);
+            else
+            {
+                g.setColour (l.fast);
+                g.strokePath (totalLine, juce::PathStrokeType (1.6f));
+            }
             g.setColour (l.textDim.withAlpha (0.5f));
-            g.strokePath (wallTop, juce::PathStrokeType (0.8f));
+            g.strokePath (topLine, juce::PathStrokeType (0.8f));
         }
 
         // axes on the front slice: frequency underneath, level on the left; depth labels on the right
@@ -355,7 +386,8 @@ public:
 
         // legend
         struct Key { const char* name; juce::Colour colour; };
-        const Key keys[] = { { "OUTPUT (colour = gain reduction)", l.slow.interpolatedWith (l.fast, 0.5f) }, { "INPUT", l.textDim }, { "GAIN REDUCTION", l.fast } };
+        const Key keys[] = { { "OUTPUT (colour = total GR)", l.slow.interpolatedWith (l.fast, 0.5f) }, { "INPUT", l.textDim },
+                             { "SLOW GR", l.slow }, { "TOTAL GR (SLOW + FAST)", l.fast } };
         float x = legend.getX() + 34.0f;
         g.setFont (theme::uiFont (l, 10.0f));
         for (const auto& k : keys)

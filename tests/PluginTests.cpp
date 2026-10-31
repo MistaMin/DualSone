@@ -398,6 +398,17 @@ int main (int argc, char* argv[])
         thr->setValueNotifyingHost (thr->convertTo0to1 (-30.0f));
         crestP->setValueNotifyingHost (crestP->convertTo0to1 (3.0f));
         music (300);
+        // the 3D wall shows the slow and the total gain reduction, as the 2D view does: both must be recorded
+        int slowSlices = 0, fastBeyondSlow = 0;
+        for (int age = 0; age < panel.view3d().size(); ++age)
+        {
+            const auto& sl = panel.view3d().slice (age);
+            slowSlices += sl.slowGr < -1.0f ? 1 : 0;
+            fastBeyondSlow += sl.totalGr < sl.slowGr - 1.0f ? 1 : 0;
+        }
+        check (slowSlices > 40 && fastBeyondSlow > 5, "3D waterfall slices carry the slow and the total gain reduction",
+               juce::String (slowSlices) + " slices with slow GR, " + juce::String (fastBeyondSlow) + " with fast GR beyond it");
+
         panel.setSize (960, 520);
         for (int i : { 0, 3, 1 })   // cyber, matrix, modern
         {

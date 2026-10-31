@@ -48,8 +48,9 @@ the machine (`~/Library/Application Support/MinComp/Dual Loudness Comp.settings`
 20 kHz, 1/6-octave smoothed, tilted 4.5 dB/octave so pink noise reads flat) receding into depth, newest at the
 front, about 2.7 s deep. Each slice is the output spectrum, filled so nearer slices hide the ones behind, with
 the input spectrum as a faint line above it: the gap is what the compressor took, frequency by frequency. The
-output edge is coloured by that moment's gain reduction (slow colour at 0 dB toward the fast colour at 12 dB),
-and a gain-reduction wall runs down the right side. The input is delayed by the plugin's latency before
+output edge is coloured by that moment's total gain reduction (slow colour at 0 dB toward the fast colour at
+12 dB). A gain-reduction wall runs down the right side, as in the 2D view: the slow engine's reduction as one
+band and the total (slow + fast) as a second band below it. The input is delayed by the plugin's latency before
 analysis, so each slice compares the same audio. The FFTs run on the UI thread only while the 3D view is on
 screen. A **3D / 2D** switch in the window offers the 2D history instead (levels and gain reduction over the
 last 10 s on one dB scale).
