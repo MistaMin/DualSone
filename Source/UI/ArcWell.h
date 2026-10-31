@@ -3,8 +3,8 @@
 // ArcVu's arc lamp meter, ported from ArcVu dsp/src/lib.rs (`well`, `plate`, `lamp`, `seven_segment`;
 // MIT, same author): 40 lamps on a shallow arc, lit/unlit colour pairs with a halo behind lit lamps, a thin
 // peak lamp, scale captions, and seven-segment digits with ghost segments. Two concentric rows share one well
-// (L/R, or the slow/fast gain reduction). The modern look draws the same meter flat: no halo, light glass,
-// plain tabular numbers.
+// (L/R, or the slow/fast gain reduction). Flat looks draw the same meter without a halo on light or dark glass
+// with plain numbers; the terminal look draws it as a dot matrix with monospace numbers.
 
 #include "Theme.h"
 
@@ -86,14 +86,14 @@ public:
                     continue;
                 const auto colour = lampColour (row, i, true);
                 const auto dir = geo.dir ((float) i);
-                if (look->neon)
-                    lamp (g, geo.centre, dir, band.r0 - 4.0f, band.r1 + 4.0f, band.width * 1.5f, colour.withAlpha (0.22f));
-                lamp (g, geo.centre, dir, band.r0, band.r1, band.width, colour);
+                if (look->glow())
+                    lampShape (g, geo.centre, dir, band.r0 - 4.0f, band.r1 + 4.0f, band.width * 1.5f, colour.withAlpha (0.22f));
+                lampShape (g, geo.centre, dir, band.r0, band.r1, band.width, colour);
             }
             const int peak = litEnd (row.peak);
             if (peak >= 0)
                 lamp (g, geo.centre, geo.dir ((float) (reversed ? 39 - peak : peak)), band.r0 - 2.0f, band.r1 + 2.0f,
-                      band.width * 0.3f, look->neon ? juce::Colours::white : look->text);
+                      band.width * 0.3f, look->glow() ? juce::Colours::white : look->text);
         }
 
         for (int k = 0; k < 2; ++k)
@@ -102,9 +102,14 @@ public:
             const auto& row = rows[(size_t) k];
             const auto lit = row.colour.isTransparent() ? look->slow : row.colour;
             const float number = std::abs (row.number) < 0.05f ? 0.0f : row.number;   // no "-0.0"
-            if (look->neon)
+            if (look->neon())
             {
                 digitalValue (g, { c.getX() + 8.0f, c.getY() + 2.0f }, 18.0f, number, 5, lit);
+            }
+            else if (look->terminal())
+            {
+                theme::label (g, *look, number < -99.0f ? juce::String ("--.-") : juce::String (number, 1), c.withTrimmedLeft (8.0f),
+                              lit, theme::mono (18.0f));
             }
             else
             {
@@ -196,7 +201,7 @@ private:
     {
         const auto r = getLocalBounds().toFloat();
         Geometry geo;
-        const float halfW = (r.getWidth() - 28.0f) * 0.5f, sagitta = 36.0f;
+        const float halfW = (r.getWidth() - 28.0f - 2.0f * rowNameMargin) * 0.5f, sagitta = 36.0f;
         geo.radius = (halfW * halfW + sagitta * sagitta) / (2.0f * sagitta);
         geo.half = std::asin (halfW / geo.radius);
         geo.centre = { r.getCentreX(), r.getY() + 46.0f + geo.radius };
@@ -218,11 +223,13 @@ private:
         auto r = getLocalBounds().toFloat();
         theme::backdrop (g, l, r);
         plate (g, r);
-        theme::label (g, l, l.neon ? name : name.toLowerCase().replaceSection (0, 1, name.substring (0, 1)),
-                      { r.getX() + 16, r.getY() + 8, r.getWidth() - 32, 20 }, l.text, theme::font (l.neon ? 15.0f : 14.0f));
+        const auto title = l.terminal() ? "[ " + name + " ]"
+                         : l.neon() ? name : name.toLowerCase().replaceSection (0, 1, name.substring (0, 1));
+        theme::label (g, l, title, { r.getX() + 16, r.getY() + 8, r.getWidth() - 32, 20 }, l.terminal() ? l.slow : l.text,
+                      theme::uiFont (l, l.neon() ? 15.0f : 14.0f));
 
         const auto geo = geometry();
-        if (l.neon)
+        if (l.neon())
         {
             juce::Path ribbon;   // dark ribbon behind both rows
             for (int i = 0; i < 16; ++i)
@@ -246,17 +253,18 @@ private:
             const auto& row = rows[(size_t) k];
             const auto band = geo.band (k);
             for (int i = 0; i < 40; ++i)
-                lamp (g, geo.centre, geo.dir ((float) i), band.r0, band.r1, band.width, lampColour (row, i, false));
+                lampShape (g, geo.centre, geo.dir ((float) i), band.r0, band.r1, band.width, lampColour (row, i, false));
 
-            // row name beyond the left end of the row
-            auto p = geo.centre + geo.dir (-2.6f) * ((band.r0 + band.r1) * 0.5f);
-            p.x = juce::jmax (p.x, r.getX() + 26.0f);   // keep it on the glass
-            g.setColour (row.colour.isTransparent() ? l.textDim : row.colour.withAlpha (0.85f));
-            g.setFont (theme::font (9.0f));
-            g.drawText (row.name, juce::Rectangle<float> (34.0f, 12.0f).withCentre (p), juce::Justification::centred, false);
+            // row name in the margin, right-aligned against the row's left end (never on the lamps)
+            const auto end = geo.centre + geo.dir (0.0f) * ((band.r0 + band.r1) * 0.5f);
+            const float right = end.x - 6.0f, left = juce::jmax (r.getX() + 8.0f, right - 40.0f);
+            g.setColour (row.colour.isTransparent() ? l.textDim : row.colour.withAlpha (0.9f));
+            g.setFont (theme::uiFont (l, 9.0f));
+            g.drawText (row.name, juce::Rectangle<float> (left, end.y - 6.0f, right - left, 12.0f), juce::Justification::centredRight, false);
 
             const auto c = digitCell (k);
             g.setColour (l.textDim);
+            g.setFont (theme::uiFont (l, 9.0f));
             g.drawText (row.name + " " + label, juce::Rectangle<float> (c.getX() - 120.0f, c.getY(), 112.0f, c.getHeight()),
                         juce::Justification::centredRight, false);
         }
@@ -267,8 +275,8 @@ private:
             const auto dir = geo.dir (lampPosition (db));
             g.setColour (l.text.withAlpha (0.35f));
             g.drawLine ({ geo.centre + dir * (geo.radius - 15.0f), geo.centre + dir * (geo.radius - 11.0f) }, 1.0f);
-            g.setColour (l.neon ? l.text.withAlpha (0.85f) : l.textDim);
-            g.setFont (theme::font (10.0f, false));
+            g.setColour (l.neon() ? l.text.withAlpha (0.85f) : l.textDim);
+            g.setFont (theme::uiFont (l, 10.0f, false));
             const auto text = std::abs (db) < 0.05f ? juce::String ("0") : (db > 0.0f ? "+" : "") + juce::String ((int) std::lround (db));
             g.drawText (text, juce::Rectangle<float> (30.0f, 12.0f).withCentre (geo.centre + dir * (geo.radius - 3.0f)), juce::Justification::centred, false);
         }
@@ -298,7 +306,7 @@ private:
         if (! row.colour.isTransparent())
         {
             if (on) return row.colour;
-            return l.neon ? row.colour.withMultipliedBrightness (0.22f).withMultipliedSaturation (0.7f) : l.lampOff;
+            return l.glow() ? row.colour.withMultipliedBrightness (0.22f).withMultipliedSaturation (0.7f) : l.lampOff;
         }
         const float db = lampDb (i);
         const auto& pair = db >= -6.0f ? l.lampHigh : db >= -12.0f ? l.lampMid : l.lampLow;
@@ -311,6 +319,20 @@ private:
         const float t = reversed ? 1.0f - juce::jlimit (0.0f, 1.0f, db / scaleLo)
                                  : juce::jlimit (0.0f, 1.0f, (db - scaleLo) / (scaleHi - scaleLo));
         return t * 39.0f;
+    }
+
+    // A lamp in the look's shape: ArcVu's tapered wedge, or two dots of a dot matrix (terminal).
+    void lampShape (juce::Graphics& g, juce::Point<float> c, juce::Point<float> dir, float r0, float r1, float width, juce::Colour colour) const
+    {
+        if (! look->terminal())
+        {
+            lamp (g, c, dir, r0, r1, width, colour);
+            return;
+        }
+        const float d = juce::jmin (width * 0.95f, (r1 - r0) * 0.48f);
+        g.setColour (colour);
+        for (float t : { 0.27f, 0.73f })
+            g.fillEllipse (juce::Rectangle<float> (d, d).withCentre (c + dir * (r0 + (r1 - r0) * t)));
     }
 
     static void lamp (juce::Graphics& g, juce::Point<float> c, juce::Point<float> dir, float r0, float r1, float width, juce::Colour colour)
@@ -331,7 +353,12 @@ private:
     void plate (juce::Graphics& g, juce::Rectangle<float> r) const
     {
         const auto& l = *look;
-        if (! l.neon)
+        if (l.terminal())
+        {
+            theme::terminalFrame (g, l, r.reduced (2.0f), l.slow);
+            return;
+        }
+        if (! l.neon())
         {
             theme::card (g, l, r.reduced (4.0f, 3.0f).withTrimmedBottom (2.0f));   // room for the shadow
             return;
@@ -356,6 +383,7 @@ private:
     bool reversed;
     juce::String label;
     std::vector<float> captionValues;
+    static constexpr float rowNameMargin = 24.0f;   // room left of the arcs for the row names
     const theme::Look* look = &theme::look (theme::Skin::cyber);
     juce::Image cache;
     float cacheScale = 0.0f;

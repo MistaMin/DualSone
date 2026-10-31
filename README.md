@@ -26,18 +26,31 @@ All three gain lanes run all the time, and a mode is a blend of their gains, so 
 
 ## Interface
 
-| Cyber | Modern |
+| Cyber | Matrix |
 |---|---|
-| ![Cyber](qa/2026-10-31-qa/editor-cyber.png) | ![Modern](qa/2026-10-31-qa/editor-cyber-modern.png) |
+| ![Cyber](qa/2026-10-31-qa/editor.png) | ![Matrix](qa/2026-10-31-qa/editor-matrix.png) |
+| **Modern** | **Dark** |
+| ![Modern](qa/2026-10-31-qa/editor-modern.png) | ![Dark](qa/2026-10-31-qa/editor-dark.png) |
 
-Two looks over the same layout, switched with CYBER / MODERN in the header. The choice is saved with the
-session (a state property, not a host parameter), and new instances open in the look last chosen on the
-machine (`~/Library/Application Support/MinComp/Dual Loudness Comp.settings`).
+Four looks over the same layout, chosen with CYBER / MODERN / DARK / MATRIX in the header. The choice is saved
+with the session (a state property, not a host parameter), and new instances open in the look last chosen on
+the machine (`~/Library/Application Support/MinComp/Dual Loudness Comp.settings`).
 
 - **Cyber**: GoodLookinUI Cyb neon knobs, neon keys, glow strokes, chamfered plates, scanlines; cyan is the
   slow engine, magenta the fast engine, yellow the main controls.
-- **Modern**: light and flat; white cards with hairlines, GoodLookinUI `flat_Arc` knobs, segmented controls
-  and pill switches; blue is the slow engine, coral the fast engine, graphite the main controls.
+- **Modern** (light) and **Dark** (dark grey): flat cards with hairlines, GoodLookinUI `flat_Arc` knobs,
+  segmented controls and pill switches; blue is the slow engine, coral the fast engine, graphite the main.
+- **Matrix**: phosphor green on black with digital rain, monospace type, square terminal frames with
+  bracketed tabs, inverse-video keys, `flat_Led` dot-ring knobs and dot-matrix meter arcs; green is the slow
+  engine, lime the fast engine.
+
+**WATERFALL** opens a separate, resizable window with the last 10 seconds of what the compressor did: input
+(grey) and output levels rising from the floor, the slow engine's gain reduction (filled) and the total gain
+reduction (line) hanging from the top on the same dB scale, and the threshold. One point per 5 ms, sent from
+the audio thread through a wait-free ring; the input is delayed by the plugin's latency in that stream, so a
+point's input, output and gain reduction are the same moment of audio.
+
+![Waterfall](qa/2026-10-31-qa/waterfall-cyber.png)
 
 - **Meters** are ArcVu's arc lamp meter, ported from ArcVu's `well` (40 lamps on a shallow arc, lit/unlit
   pairs with a halo, a white peak lamp, seven-segment digits) with ArcVu's ballistics: a second-order VU
@@ -61,7 +74,7 @@ machine (`~/Library/Application Support/MinComp/Dual Loudness Comp.settings`).
 | | Mix | Dry/wet. The dry path is delayed by the same latency, so parallel compression is phase-coherent |
 | | Output | Output gain |
 | Slow | Ratio, Attack, Release | Leveller ratio and one-pole ballistics (50 ms – 5 s, 100 ms – 10 s) |
-| | Window | 400 ms (momentary) or 3 s (short-term) loudness |
+| | Window | 200 ms (fast loudness), 400 ms (momentary) or 3 s (short-term). 200 ms still follows loudness, not single hits (hearing integrates over roughly 100-200 ms; the fast engine works on 5 ms), so the engines keep separate jobs; it hears a change sooner, which matters most with a short Slow Attack |
 | Fast | Crest | How far (dB) a transient may stand above the loudness before it is compressed |
 | | Ratio | Fast ratio |
 | | Attack | Length of the symmetric gain ramp (0.5 – 30 ms) |

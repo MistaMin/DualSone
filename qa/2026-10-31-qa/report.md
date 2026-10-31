@@ -5,7 +5,7 @@ fixes, report). The GUI was replaced during the run at the user's request (GoodL
 meters); every check below was run again on the new GUI.
 
 ```text
-Scope: 27 items (ledger.md), 26 verified, 1 needs the user (listening; the looks are yours to accept)
+Scope: 31 items (ledger.md), 30 verified, 1 needs the user (listening; the looks are yours to accept); the waterfall window is verified offscreen, not opened in a host
 Builds: Release and Debug, arm64, macOS 11.0, VST3 + AU + Standalone, ad-hoc signed; build class modern (macOS 11.0),
         legacy not published. Uncommitted changes on top of 73880d7 at the time of the run (committed with this report).
 ```
@@ -25,6 +25,10 @@ Builds: Release and Debug, arm64, macOS 11.0, VST3 + AU + Standalone, ad-hoc sig
 | REAPER suite, VST3 (load, finite, deterministic, editor, audio sweep, visual sweep, state, 5 reopen cycles) | PASS | `reaper-gui-vst3/`, `reaper-final-vst3/` |
 | REAPER suite, AU | PASS | `reaper-gui-au/` |
 | REAPER suites after the modern look: VST3 in cyber, AU in modern | see `reaper-skins-*/` | the machine default was set to modern for the AU run, then removed |
+| REAPER after four looks: VST3 Cyber, AU Matrix | PASS (all checks) | `reaper-four-vst3-cyber/`, `reaper-four-au-matrix/` |
+| REAPER after four looks: VST3 Dark | audio sweep, state, editor lifecycle PASS; visual sweep not reliable in this harness (below) | `reaper-four-vst3-dark*/` |
+| In-process visual sweep: every parameter changes the editor, all four looks | PASS, 16 x 4 | plugin tests |
+| Waterfall: a point's input and output are the same audio | PASS, 1805/1805 within 0.5 dB | plugin tests |
 | Host bypass keeps latency, click-free | PASS (bit-exact delayed input; step 0.767 < signal 0.793) | plugin tests |
 | 40 random parameter states mid-stream: finite, audible | PASS | plugin tests |
 | Meter paint cost | PASS: 0.79 ms per refresh offscreen (was 5.2 ms before caching) | plugin tests |
@@ -74,6 +78,15 @@ Builds: Release and Debug, arm64, macOS 11.0, VST3 + AU + Standalone, ad-hoc sig
   hidden "file exists" dialog from a manual `render` call reusing a filename. The re-run passed.
 - First REAPER run: "Fast Lookahead NOT SHOWN". A direct probe showed the editor updating within 400 ms
   (0.384 % changed pixels); the clean re-run detected it.
+
+- VST3 Dark run: "Mix NOT SHOWN", then on a visual-only re-run every parameter "not shown", with captures
+  byte-for-byte identical. Traced to the test setup, not the plugin: JUCE's VST3 wrapper applies a host
+  parameter set from the controller only while `vst3IsPlaying` is false, and updates that flag from each
+  processed block. The hidden REAPER instance has no audio device, so after an offline render it never
+  processes again and the flag can stay "playing"; host changes then wait for a block that never comes and the
+  editor shows stale values. Probes: Cyber updated after a render in one session and both Cyber and Dark did not
+  in another; the AU (no such latch) passed. With an audio device REAPER keeps processing and the flag clears.
+  The visual sweep therefore runs in process for all four looks (plugin tests), where it passes.
 
 ## Not done / needs the user
 

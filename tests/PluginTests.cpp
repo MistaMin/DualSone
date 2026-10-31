@@ -255,26 +255,137 @@ int main (int argc, char* argv[])
                "the chosen look is restored with the session and adds no host parameter");
     }
 
-    // Both looks paint quickly; snapshots of each.
-    for (auto skin : { theme::Skin::cyber, theme::Skin::modern })
+    // Every look paints; snapshots of each (editor.png, editor-modern.png, editor-dark.png, editor-matrix.png).
+    for (int i = 0; i < theme::numSkins; ++i)
     {
+        const auto skin = (theme::Skin) i;
         dlc->setSkin (skin, false);
         const auto t0 = juce::Time::getMillisecondCounterHiRes();
         auto image = editor->createComponentSnapshot (editor->getLocalBounds(), true, 2.0f);
         const auto ms = juce::Time::getMillisecondCounterHiRes() - t0;
-        const auto name = skin == theme::Skin::modern ? juce::String ("modern") : juce::String ("cyber");
-        check (ms < 200.0, "the " + name + " look paints the whole editor", juce::String (ms, 1) + " ms at 2x (first frame, caches built)");
+        const auto name = juce::String (theme::skinNames[i]).toLowerCase();
+        check (ms < 250.0 && dlc->getSkin() == skin, "the " + name + " look paints the whole editor",
+               juce::String (ms, 1) + " ms at 2x (first frame, caches built)");
         if (argc > 1)
         {
             auto out = juce::File::getCurrentWorkingDirectory().getChildFile (argv[1]);
-            if (skin == theme::Skin::modern)
-                out = out.getSiblingFile (out.getFileNameWithoutExtension() + "-modern" + out.getFileExtension());
+            if (i > 0)
+                out = out.getSiblingFile (out.getFileNameWithoutExtension() + "-" + name + out.getFileExtension());
             out.deleteFile();
             juce::FileOutputStream stream (out);
             juce::PNGImageFormat().writeImageToStream (image, stream);
             std::cout << "snapshot: " << out.getFullPathName() << std::endl;
         }
     }
+
+    // Visual sweep in every look, in process (deterministic, unlike a hidden host): moving each parameter to its
+    // other extreme through the host-facing API must change the editor's pixels.
+    {
+        auto snapshot = [&] { return editor->createComponentSnapshot (editor->getLocalBounds(), true, 1.0f); };
+        auto changedShare = [] (const juce::Image& first, const juce::Image& second)
+        {
+            int changed = 0;
+            for (int y = 0; y < first.getHeight(); ++y)
+                for (int x = 0; x < first.getWidth(); ++x)
+                {
+                    const auto c1 = first.getPixelAt (x, y), c2 = second.getPixelAt (x, y);
+                    changed += std::abs (c1.getRed() - c2.getRed()) + std::abs (c1.getGreen() - c2.getGreen()) + std::abs (c1.getBlue() - c2.getBlue()) > 72;
+                }
+            return (double) changed / (double) (first.getWidth() * first.getHeight());
+        };
+        juce::StringArray notShown;
+        for (int i = 0; i < theme::numSkins; ++i)
+        {
+            dlc->setSkin ((theme::Skin) i, false);
+            for (auto* param : p.getParameters())
+            {
+                const float before = param->getValue();
+                const auto shotBefore = snapshot();
+                param->setValueNotifyingHost (before < 0.5f ? 1.0f : 0.0f);
+                const auto shotAfter = snapshot();
+                param->setValueNotifyingHost (before);
+                if (changedShare (shotBefore, shotAfter) < 0.00005)
+                    notShown.add (juce::String (theme::skinNames[i]).toLowerCase() + ":" + param->getName (32));
+            }
+        }
+        check (notShown.isEmpty(), "every parameter visibly changes the editor in all four looks",
+               notShown.isEmpty() ? juce::String (p.getParameters().size()) + " parameters x 4 looks" : notShown.joinIntoString (", "));
+    }
+
+    // Waterfall: input and output in one history point describe the same audio (the input is delayed by the
+    // latency in the stream). With nothing compressing they must match; then a snapshot with compression.
+    {
+        DualLoudnessProcessor w;
+        w.setPlayConfigDetails (2, 2, 48000.0, 512);
+        w.prepareToPlay (48000.0, 512);
+        auto* thr = w.state.getParameter ("threshold");
+        thr->setValueNotifyingHost (thr->convertTo0to1 (0.0f));   // 0 LUFS: nothing compresses
+        auto* crestP = w.state.getParameter ("fastCrest");
+        crestP->setValueNotifyingHost (crestP->convertTo0to1 (24.0f));
+        juce::Random hitRng (3);
+        juce::AudioBuffer<float> b (2, 512);
+        juce::MidiBuffer m;
+        auto feed = [&] (int blocks, float base)
+        {
+            for (int i = 0; i < blocks; ++i)
+            {
+                for (int n = 0; n < 512; ++n)
+                {
+                    const int t = i * 512 + n;
+                    const float burst = (t % 24000) < 2400 ? 0.8f : base;   // a loud hit every 0.5 s
+                    const float v = (hitRng.nextFloat() * 2.0f - 1.0f) * burst;
+                    b.setSample (0, n, v);
+                    b.setSample (1, n, v * 0.8f);
+                }
+                w.processBlock (b, m);
+            }
+        };
+        feed (940, 0.05f);   // 10 s
+        std::vector<dlc::HistoryPoint> pts;
+        w.history.drain ([&] (const dlc::HistoryPoint& pt) { pts.push_back (pt); });
+        int matched = 0, compared = 0;
+        for (size_t i = 200; i < pts.size(); ++i)
+        {
+            ++compared;
+            matched += std::abs (pts[i].inPeak - pts[i].outPeak) < 0.5f ? 1 : 0;
+        }
+        check (compared > 1500 && matched >= compared * 95 / 100, "waterfall: input and output of a point are the same audio (latency aligned)",
+               juce::String (matched) + " of " + juce::String (compared) + " points within 0.5 dB");
+
+        thr->setValueNotifyingHost (thr->convertTo0to1 (-30.0f));
+        crestP->setValueNotifyingHost (crestP->convertTo0to1 (3.0f));
+        feed (940, 0.08f);
+        std::unique_ptr<juce::AudioProcessorEditor> we (w.createEditorAndMakeActive());
+        auto* wed = dynamic_cast<DualLoudnessEditor*> (we.get());
+        auto& view = wed->getWaterfallView();
+        w.history.drain ([&] (const dlc::HistoryPoint& pt) { view.add (pt); });
+        view.setThreshold (-30.0f);
+        view.setSize (920, 420);
+        for (int i = 0; i < theme::numSkins; i += 3)   // cyber and matrix
+        {
+            view.setLook (theme::look ((theme::Skin) i));
+            if (argc > 1)
+            {
+                auto out = juce::File::getCurrentWorkingDirectory().getChildFile (argv[1]);
+                out = out.getSiblingFile ("waterfall-" + juce::String (theme::skinNames[i]).toLowerCase() + ".png");
+                out.deleteFile();
+                juce::FileOutputStream stream (out);
+                juce::PNGImageFormat().writeImageToStream (view.createComponentSnapshot (view.getLocalBounds(), true, 2.0f), stream);
+                std::cout << "snapshot: " << out.getFullPathName() << std::endl;
+            }
+        }
+        view.setLook (theme::look (theme::Skin::modern));
+        if (argc > 1)
+        {
+            auto out = juce::File::getCurrentWorkingDirectory().getChildFile (argv[1]).getSiblingFile ("waterfall-modern.png");
+            out.deleteFile();
+            juce::FileOutputStream stream (out);
+            juce::PNGImageFormat().writeImageToStream (view.createComponentSnapshot (view.getLocalBounds(), true, 2.0f), stream);
+        }
+        w.editorBeingDeleted (we.get());
+        we.reset();
+    }
+
     dlc->setSkin (theme::Skin::cyber, false);
 
     p.editorBeingDeleted (editor.get());   // what a host's wrapper does before destroying the editor

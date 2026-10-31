@@ -242,7 +242,7 @@ int main()
         auto in = sine ((size_t) (fs * 4), 1000.0, -23.0);
         auto s = quiet();
         auto m = run (in, s);
-        s.slowShortTerm = true;
+        s.slowWindowSeconds = 3.0f;
         auto st = run (in, s);
         const float lm = m.lSlow.back(), ls = st.lSlow.back();
         check (std::abs (lm + 23.0f) < 0.1f && std::abs (ls + 23.0f) < 0.1f, "EBU 3341 -23 dBFS 1 kHz stereo reads -23.0 LUFS",
@@ -416,6 +416,30 @@ int main()
     }
 
     // ---------------------------------------------------------------- slow engine
+    {
+        // The 200 ms window hears a level change sooner than 400 ms, and 400 ms sooner than 3 s.
+        auto in = noise ((size_t) fs * 10, -40.0);
+        for (size_t i = (size_t) fs * 2; i < in.size(); ++i) { in.l[i] *= 30.0f; in.r[i] *= 30.0f; }
+        auto reach = [&] (float windowSeconds)
+        {
+            auto s = quiet();
+            s.slowOn = true;
+            s.thresholdDb = -30.0f;
+            s.slowAttackMs = 50.0f;
+            s.slowWindowSeconds = windowSeconds;
+            auto r = run (in, s);
+            const float final = r.gS.back();
+            size_t i = (size_t) fs * 2;
+            while (r.gS[i] > 0.5f * final)
+                ++i;
+            return (double) (i - (size_t) fs * 2) / fs * 1000.0;
+        };
+        const double w200 = reach (0.2f), w400 = reach (0.4f), w3 = reach (3.0f);
+        // On a level step the window only has to fill a few percent before the loudness (in dB) has risen most of
+        // the way, so the 50 ms attack dominates; the claim is the ordering, with a clear margin.
+        check (w200 < w400 - 10.0 && w400 < w3 - 50.0, "slow windows: 200 ms reacts before 400 ms, 400 ms before 3 s",
+               fmt ("50%% of the GR after %.0f / %.0f / %.0f ms", w200, w400, w3));
+    }
     {
         // Level step: Slow Attack sets how fast the leveller pulls down.
         auto in = noise ((size_t) fs * 12, -40.0);
@@ -724,7 +748,7 @@ int main()
             s.slowRatio = 4.0f;
             s.slowAttackMs = 2000.0f;
             s.slowReleaseMs = 4000.0f;
-            s.slowShortTerm = true;
+            s.slowWindowSeconds = 3.0f;
             core.setSettings (s);
             core.prepare (rate, 2);
             for (size_t st = 0; st < n; st += 512)

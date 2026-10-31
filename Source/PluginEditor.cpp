@@ -11,7 +11,7 @@ juce::StringArray keyNames (const juce::String& id, const juce::StringArray& fal
 {
     if (id == "mode")       return { "PARALLEL", "SERIES", "FAST-LED", "MIX" };
     if (id == "detector")   return { "LUFS", "RMS" };
-    if (id == "slowWindow") return { "400 MS", "3 S" };
+    if (id == "slowWindow") return { "400 MS", "3 S", "200 MS" };
     return fallback;
 }
 
@@ -21,7 +21,7 @@ juce::Rectangle<int> controlBounds (const juce::String& id)
     if (id == "mode")       return { 8, 44, 284, 32 };
     if (id == "detector")   return { 110, 86, 182, 28 };
     if (id == "slowOn")     return { 232, 6, 80, 26 };
-    if (id == "slowWindow") return { 110, 240, 200, 28 };
+    if (id == "slowWindow") return { 98, 240, 214, 28 };
     if (id == "fastOn")     return { 236, 6, 80, 26 };
     return {};
 }
@@ -35,6 +35,11 @@ std::unique_ptr<juce::PropertiesFile> machineSettings()
     o.folderName = "MinComp";
     o.osxLibrarySubFolder = "Application Support";
     return std::make_unique<juce::PropertiesFile> (o);
+}
+
+theme::Skin skinFromIndex (int i)
+{
+    return (theme::Skin) juce::jlimit (0, theme::numSkins - 1, i);
 }
 } // namespace
 
@@ -59,7 +64,7 @@ DualLoudnessEditor::DualLoudnessEditor (DualLoudnessProcessor& p)
         { "Slow engine (loudness)", "SLOW", "LOUDNESS LEVELLER", { 328, 288, 320, 336 } },
         { "Fast engine (crest)", "FAST", "CREST // TRANSIENTS", { 660, 288, 324, 336 } },
     };
-    captions = { { "DETECTOR", { 16 + 12, 288 + 86, 96, 28 } }, { "WINDOW", { 328 + 12, 288 + 240, 96, 28 } } };
+    captions = { { "DETECTOR", { 16 + 12, 288 + 86, 96, 28 } }, { "WINDOW", { 328 + 12, 288 + 240, 86, 28 } } };
 
     for (auto* well : { &inWell, &grWell, &outWell })
         addAndMakeVisible (*well);
@@ -120,28 +125,51 @@ DualLoudnessEditor::DualLoudnessEditor (DualLoudnessProcessor& p)
     // look: the session's choice, else the one last chosen on this machine
     const auto saved = owner.state.state.getProperty (skinProperty);
     const int initial = saved.isVoid() ? machineSettings()->getIntValue ("skin", 0) : (int) saved;
-    look = &theme::look (initial == 1 ? theme::Skin::modern : theme::Skin::cyber);
-    skinSwitch = std::make_unique<SkinSwitch> (initial == 1 ? 1 : 0, [this] (int i) { setSkin (i == 1 ? theme::Skin::modern : theme::Skin::cyber); });
+    look = &theme::look (skinFromIndex (initial));
+    skinSwitch = std::make_unique<SkinSwitch> ((int) look->skin, [this] (int i) { setSkin (skinFromIndex (i)); });
     skinSwitch->setComponentID ("skin");
     skinSwitch->setTitle ("Look");
-    skinSwitch->setBounds (400, 42, 132, 22);
+    skinSwitch->setBounds (300, 12, 228, 24);
     addAndMakeVisible (*skinSwitch);
-    applyLook();
 
+    waterfallButton = std::make_unique<WindowButton> ("WATERFALL", [this] { setWaterfallOpen (! isWaterfallOpen()); });
+    waterfallButton->setComponentID ("waterfall");
+    waterfallButton->setTitle ("Waterfall");
+    waterfallButton->setBounds (300, 40, 228, 24);
+    addAndMakeVisible (*waterfallButton);
+
+    applyLook();
     setSize (editorWidth, editorHeight);
     timerCallback();
     startTimerHz (30);
 }
 
+DualLoudnessEditor::~DualLoudnessEditor()
+{
+    waterfallWindow.reset();   // before the view it shows
+}
+
+void DualLoudnessEditor::setWaterfallOpen (bool open)
+{
+    if (open && waterfallWindow == nullptr)
+        waterfallWindow = std::make_unique<WaterfallWindow> (waterfallView, [this] { waterfallButton->setOpen (false); });
+    if (waterfallWindow != nullptr)
+    {
+        waterfallWindow->setVisible (open);
+        if (open)
+            waterfallWindow->toFront (true);
+    }
+    waterfallButton->setOpen (open);
+}
+
 void DualLoudnessEditor::setSkin (theme::Skin skin, bool rememberOnThisMachine)
 {
     look = &theme::look (skin);
-    const int index = skin == theme::Skin::modern ? 1 : 0;
-    owner.state.state.setProperty (skinProperty, index, nullptr);
+    owner.state.state.setProperty (skinProperty, (int) skin, nullptr);
     if (rememberOnThisMachine)
     {
         auto settings = machineSettings();
-        settings->setValue ("skin", index);
+        settings->setValue ("skin", (int) skin);
         settings->saveIfNeeded();
     }
     applyLook();
@@ -165,8 +193,11 @@ void DualLoudnessEditor::applyLook()
     for (auto& k : knobs)   k->setLook (l, accentOf (*k));
     for (auto& t : toggles) t->setLook (l, accentOf (*t));
     for (auto& b : banks)   b->setLook (l, accentOf (*b));
-    skinSwitch->setLook (l, l.neon ? l.slow : l.main);
-    skinSwitch->setSelected (l.skin == theme::Skin::modern ? 1 : 0);
+    skinSwitch->setLook (l, l.flat() ? l.main : l.slow);
+    skinSwitch->setSelected ((int) l.skin);
+    waterfallButton->setLook (l, l.flat() ? l.main : l.fast);
+    waterfallView.setLook (l);
+    background = {};
     repaint();
 }
 
@@ -178,65 +209,34 @@ const DualLoudnessEditor::Section& DualLoudnessEditor::sectionFor (const juce::S
     return sections.front();
 }
 
-void DualLoudnessEditor::paint (juce::Graphics& g)
+// Everything that changes only with the look or the size: backdrop, title, plates, section titles, captions.
+void DualLoudnessEditor::paintStatic (juce::Graphics& g)
 {
     const auto& l = *look;
     theme::backdrop (g, l, getLocalBounds().toFloat());
 
-    // header: title, then LOUDNESS / CREST / LATENCY readouts
     auto h = header.toFloat().reduced (20.0f, 8.0f);
     theme::title (g, l, h.withHeight (34.0f));
     g.setColour (l.textDim);
-    g.setFont (theme::font (l.neon ? 10.5f : 10.0f, l.neon));
-    g.drawText (l.neon ? "PHASE-CLEAN DUAL-ENGINE COMPRESSOR  //  DELAY x GAIN" : "Phase-clean dual-engine compressor",
-                h.withTrimmedTop (36.0f).withHeight (16.0f).withWidth (360.0f), juce::Justification::centredLeft, false);
-
-    struct Readout { const char* label; float value; juce::Colour colour; const char* unit; };
-    const double rate = owner.getSampleRate() > 0.0 ? owner.getSampleRate() : 48000.0;
-    const Readout readouts[] = {
-        { "LOUDNESS", loudness, l.slow, "LUFS" },
-        { "CREST", crest, l.fast, "dB" },
-        { "LATENCY", (float) (owner.getLatencySamples() * 1000.0 / rate), l.neon ? l.main : l.textDim, "ms" },
-    };
-    float x = (float) readoutArea.getX();
-    for (const auto& r : readouts)
-    {
-        auto box = juce::Rectangle<float> (x, 10.0f, 142.0f, 52.0f);
-        if (l.neon)
-        {
-            g.setColour (juce::Colour (0xff020407));
-            g.fillPath (gj::retro::chamfer (box, 8.0f));
-            gj::retro::glowStroke (g, gj::retro::chamfer (box, 8.0f), r.colour.withAlpha (0.6f), 1.0f, 0.4f);
-        }
-        else
-        {
-            theme::card (g, l, box, 8.0f);
-        }
-        g.setColour (l.textDim);
-        g.setFont (theme::font (9.0f));
-        g.drawText (r.label, box.reduced (10.0f, 4.0f).removeFromTop (12.0f), juce::Justification::centredLeft, false);
-        g.drawText (r.unit, box.reduced (10.0f, 4.0f).removeFromBottom (14.0f), juce::Justification::bottomRight, false);
-        if (l.neon)
-        {
-            ArcWell::digitalValue (g, { box.getX() + 10.0f, box.getY() + 20.0f }, 22.0f, r.value, 5, r.colour);
-        }
-        else
-        {
-            g.setColour (r.value < -99.0f ? l.textDim : l.text);
-            g.setFont (juce::Font (juce::FontOptions (24.0f, juce::Font::bold)));
-            g.drawText (r.value < -99.0f ? juce::String ("--") : juce::String (r.value, 1),
-                        box.reduced (10.0f, 0.0f).withTrimmedTop (16.0f).withTrimmedRight (34.0f), juce::Justification::centredLeft, false);
-        }
-        x += 150.0f;
-    }
+    g.setFont (theme::uiFont (l, 10.5f, ! l.flat()));
+    g.drawText (theme::subtitle (l), h.withTrimmedTop (36.0f).withHeight (16.0f).withWidth (260.0f), juce::Justification::centredLeft, false);
 
     for (const auto& s : sections)
     {
         auto r = s.bounds.toFloat();
         const auto accent = theme::accentFor (l, s.group);
+        if (l.terminal())
+        {
+            theme::sectionPlate (g, l, r, accent, "[ " + s.title + " ]");
+            g.setColour (l.textDim);
+            g.setFont (theme::mono (10.0f, false));
+            g.drawText ("// " + s.subtitle.toLowerCase().replace ("// ", ""), juce::Rectangle<float> (r.getX() + 18.0f, r.getY() + 12.0f, 200.0f, 16.0f),
+                        juce::Justification::centredLeft, false);
+            continue;
+        }
         theme::sectionPlate (g, l, r, accent);
-        auto title = r.reduced (l.neon ? 16.0f : 26.0f, 0.0f).removeFromTop (l.neon ? 36.0f : 38.0f);
-        if (l.neon)
+        auto title = r.reduced (l.neon() ? 16.0f : 26.0f, 0.0f).removeFromTop (l.neon() ? 36.0f : 38.0f);
+        if (l.neon())
         {
             theme::label (g, l, s.title, title.removeFromLeft (70.0f), accent, theme::font (17.0f));
             g.setColour (l.textDim);
@@ -257,8 +257,73 @@ void DualLoudnessEditor::paint (juce::Graphics& g)
     for (const auto& [text, r] : captions)
     {
         g.setColour (l.textDim);
-        g.setFont (theme::font (l.neon ? 10.0f : 9.5f, l.neon));
-        g.drawText (text, r, juce::Justification::centredLeft, false);
+        g.setFont (theme::uiFont (l, l.flat() ? 9.5f : 10.0f, ! l.flat()));
+        g.drawText (l.terminal() ? text.toLowerCase() + ":" : text, r, juce::Justification::centredLeft, false);
+    }
+}
+
+void DualLoudnessEditor::paint (juce::Graphics& g)
+{
+    const auto& l = *look;
+    const float scale = g.getInternalContext().getPhysicalPixelScaleFactor();
+    if (background.isNull() || ! juce::approximatelyEqual (backgroundScale, scale))
+    {
+        background = juce::Image (juce::Image::ARGB, juce::roundToInt ((float) getWidth() * scale), juce::roundToInt ((float) getHeight() * scale), true);
+        juce::Graphics bg (background);
+        bg.addTransform (juce::AffineTransform::scale (scale));
+        paintStatic (bg);
+        backgroundScale = scale;
+    }
+    g.drawImageTransformed (background, juce::AffineTransform::scale (1.0f / scale));
+
+    // LOUDNESS / CREST / LATENCY readouts
+    struct Readout { const char* label; float value; juce::Colour colour; const char* unit; };
+    const double rate = owner.getSampleRate() > 0.0 ? owner.getSampleRate() : 48000.0;
+    const Readout readouts[] = {
+        { "LOUDNESS", loudness, l.slow, "LUFS" },
+        { "CREST", crest, l.fast, "dB" },
+        { "LATENCY", (float) (owner.getLatencySamples() * 1000.0 / rate), l.flat() ? l.textDim : l.main, "ms" },
+    };
+    float x = (float) readoutArea.getX();
+    for (const auto& r : readouts)
+    {
+        auto box = juce::Rectangle<float> (x, 10.0f, 142.0f, 52.0f);
+        switch (l.family)
+        {
+            case theme::Family::neon:
+                g.setColour (juce::Colour (0xff020407));
+                g.fillPath (gj::retro::chamfer (box, 8.0f));
+                gj::retro::glowStroke (g, gj::retro::chamfer (box, 8.0f), r.colour.withAlpha (0.6f), 1.0f, 0.4f);
+                break;
+            case theme::Family::terminal:
+                theme::terminalFrame (g, l, box, r.colour);
+                break;
+            case theme::Family::flat:
+            default:
+                theme::card (g, l, box, 8.0f);
+        }
+        g.setColour (l.textDim);
+        g.setFont (theme::uiFont (l, 9.0f));
+        g.drawText (l.terminal() ? juce::String (r.label).toLowerCase() : juce::String (r.label), box.reduced (10.0f, 4.0f).removeFromTop (12.0f),
+                    juce::Justification::centredLeft, false);
+        g.drawText (r.unit, box.reduced (10.0f, 4.0f).removeFromBottom (14.0f), juce::Justification::bottomRight, false);
+        const auto text = r.value < -99.0f ? juce::String ("--") : juce::String (r.value, 1);
+        auto numberArea = box.reduced (10.0f, 0.0f).withTrimmedTop (16.0f).withTrimmedRight (34.0f);
+        switch (l.family)
+        {
+            case theme::Family::neon:
+                ArcWell::digitalValue (g, { box.getX() + 10.0f, box.getY() + 20.0f }, 22.0f, r.value, 5, r.colour);
+                break;
+            case theme::Family::terminal:
+                theme::label (g, l, text, numberArea, r.colour, theme::mono (22.0f));
+                break;
+            case theme::Family::flat:
+            default:
+                g.setColour (r.value < -99.0f ? l.textDim : l.text);
+                g.setFont (juce::Font (juce::FontOptions (24.0f, juce::Font::bold)));
+                g.drawText (text, numberArea, juce::Justification::centredLeft, false);
+        }
+        x += 150.0f;
     }
 }
 
@@ -303,6 +368,13 @@ void DualLoudnessEditor::timerCallback()
         crest = newCrest;
         repaint (readoutArea);
     }
+
+    // waterfall: always collect, repaint only while it is on screen
+    bool added = false;
+    owner.history.drain ([this, &added] (const dlc::HistoryPoint& pt) { waterfallView.add (pt); added = true; });
+    waterfallView.setThreshold (owner.state.getRawParameterValue ("threshold")->load());
+    if (added && isWaterfallOpen())
+        waterfallView.repaint();
 
     // an engine switched off greys its knobs
     const bool slowOn = paramOn ("slowOn"), fastOn = paramOn ("fastOn");

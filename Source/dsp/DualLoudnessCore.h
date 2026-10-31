@@ -296,7 +296,7 @@ struct Settings
     float slowRatio = 2.0f;
     float slowAttackMs = 800.0f;
     float slowReleaseMs = 2500.0f;
-    bool slowShortTerm = false;      // false: 400 ms momentary window, true: 3 s short-term
+    float slowWindowSeconds = 0.4f;  // 0.4 momentary (BS.1770), 3 short-term, 0.2 fast loudness
 
     bool fastOn = true;
     float fastCrestDb = 6.0f;        // fast threshold, in dB above the loudness reference
@@ -419,7 +419,7 @@ public:
         if (! prepared)
             return;
 
-        slowMean.setLength ((int) std::lround ((s.slowShortTerm ? 3.0 : 0.4) * fs));
+        slowMean.setLength ((int) std::lround (std::clamp ((double) s.slowWindowSeconds, 0.05, 3.0) * fs));
         slowActive.setLength (slowMean.length());
         seriesMean.setLength (slowMean.length());
         ledMean.setLength (slowMean.length());

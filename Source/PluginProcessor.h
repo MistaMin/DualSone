@@ -3,6 +3,7 @@
 #include <JuceHeader.h>
 #include "Params.h"
 #include "dsp/LevelMeter.h"
+#include "dsp/History.h"
 
 class DualLoudnessProcessor : public juce::AudioProcessor
 {
@@ -42,11 +43,18 @@ public:
     struct Levels { std::atomic<float> vu[2], peak[2], value[2]; };
     Levels inputLevels, outputLevels;
 
+    // Level and gain-reduction history for the waterfall window (one point per 5 ms).
+    dlc::HistoryRing history;
+
 private:
     void run (juce::AudioBuffer<float>&, const dlc::Settings&);
 
     dlc::DualLoudnessCore core;
     dlc::LevelMeter inputMeter, outputMeter;
+    dlc::HistoryBuilder historyBuilder;
+    static constexpr int scratchSize = 2048;
+    std::vector<float> inMag, slowTrace, fastTrace;
+    std::vector<double> inSq;
     params::Reader reader { state };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DualLoudnessProcessor)

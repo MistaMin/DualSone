@@ -30,6 +30,10 @@ void DualLoudnessProcessor::prepareToPlay (double sampleRate, int)
     core.prepare (sampleRate, juce::jmax (1, getTotalNumOutputChannels()));
     inputMeter.prepare (sampleRate, 2);
     outputMeter.prepare (sampleRate, 2);
+    historyBuilder.prepare (sampleRate, core.latencySamples());
+    for (auto* v : { &inMag, &slowTrace, &fastTrace })
+        v->assign ((size_t) scratchSize, 0.0f);
+    inSq.assign ((size_t) scratchSize, 0.0);
     setLatencySamples (core.latencySamples());
 }
 
@@ -38,6 +42,7 @@ void DualLoudnessProcessor::reset()
     core.reset();
     inputMeter.reset();
     outputMeter.reset();
+    historyBuilder.reset();
 }
 
 void DualLoudnessProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
@@ -64,10 +69,50 @@ void DualLoudnessProcessor::run (juce::AudioBuffer<float>& buffer, const dlc::Se
     for (int c = numChannels; c < buffer.getNumChannels(); ++c)
         buffer.clear (c, 0, buffer.getNumSamples());
 
-    inputMeter.process (buffer.getArrayOfReadPointers(), numChannels, buffer.getNumSamples());
     core.setSettings (settings);
-    core.process (buffer.getArrayOfWritePointers(), numChannels, buffer.getNumSamples());
-    outputMeter.process (buffer.getArrayOfReadPointers(), numChannels, buffer.getNumSamples());
+    float blockSlow = 0.0f, blockFast = 0.0f, blockCrest = -100.0f;
+
+    // in chunks that fit the preallocated scratch, so any host block size works without allocating
+    for (int start = 0; start < buffer.getNumSamples(); start += scratchSize)
+    {
+        const int n = juce::jmin (scratchSize, buffer.getNumSamples() - start);
+        float* ch[2] = { buffer.getWritePointer (0, start), buffer.getWritePointer (juce::jmax (0, juce::jmin (1, numChannels - 1)), start) };
+
+        inputMeter.process (ch, numChannels, n);
+        for (int i = 0; i < n; ++i)
+        {
+            float mag = 0.0f;
+            double sq = 0.0;
+            for (int c = 0; c < numChannels; ++c)
+            {
+                mag = juce::jmax (mag, std::abs (ch[c][i]));
+                sq += (double) ch[c][i] * ch[c][i];
+            }
+            inMag[(size_t) i] = mag;
+            inSq[(size_t) i] = sq;
+        }
+
+        dlc::Trace trace {};
+        trace.slowGainDb = slowTrace.data();
+        trace.fastGainDb = fastTrace.data();
+        core.process (ch, numChannels, n, &trace);
+        outputMeter.process (ch, numChannels, n);
+        blockSlow = juce::jmin (blockSlow, core.meterSlowGr);
+        blockFast = juce::jmin (blockFast, core.meterFastGr);
+        blockCrest = juce::jmax (blockCrest, core.meterCrest);
+
+        for (int i = 0; i < n; ++i)
+        {
+            float mag = 0.0f;
+            double sq = 0.0;
+            for (int c = 0; c < numChannels; ++c)
+            {
+                mag = juce::jmax (mag, std::abs (ch[c][i]));
+                sq += (double) ch[c][i] * ch[c][i];
+            }
+            historyBuilder.add (inMag[(size_t) i], inSq[(size_t) i], mag, sq, slowTrace[(size_t) i], fastTrace[(size_t) i], numChannels, history);
+        }
+    }
 
     auto publish = [numChannels] (const dlc::LevelMeter& m, Levels& out)
     {
@@ -82,10 +127,10 @@ void DualLoudnessProcessor::run (juce::AudioBuffer<float>& buffer, const dlc::Se
     publish (inputMeter, inputLevels);
     publish (outputMeter, outputLevels);
 
-    slowGr.store (core.meterSlowGr);
-    fastGr.store (core.meterFastGr);
+    slowGr.store (blockSlow);
+    fastGr.store (blockFast);
     loudness.store (core.meterLoudness);
-    crest.store (core.meterCrest);
+    crest.store (blockCrest);
 }
 
 juce::AudioProcessorEditor* DualLoudnessProcessor::createEditor()

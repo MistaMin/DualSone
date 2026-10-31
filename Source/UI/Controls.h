@@ -2,8 +2,8 @@
 
 // Parameter controls drawn with GoodLookinUI: a rotary knob (a juce::Slider, so SliderAttachment keeps
 // automation and gestures), an ON switch (a juce::Button) and a key bank for choice parameters. Each control
-// carries its parameter ID as its component ID and draws in the current look: neon keys on cyber, a pill
-// switch and a segmented control on modern.
+// carries its parameter ID as its component ID and draws in the current look: neon keys (cyber), a pill switch
+// and a segmented control (modern, dark), bracketed inverse-video keys (matrix).
 
 #include "Theme.h"
 
@@ -47,7 +47,7 @@ public:
         auto r = getLocalBounds().toFloat();
         auto labelArea = r.removeFromTop (16.0f);
         auto valueArea = r.removeFromBottom (18.0f);
-        const float side = juce::jmin (r.getWidth(), r.getHeight()) - (l.neon ? 4.0f : 14.0f);
+        const float side = juce::jmin (r.getWidth(), r.getHeight()) - (l.neon() ? 4.0f : 14.0f);
         const auto dial = juce::Rectangle<float> (side, side).withCentre (r.getCentre());
 
         const auto c = accent.withMultipliedAlpha (active ? 1.0f : 0.4f);
@@ -56,8 +56,10 @@ public:
             item.style = l.knobStyle;
         item.colour = "#" + accent.toDisplayString (false).toStdString();
 
-        if (l.neon)
+        if (l.neon())
             theme::label (g, l, design.label, labelArea, active ? c : l.textDim, theme::font (design.fontSize), juce::Justification::centred);
+        else if (l.terminal())
+            theme::label (g, l, design.label, labelArea, active ? c : l.textDim, theme::mono (10.0f), juce::Justification::centred);
         else
             theme::label (g, l, design.label, labelArea, active ? l.textDim : l.textDim.withAlpha (0.5f), theme::font (9.5f), juce::Justification::centred);
 
@@ -66,7 +68,7 @@ public:
         if (item.style == "flat_Arc" && proportion > 0.86)
             recolourArcTip (g, dial, (float) proportion, active ? accent : juce::Colour (0xff697170).withAlpha (0.55f));
 
-        if (l.neon)
+        if (l.neon())
         {
             // value in a dark slot with a neon underline
             auto slot = valueArea.withSizeKeepingCentre (juce::jmin (valueArea.getWidth(), 84.0f), 16.0f);
@@ -77,6 +79,10 @@ public:
             g.setColour (active ? l.text : l.textDim);
             g.setFont (theme::mono (10.5f));
             g.drawText (getTextFromValue (getValue()), slot, juce::Justification::centred, false);
+        }
+        else if (l.terminal())
+        {
+            theme::label (g, l, getTextFromValue (getValue()), valueArea, active ? c : l.textDim, theme::mono (11.0f), juce::Justification::centred);
         }
         else
         {
@@ -115,17 +121,32 @@ public:
     void paintButton (juce::Graphics& g, bool, bool down) override
     {
         const auto& l = *look;
-        if (l.neon)
+        if (l.neon())
         {
             gj::switches::drawPush (g, getLocalBounds().toFloat().reduced (2.0f), getToggleState() ? "ON" : "OFF",
                                     gj::switches::PushStyle::Neon, accent, getToggleState(), down);
+            return;
+        }
+        if (l.terminal())
+        {
+            // inverse video when on: [ ON ] on a phosphor block
+            auto r = getLocalBounds().toFloat().reduced (4.0f, 3.0f);
+            const bool on = getToggleState();
+            if (on)
+            {
+                g.setColour (accent.withAlpha (down ? 0.7f : 1.0f));
+                g.fillRect (r);
+            }
+            g.setColour (accent.withAlpha (on ? 1.0f : 0.5f));
+            g.drawRect (r, 1.0f);
+            theme::label (g, l, on ? "[ ON ]" : "[ OFF ]", r, on ? l.background : accent.withAlpha (0.7f), theme::mono (11.0f), juce::Justification::centred);
             return;
         }
         // pill switch: track in the accent when on, a white thumb
         auto r = getLocalBounds().toFloat();
         auto track = r.removeFromRight (40.0f).withSizeKeepingCentre (40.0f, 22.0f);
         const bool on = getToggleState();
-        g.setColour (on ? accent : juce::Colour (0xffd5d9e0));
+        g.setColour (on ? accent : l.trackOff);
         g.fillRoundedRectangle (track, 11.0f);
         const auto thumb = juce::Rectangle<float> (18.0f, 18.0f).withCentre ({ on ? track.getRight() - 11.0f : track.getX() + 11.0f, track.getCentreY() });
         juce::DropShadow (juce::Colour (0x33000000), 3, { 0, 1 }).drawForRectangle (g, thumb.toNearestInt());
@@ -150,13 +171,30 @@ public:
     {
         const auto& l = *look;
         auto r = getLocalBounds().toFloat().reduced (2.0f);
-        if (l.neon)
+        const int n = names.size();
+        if (l.neon())
         {
             gj::switches::drawKeyBank (g, r, names, selected, gj::switches::PushStyle::Neon, accent);
             return;
         }
-        const int n = names.size();
-        g.setColour (juce::Colour (0xfff1f3f6));
+        if (l.terminal())
+        {
+            // [KEY] cells; the selected one in inverse video
+            const float w = r.getWidth() / (float) n;
+            for (int i = 0; i < n; ++i)
+            {
+                auto cell = juce::Rectangle<float> (r.getX() + (float) i * w, r.getY(), w, r.getHeight()).reduced (2.0f, 1.0f);
+                const bool on = i == selected;
+                g.setColour (on ? accent : l.background.withAlpha (0.92f));   // opaque cells: no rain behind the text
+                g.fillRect (cell);
+                g.setColour (accent.withAlpha (on ? 1.0f : 0.35f));
+                g.drawRect (cell, 1.0f);
+                theme::label (g, l, on ? names[i] : names[i].toLowerCase(), cell, on ? l.background : accent.withAlpha (0.75f),
+                              theme::mono (juce::jmin (11.0f, r.getHeight() * 0.42f)), juce::Justification::centred);
+            }
+            return;
+        }
+        g.setColour (l.controlBg);
         g.fillRoundedRectangle (r, 7.0f);
         g.setColour (l.border);
         g.drawRoundedRectangle (r.reduced (0.5f), 7.0f, 1.0f);
@@ -170,7 +208,7 @@ public:
                 g.setColour (accent);
                 g.fillRoundedRectangle (seg, 5.0f);
             }
-            g.setColour (i == selected ? juce::Colours::white : l.textDim);
+            g.setColour (i == selected ? theme::onAccent (accent) : l.textDim);
             g.setFont (theme::font (juce::jmin (11.0f, r.getHeight() * 0.42f)));
             g.drawText (names[i], seg, juce::Justification::centred, false);
         }
@@ -213,7 +251,7 @@ class SkinSwitch : public KeyBankBase
 {
 public:
     SkinSwitch (int initial, std::function<void (int)> onChoose)
-        : KeyBankBase ({ "CYBER", "MODERN" }), callback (std::move (onChoose))
+        : KeyBankBase (juce::StringArray (theme::skinNames, theme::numSkins)), callback (std::move (onChoose))
     {
         selected = initial;
     }
@@ -230,4 +268,21 @@ private:
     }
 
     std::function<void (int)> callback;
+};
+
+// A one-key button that opens a window; lit while the window is open.
+class WindowButton : public KeyBankBase
+{
+public:
+    WindowButton (juce::String name, std::function<void()> onClick) : KeyBankBase ({ std::move (name) }), click (std::move (onClick))
+    {
+        selected = -1;
+    }
+
+    void setOpen (bool open) { selected = open ? 0 : -1; repaint(); }
+    void mouseDown (const juce::MouseEvent&) override { if (click) click(); }
+
+private:
+    void choose (int) override {}
+    std::function<void()> click;
 };
