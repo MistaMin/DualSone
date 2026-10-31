@@ -649,6 +649,101 @@ int main()
                fmt ("worst THD+N %.1f dB", worst) + " (" + where + ")");
     }
     {
+        // A new hit arriving while the gain is still releasing joins it smoothly instead of at a corner: with a
+        // 100 ms release, the gain's content above 200 Hz is no higher than with a 20 ms release (where the gain
+        // has recovered before the next hit). Without the join it was 15 dB higher.
+        auto hfShare = [] (const std::vector<float>& gDb)
+        {
+            // Energy above 200 Hz of the linear gain: subtract a 200 Hz windowed-sinc low-pass (2001 taps).
+            const int taps = 2001, half = taps / 2;
+            std::vector<double> h ((size_t) taps);
+            double sum = 0;
+            for (int i = 0; i < taps; ++i)
+            {
+                const double x = i - half, w = 0.42 - 0.5 * std::cos (2 * pi * i / (taps - 1)) + 0.08 * std::cos (4 * pi * i / (taps - 1));
+                h[(size_t) i] = w * (x == 0 ? 2 * 200.0 / fs : std::sin (2 * pi * 200.0 / fs * x) / (pi * x));
+                sum += h[(size_t) i];
+            }
+            const size_t a = (size_t) fs * 2, b = (size_t) fs * 4;
+            double high = 0, total = 0;
+            for (size_t n = a; n < b; ++n)
+            {
+                double lp = 0;
+                for (int i = 0; i < taps; ++i)
+                    lp += h[(size_t) i] / sum * std::pow (10.0, gDb[n + (size_t) i - (size_t) half] / 20.0);
+                const double g = std::pow (10.0, gDb[n] / 20.0);
+                high += (g - lp) * (g - lp);
+                total += g * g;
+            }
+            return 10.0 * std::log10 (high / total);
+        };
+        Signal in ((size_t) fs * 5);
+        for (size_t i = 0; i < in.size(); ++i)
+        {
+            const size_t ph = i % 12000;
+            const double env = 0.1 + (ph < 1440 ? 0.694 * 0.5 * (1 - std::cos (2 * pi * (double) ph / 1440.0)) : 0.0);
+            in.l[i] = in.r[i] = (float) (env * std::sin (2 * pi * 1000.0 * (double) i / fs));
+        }
+        auto withRelease = [&] (float releaseMs)
+        {
+            dlc::Settings s;
+            s.mode = dlc::Mode::fastLed;
+            s.slowOn = false;
+            s.thresholdDb = -30.0f;
+            s.fastCrestDb = 0.0f;
+            s.fastRatio = 6.0f;
+            s.fastAttackMs = 2.0f;
+            s.fastReleaseMs = releaseMs;
+            return hfShare (run (in, s).gF);
+        };
+        const double shortRel = withRelease (20.0f), longRel = withRelease (100.0f);
+        check (longRel < shortRel + 3.0, "a hit during a release joins it smoothly (no corner splatter)",
+               fmt ("gain energy above 200 Hz: release 20 ms %.1f dB, 100 ms %.1f dB", shortRel, longRel));
+    }
+    {
+        // Long time constants at high sample rates: the leveller still reaches its target (recursive state in
+        // double; with float state it stalled 0.4-0.9 dB short at 192 kHz).
+        const double rate = 192000.0;
+        double worst = 0;
+        for (int phase = 0; phase < 2; ++phase)
+        {
+            const size_t n = (size_t) (rate * 36.0);
+            std::vector<float> l (n), r (n), ls (n), gs (n);
+            std::mt19937 rng (1);
+            std::normal_distribution<float> d (0.0f, 0.1f);
+            for (size_t i = 0; i < n; ++i)
+            {
+                const float k = phase == 1 && i < (size_t) (rate * 4) ? 4.0f : 1.0f;   // phase 1: loud first, then release
+                l[i] = d (rng) * k;
+                r[i] = d (rng) * k;
+            }
+            dlc::DualLoudnessCore core;
+            dlc::Settings s;
+            s.fastOn = false;
+            s.thresholdDb = -40.0f;
+            s.slowRatio = 4.0f;
+            s.slowAttackMs = 2000.0f;
+            s.slowReleaseMs = 4000.0f;
+            s.slowShortTerm = true;
+            core.setSettings (s);
+            core.prepare (rate, 2);
+            for (size_t st = 0; st < n; st += 512)
+            {
+                const int k = (int) std::min<size_t> (512, n - st);
+                float* ch[2] = { l.data() + st, r.data() + st };
+                dlc::Trace t {};
+                t.slowGainDb = gs.data() + st;
+                t.slowLoudness = ls.data() + st;
+                core.process (ch, 2, k, &t);
+            }
+            double e = 0;
+            for (size_t i = n - (size_t) rate; i < n; ++i)
+                e += gs[i] - dlc::gainComputer (ls[i], s.thresholdDb, s.slowRatio, dlc::DualLoudnessCore::slowKneeDb);
+            worst = std::max (worst, std::abs (e / rate));
+        }
+        check (worst < 0.03, "192 kHz, 2 s attack / 4 s release: the leveller reaches its target", fmt ("worst error %.3f dB", worst));
+    }
+    {
         // NaN or infinity from the host passes out with the delayed audio and leaves no trace in the detector.
         auto in = noise ((size_t) fs * 4, -12.0);
         in.l[48000] = std::numeric_limits<float>::quiet_NaN();

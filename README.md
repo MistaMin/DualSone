@@ -54,6 +54,19 @@ Lookahead and Mode changes glide, so they can be automated without clicks.
 - Below threshold the output is a bit-exact delayed copy of the input, in every mode.
 - A NaN or infinity from the host passes out with the delayed audio and leaves the detector unharmed.
 - Block size does not change the output; parameter and mode automation glides.
+- A hit that arrives while the gain is still releasing would meet it at a corner (rising, then
+  suddenly falling) and splatter. Lookahead shows the dip coming, so within 6 dB of the releasing gain
+  it starts bending down and meets the dip with the same slope (15–25 dB less gain energy above
+  200 Hz in that case; at most ~0.2 dB extra reduction at the join).
+- Recursive state (attack/release followers, long-term loudness, smoothers) is double precision.
+  In float, long time constants at high sample rates stalled the leveller up to 0.9 dB short of its
+  target (5 s attack at 192 kHz). The audio multiply stays float: its floor (−151 to −155 dB) is
+  within 1–3 dB of a perfect 64-bit result rounded once, and ~25 dB below what a 24-bit file holds,
+  so wider audio math would change nothing audible.
+- Aliasing of the gain multiply at 44.1 kHz is negligible: at default settings the fold-back of a
+  20 kHz tone is −154 dB relative to it; at the fastest settings with 24 dB of reduction it is −68 dB,
+  landing above ~19.5 kHz. The multiply is therefore not oversampled (that would add filters,
+  latency and pre-ringing).
 
 ## How the fast engine stays honest
 

@@ -331,6 +331,7 @@ public:
     // The 5 ms window ripples at twice the frequency of low notes; holding the gain's minimum for 20 ms
     // more covers that ripple down to 20 Hz, so a steady bass note gets a steady gain (no distortion).
     static constexpr double rippleHoldSeconds = 0.020;
+    static constexpr double joinWidthDb = 6.0;   // how far ahead of a releasing gain an incoming dip starts to bend it
     static constexpr float slowKneeDb = 10.0f;
     static constexpr float fastKneeDb = 6.0f;
     static constexpr float absoluteGate = -70.0f;   // BS.1770 absolute gate
@@ -402,8 +403,8 @@ public:
         h = hTarget;
         applyAttackLength();
         gainDelaySamples = targetGainDelay();
-        gS = gSeries = gLed = 0.0f;
-        longTerm = -200.0f;
+        gS = gSeries = gLed = 0.0;
+        longTerm = -200.0;
         longTermKnown = false;
         entryCount = 0;
         mixSmoothed = settings.mix;
@@ -458,9 +459,9 @@ public:
 
             // Mode weights glide (~50 ms), a crossfade between the lanes' gains.
             const auto wt = weightsFor (s.mode);
-            wPar = (float) (wt.parallel + modeCoeff * (wPar - wt.parallel));
-            wSer = (float) (wt.series + modeCoeff * (wSer - wt.series));
-            wLed = (float) (wt.fastLed + modeCoeff * (wLed - wt.fastLed));
+            wPar = wt.parallel + modeCoeff * (wPar - wt.parallel);
+            wSer = wt.series + modeCoeff * (wSer - wt.series);
+            wLed = wt.fastLed + modeCoeff * (wLed - wt.fastLed);
 
             // ---- detector (linked: BS.1770 channel sum) ----
             double ms = 0.0;
@@ -481,7 +482,7 @@ public:
             const float lFast = loudnessOf (fastMs);
 
             // A sample is active when its fast level is within 20 LU of the programme's long-term loudness.
-            const bool active = lFast > (longTermKnown ? std::max (absoluteGate, longTerm - activityGate) : absoluteGate);
+            const bool active = lFast > (longTermKnown ? std::max (absoluteGate, (float) longTerm - activityGate) : absoluteGate);
 
             // The slow window ends two fast windows back, so a transient (up to one fast window long)
             // is judged against the loudness before it and never raises its own reference.
@@ -506,7 +507,7 @@ public:
             }
             else if (lPlain > absoluteGate)
             {
-                longTerm = (float) (lPlain + longTermCoeff * (longTerm - lPlain));
+                longTerm = lPlain + longTermCoeff * (longTerm - lPlain);
             }
 
             // ---- fast engine: crest control, symmetric lookahead envelope ----
@@ -522,7 +523,7 @@ public:
                 refHold.reset();
             float ref = haveContext ? std::max (refHeld, lSlow) : (longTermKnown ? -200.0f : lFast);
             if (longTermKnown)
-                ref = std::max (ref, longTerm);
+                ref = std::max (ref, (float) longTerm);
             // The threshold also floors the fast engine: transients that stay under it are left alone,
             // however much they stand out from a quiet passage. The fast-led lane compresses all level
             // above threshold + crest instead of only what stands out from the loudness.
@@ -534,20 +535,20 @@ public:
             // ---- slow engine: leveller ----
             // Holds while the window is silent or more than 10 LU under the programme (BS.1770 relative
             // gate), and never releases in a gap, so pauses and breaks do not pump.
-            auto level = [&] (float& gain, float loudness)
+            auto level = [&] (double& gain, float loudness)
             {
                 const bool gated = ! haveContext || (longTermKnown && loudness < longTerm - relativeGate);
                 if (! gated)
                 {
-                    const float target = s.slowOn ? gainComputer (loudness, s.thresholdDb, s.slowRatio, slowKneeDb) : 0.0f;
+                    const double target = s.slowOn ? gainComputer (loudness, s.thresholdDb, s.slowRatio, slowKneeDb) : 0.0;
                     if (target < gain || active)
                     {
                         const double a = target < gain ? slowAttackCoeff : slowReleaseCoeff;
-                        gain = (float) (target + a * (gain - target));
+                        gain = target + a * (gain - target);
                     }
                 }
                 if (! s.slowOn)
-                    gain = (float) (smoothCoeff * gain);   // engine off: let go within ~20 ms
+                    gain = smoothCoeff * gain;   // engine off: let go within ~20 ms
             };
 
             // Series and fast-led lanes hear the audio playing now (which entered the detector `latency`
@@ -559,16 +560,16 @@ public:
             level (gSeries, lSeries);
             level (gLed, lLed);
 
-            const float slowGr = wPar * gS + wSer * gSeries + wLed * gLed;
-            const float gF = (wPar + wSer) * gCrest + wLed * gLevel;
-            const float tF = (wPar + wSer) * tCrest + wLed * tLevel;
-            const float lEngine = wPar * lSlow + wSer * lSeries + wLed * lLed;
+            const float slowGr = (float) (wPar * gS + wSer * gSeries + wLed * gLed);
+            const float gF = (float) ((wPar + wSer) * gCrest + wLed * gLevel);
+            const float tF = (float) ((wPar + wSer) * tCrest + wLed * tLevel);
+            const float lEngine = (float) (wPar * lSlow + wSer * lSeries + wLed * lLed);
 
             // ---- audio path: delay x gain ----
-            mixSmoothed = (float) (s.mix + smoothCoeff * (mixSmoothed - s.mix));
-            outSmoothed = (float) (outTarget + smoothCoeff * (outSmoothed - outTarget));
+            mixSmoothed = s.mix + smoothCoeff * (mixSmoothed - s.mix);
+            outSmoothed = outTarget + smoothCoeff * (outSmoothed - outTarget);
             const float g = dbToGain (slowGr + gF);
-            const float k = (mixSmoothed * g + (1.0f - mixSmoothed)) * outSmoothed;
+            const float k = (float) ((mixSmoothed * g + (1.0 - mixSmoothed)) * outSmoothed);
 
             for (int c = 0; c < numChannels; ++c)
                 channels[c][n] = k * audioDelay[(size_t) c].push (channels[c][n], latency);
@@ -608,7 +609,8 @@ private:
         SlidingMin hold;
         MovingMean box1, box2;
         DelayLine<float> delay;
-        float held = 0.0f;
+        double held = 0.0;   // double: at long releases and high rates each step is below float resolution
+        float lastHold = 0.0f;
 
         void prepare (int maxHold, int maxBox, int maxDelay)
         {
@@ -618,7 +620,7 @@ private:
             delay.prepare (maxDelay);
         }
 
-        void reset() noexcept { hold.reset(); box1.reset(); box2.reset(); delay.reset(); held = 0.0f; }
+        void reset() noexcept { hold.reset(); box1.reset(); box2.reset(); delay.reset(); held = 0.0; lastHold = 0.0f; }
 
         void setLengths (int holdLength, int boxLength) noexcept
         {
@@ -630,7 +632,22 @@ private:
         float push (float target, double releaseCoeff, int delaySamples) noexcept
         {
             const float m = hold.push (target);
-            held = m < held ? m : (float) (m + releaseCoeff * (held - m));
+            const float falling = std::min (0.0f, m - lastHold);
+            lastHold = m;
+            if (m <= held)
+            {
+                held = m;
+            }
+            else
+            {
+                held = m + releaseCoeff * (held - m);
+                // A new dip arriving while the gain is still releasing would meet it at a corner (rising,
+                // then suddenly falling), which splatters. Lookahead shows the dip coming, so start bending
+                // down as it closes in: within joinWidthDb the gain follows a growing share of the dip's
+                // slope and meets it with the same slope. It only adds reduction, never removes it.
+                const double closeness = std::max (0.0, 1.0 - (m - held) / joinWidthDb);
+                held = std::min ((double) m, held + closeness * closeness * falling);
+            }
             return delay.push ((float) box2.push (box1.push (held)), delaySamples);
         }
     };
@@ -673,13 +690,15 @@ private:
     DelayLine<double> refDelay, activeDelay, postDelay;
 
     double slowAttackCoeff = 0, slowReleaseCoeff = 0, fastReleaseCoeff = 0, longTermCoeff = 0, smoothCoeff = 0, modeCoeff = 0;
-    float wPar = 1.0f, wSer = 0.0f, wLed = 0.0f;
-    float longTerm = -200.0f;   // slowly adapting programme loudness, the reference for the gates
+    // Recursive state is double: with long time constants at high sample rates a float state's step
+    // falls below its resolution and the gain stalls short of its target (0.9 dB at 5 s / 192 kHz).
+    double wPar = 1.0, wSer = 0.0, wLed = 0.0;
+    double longTerm = -200.0;   // slowly adapting programme loudness, the reference for the gates
     bool longTermKnown = false;
     float refHeld = -200.0f;
     int entryCount = 0;
-    float gS = 0.0f, gSeries = 0.0f, gLed = 0.0f;   // slow gain of the Parallel, Series and Fast-led lanes
-    float mixSmoothed = 1.0f, outSmoothed = 1.0f;
+    double gS = 0.0, gSeries = 0.0, gLed = 0.0;   // slow gain of the Parallel, Series and Fast-led lanes
+    double mixSmoothed = 1.0, outSmoothed = 1.0;
 };
 
 } // namespace dlc
