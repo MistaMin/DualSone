@@ -26,7 +26,8 @@ int main (int argc, char* argv[])
 
     p.setPlayConfigDetails (2, 2, 44100.0, 512);
     p.prepareToPlay (44100.0, 512);
-    const int expectLatency = (int) (std::lround (0.030 * 44100.0) | 1) + (int) (std::lround (0.005 * 44100.0) | 1) - 2;
+    const int expectLatency = (int) (std::lround (0.030 * 44100.0) | 1) + (int) (std::lround (0.005 * 44100.0) | 1) - 2
+                            + (int) std::lround (0.020 * 44100.0 / 2.0);
     check (p.getLatencySamples() == expectLatency, "latency is reported to the host", juce::String (p.getLatencySamples()) + " samples");
 
     // Process noise hard enough to compress with every parameter at a non-default value.

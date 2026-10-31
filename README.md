@@ -9,14 +9,27 @@ times a gain, so the plugin adds no phase distortion at all; everything else hap
   programme's loudness. Its gain envelope is symmetric (lookahead), so a transient's gain reduction
   is centred on the transient itself.
 
-The two engines are independent by construction: a level change moves only the slow engine, a change
-in transient content at the same loudness moves only the fast engine.
+In Parallel mode the two engines are independent by construction: a level change moves only the slow
+engine, a change in transient content at the same loudness moves only the fast engine.
+
+## Modes
+
+| Mode | How the engines relate |
+|---|---|
+| Parallel | Independent. The fast engine controls crest, the slow engine loudness |
+| Series | Fast → slow: the slow engine hears the signal after the fast gain, so it depends on what the fast engine did |
+| Fast-led | The fast engine compresses all level above Threshold + Crest and does most of the work; the slow engine hears what it left |
+| Mix | The average of the Parallel and Fast-led gains |
+
+All three gain lanes run all the time, and a mode is a blend of their gains, so switching modes is a
+50 ms crossfade between finished gain curves: nothing warms up and nothing jumps.
 
 ## Controls
 
 | Section | Control | What it does |
 |---|---|---|
 | Main | Detector | LUFS (K-weighted, BS.1770) or flat RMS |
+| | Mode | Parallel, Series, Fast-led or Mix (above) |
 | | Threshold | Slow engine threshold, and the floor for the fast engine (transients that stay below it are left alone) |
 | | Mix | Dry/wet. The dry path is delayed by the same latency, so parallel compression is phase-coherent |
 | | Output | Output gain |
@@ -28,8 +41,19 @@ in transient content at the same loudness moves only the fast engine.
 | | Release | Recovery after the hold (5 ms – 1 s) |
 | | Lookahead | 100 %: gain is fully down when the transient plays. 0 %: the ramp starts as the transient plays, so the attack passes through (classic compressor feel). The envelope keeps its shape; only its position moves |
 
-Latency is constant at 30 ms + 5 ms (1680 samples at 48 kHz) and is reported to the host. Attack
-and Lookahead changes glide, so they can be automated without clicks.
+Latency is constant at 45 ms (2160 samples at 48 kHz) and is reported to the host. Attack,
+Lookahead and Mode changes glide, so they can be automated without clicks.
+
+## Artifact-free on any signal
+
+- Steady tones from 20 Hz to 15 kHz under 5-18 dB of reduction come out with THD+N at the float floor
+  (worst measured −146.8 dB), in every mode, with both detectors, at the fastest and the
+  default attack. A 5 ms window ripples at twice a bass note's frequency; the fast gain holds its
+  minimum for an extra 20 ms (10 ms either side, so the envelope stays symmetric) to cover that ripple
+  down to 20 Hz. Without it the fastest setting measured −24 dB THD+N at 20 Hz.
+- Below threshold the output is a bit-exact delayed copy of the input, in every mode.
+- A NaN or infinity from the host passes out with the delayed audio and leaves the detector unharmed.
+- Block size does not change the output; parameter and mode automation glides.
 
 ## How the fast engine stays honest
 

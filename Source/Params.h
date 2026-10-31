@@ -26,6 +26,7 @@ inline const std::vector<Def>& all()
 {
     static const std::vector<Def> defs {
         { "detector",      "Detector",        "Main", Kind::Choice, 0, 1, 0, 0, "", { "LUFS (K)", "RMS (flat)" } },
+        { "mode",          "Mode",            "Main", Kind::Choice, 0, 3, 0, 0, "", { "Parallel", "Series", "Fast-led", "Mix" } },
         { "threshold",     "Threshold",       "Main", Kind::Float,  -40, 0, -18, 0, "LUFS" },
         { "mix",           "Mix",             "Main", Kind::Float,  0, 100, 100, 0, "%" },
         { "output",        "Output",          "Main", Kind::Float,  -24, 24, 0, 0, "dB" },
@@ -88,6 +89,7 @@ dlc::Settings toSettings (Getter&& v)
 {
     dlc::Settings s;
     s.kWeighted       = v ("detector") < 0.5f;
+    s.mode            = (dlc::Mode) juce::jlimit (0, 3, (int) std::lround (v ("mode")));
     s.mix             = v ("mix") * 0.01f;
     s.outputDb        = v ("output");
     s.slowOn          = v ("slowOn") > 0.5f;

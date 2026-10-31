@@ -4,6 +4,7 @@
 
 #include <cstdio>
 #include <functional>
+#include <limits>
 #include <random>
 #include <string>
 
@@ -160,6 +161,68 @@ Signal burstSignal (size_t burstAt)
     return s;
 }
 
+// THD+N (dB) of the output's last second: least squares on [sin, cos, u sin, u cos] at the input frequency,
+// so a slow amplitude trend (the leveller settling) is not counted as distortion.
+double thdN (const std::vector<float>& y, double f)
+{
+    const size_t b = y.size(), a = b - (size_t) fs;
+    double m[4][4] = {}, v[4] = {};
+    auto basis = [&] (size_t i, double* e)
+    {
+        const double ph = 2.0 * pi * f * (double) i / fs, u = 2.0 * (double) (i - a) / (double) (b - a) - 1.0;
+        e[0] = std::sin (ph); e[1] = std::cos (ph); e[2] = u * e[0]; e[3] = u * e[1];
+    };
+    for (size_t i = a; i < b; ++i)
+    {
+        double e[4];
+        basis (i, e);
+        for (int r = 0; r < 4; ++r)
+        {
+            v[r] += e[r] * y[i];
+            for (int c = 0; c < 4; ++c)
+                m[r][c] += e[r] * e[c];
+        }
+    }
+    for (int c = 0; c < 4; ++c)
+        for (int r = c + 1; r < 4; ++r)
+        {
+            const double k = m[r][c] / m[c][c];
+            for (int q = c; q < 4; ++q)
+                m[r][q] -= k * m[c][q];
+            v[r] -= k * v[c];
+        }
+    double x[4];
+    for (int r = 3; r >= 0; --r)
+    {
+        double t = v[r];
+        for (int q = r + 1; q < 4; ++q)
+            t -= m[r][q] * x[q];
+        x[r] = t / m[r][r];
+    }
+    double res = 0, fund = 0;
+    for (size_t i = a; i < b; ++i)
+    {
+        double e[4];
+        basis (i, e);
+        const double fit = x[0] * e[0] + x[1] * e[1] + x[2] * e[2] + x[3] * e[3];
+        res += (y[i] - fit) * (y[i] - fit);
+        fund += fit * fit;
+    }
+    return 10.0 * std::log10 (res / fund + 1e-30);
+}
+
+const dlc::Mode allModes[] = { dlc::Mode::parallel, dlc::Mode::series, dlc::Mode::fastLed, dlc::Mode::mix };
+const char* modeName (dlc::Mode m)
+{
+    switch (m)
+    {
+        case dlc::Mode::series:  return "series";
+        case dlc::Mode::fastLed: return "fast-led";
+        case dlc::Mode::mix:     return "mix";
+        default:                 return "parallel";
+    }
+}
+
 } // namespace
 
 int main()
@@ -199,22 +262,26 @@ int main()
             const float er = i == 100 + (size_t) r.latency ? -0.5f : 0.0f;
             exact = exact && r.l[i] == el && r.r[i] == er;
         }
-        const int expect = (int) (std::lround (0.030 * fs) | 1) + (int) (std::lround (0.005 * fs) | 1) - 2;
+        const int expect = (int) (std::lround (0.030 * fs) | 1) + (int) (std::lround (0.005 * fs) | 1) - 2 + (int) std::lround (0.010 * fs);
         check (exact && r.latency == expect, "impulse comes out unchanged, delayed by the reported latency",
                fmt ("latency %.0f samples (%.2f ms)", r.latency, 1000.0 * r.latency / fs));
     }
     {
         // Engines on, signal far below both thresholds: bit-exact delayed copy (no phase, no gain).
         auto in = noise ((size_t) fs * 2, -60.0);
-        dlc::Settings s;
-        s.thresholdDb = -10.0f;
-        s.fastCrestDb = 24.0f;
-        auto r = run (in, s);
         double maxErr = 0;
-        for (size_t i = (size_t) r.latency; i < in.size(); ++i)
-            maxErr = std::max ({ maxErr, (double) std::abs (r.l[i] - in.l[i - (size_t) r.latency]),
-                                 (double) std::abs (r.r[i] - in.r[i - (size_t) r.latency]) });
-        check (maxErr == 0.0, "engines on, below threshold: output is a bit-exact delayed input", fmt ("max error %.3g", maxErr));
+        for (auto mode : allModes)
+        {
+            dlc::Settings s;
+            s.mode = mode;
+            s.thresholdDb = -10.0f;
+            s.fastCrestDb = 24.0f;
+            auto r = run (in, s);
+            for (size_t i = (size_t) r.latency; i < in.size(); ++i)
+                maxErr = std::max ({ maxErr, (double) std::abs (r.l[i] - in.l[i - (size_t) r.latency]),
+                                     (double) std::abs (r.r[i] - in.r[i - (size_t) r.latency]) });
+        }
+        check (maxErr == 0.0, "every mode, below threshold: output is a bit-exact delayed input", fmt ("max error %.3g", maxErr));
     }
     {
         // Mix 0 while compressing hard: the dry path is still exact (parallel compression is phase-coherent).
@@ -260,10 +327,13 @@ int main()
         bool ok = true;
         double worst = -1e9;
         const size_t w = (size_t) (std::lround (0.005 * fs) | 1);
+        for (auto mode : allModes)
         for (float release : { 0.0f, 100.0f })
             for (float attack : { 0.5f, 10.0f, 30.0f })
             {
-                auto r = run (burst, burstSettings (attack, release, 1.0f));
+                auto st = burstSettings (attack, release, 1.0f);
+                st.mode = mode;
+                auto r = run (burst, st);
                 for (size_t k = w; k + (size_t) r.latency < r.gF.size(); ++k)
                 {
                     if (r.tF[k] > -1e-3f)
@@ -276,7 +346,7 @@ int main()
                     }
                 }
             }
-        check (ok, "lookahead 100%: every sample of a loud window gets its gain reduction in time",
+        check (ok, "lookahead 100%, every mode: every sample of a loud window gets its gain reduction in time",
                fmt ("worst gain above target %.2g dB", worst));
     }
     {
@@ -302,7 +372,7 @@ int main()
         auto a = run (burst, burstSettings (10.0f, 0.0f, 1.0f));
         auto b = run (burst, burstSettings (10.0f, 0.0f, 0.0f));
         const double shift = (double) findDip (b.gF).first - (double) findDip (a.gF).first;
-        const double h = (double) (std::lround (0.010 * fs) | 1) + (double) (std::lround (0.005 * fs) | 1) - 2;
+        const double h = (double) (std::lround (0.010 * fs) | 1) + (double) (std::lround (0.005 * fs) | 1) - 2 + std::lround (0.010 * fs);
         const float atOnset = b.gF[burstAt + (size_t) b.latency];
         check (std::abs (shift - h) <= 1.0 && atOnset > -0.05f, "Lookahead 0% lets the transient through before the gain falls",
                fmt ("shift %.0f samples (expected %.0f), gain at burst onset %.3f dB", shift, h, atOnset));
@@ -472,6 +542,128 @@ int main()
         const float dense = hits (0.4), sparse = hits (1.5);
         check (std::abs (sparse - dense) < 1.5f, "sparse hits are not squashed harder than dense ones",
                fmt ("fast GR every 0.4 s %.2f dB, every 1.5 s %.2f dB", dense, sparse));
+    }
+    // ---------------------------------------------------------------- modes
+    {
+        // Series: the slow engine hears what the fast engine left, so heavy fast work means less slow work;
+        // with the fast engine off, Series levels exactly like Parallel (to within the 35 ms detector shift).
+        auto in = noise ((size_t) fs * 12, -24.0);
+        for (size_t t = 0; t < in.size(); t += 4800)
+            addBurst (in, t, 960, 120.0, -2.0);
+        auto at = [&] (dlc::Mode m, bool fastOn)
+        {
+            dlc::Settings s;
+            s.mode = m;
+            s.fastOn = fastOn;
+            s.thresholdDb = -30.0f;
+            s.fastCrestDb = 2.0f;
+            s.fastRatio = 6.0f;
+            auto r = run (in, s);
+            return std::make_pair (mean (r.gS, (size_t) fs * 8, in.size()), mean (r.gF, (size_t) fs * 8, in.size()));
+        };
+        const auto par = at (dlc::Mode::parallel, true), ser = at (dlc::Mode::series, true);
+        const auto parOff = at (dlc::Mode::parallel, false), serOff = at (dlc::Mode::series, false);
+        check (ser.first > par.first + 0.5 && std::abs (ser.second - par.second) < 0.01 && std::abs (serOff.first - parOff.first) < 0.1,
+               "Series: the slow engine depends on the fast engine's work",
+               fmt ("slow GR parallel %.2f, series %.2f dB; fast off: %.2f vs %.2f dB", par.first, ser.first, serOff.first));
+    }
+    {
+        // Fast-led: on steady loud material (no crest) the fast engine takes over most of the reduction;
+        // Mix lands between Parallel and Fast-led for both engines.
+        auto in = noise ((size_t) fs * 12, -12.0);
+        auto at = [&] (dlc::Mode m)
+        {
+            dlc::Settings s;
+            s.mode = m;
+            s.thresholdDb = -30.0f;
+            auto r = run (in, s);
+            return std::make_pair (mean (r.gS, (size_t) fs * 8, in.size()), mean (r.gF, (size_t) fs * 8, in.size()));
+        };
+        const auto par = at (dlc::Mode::parallel), led = at (dlc::Mode::fastLed), mix = at (dlc::Mode::mix);
+        const double shareLed = led.second / (led.first + led.second), sharePar = par.second / (par.first + par.second);
+        check (shareLed > 0.5 && sharePar < 0.05, "Fast-led: the fast engine does most of the work",
+               fmt ("fast share parallel %.0f%%, fast-led %.0f%%", 100 * sharePar, 100 * shareLed));
+        auto between = [] (double v, double a, double b) { return v > std::min (a, b) && v < std::max (a, b); };
+        check (between (mix.first, par.first, led.first) && between (mix.second, par.second, led.second),
+               "Mix sits between Parallel and Fast-led for both engines",
+               fmt ("slow %.2f < %.2f < %.2f dB (fast likewise)", led.first, mix.first, par.first));
+    }
+    {
+        // Switching modes while compressing glides: no gain step bigger than the music itself causes.
+        auto in = noise ((size_t) fs * 6, -12.0);
+        for (size_t t = 0; t < in.size(); t += 3000)
+            addBurst (in, t, 300, 900.0, -1.0);
+        dlc::Settings s;
+        s.thresholdDb = -30.0f;
+        double staticStep = 0;
+        for (auto mode : allModes)
+        {
+            s.mode = mode;
+            auto r = run (in, s);
+            for (size_t i = 1; i < r.l.size(); ++i)
+                staticStep = std::max (staticStep, (double) std::abs ((r.gS[i] + r.gF[i]) - (r.gS[i - 1] + r.gF[i - 1])));
+        }
+        auto r = run (in, s, 256, [&] (dlc::DualLoudnessCore& core, size_t start)
+        {
+            auto t = s;
+            t.mode = allModes[(start / 2048) % 4];   // a new mode every 43 ms
+            core.setSettings (t);
+        });
+        double step = 0;
+        for (size_t i = 1; i < r.l.size(); ++i)
+            step = std::max (step, (double) std::abs ((r.gS[i] + r.gF[i]) - (r.gS[i - 1] + r.gF[i - 1])));
+        check (step < 1.5 * staticStep + 0.01, "switching modes while compressing does not jump the gain",
+               fmt ("max step %.3f dB/sample (static modes %.3f)", step, staticStep));
+    }
+
+    // ---------------------------------------------------------------- artifacts: any signal
+    {
+        // A steady tone under 5-18 dB of reduction comes out undistorted: every mode, both detectors, the
+        // fastest and the default attack/release, 20 Hz to 15 kHz. The 5 ms window ripples at twice a bass
+        // note's frequency; without the ripple hold this fails below 50 Hz.
+        double worst = -300;
+        std::string where;
+        for (auto mode : allModes)
+            for (bool k : { true, false })
+                for (float attack : { 0.5f, 10.0f })
+                    for (double f : { 20.0, 30.0, 50.0, 100.0, 1000.0, 5000.0, 15000.0 })
+                    {
+                        auto in = sine ((size_t) fs * 12, f, -6.0);   // 12 s: the leveller has settled for the last second
+                        dlc::Settings s;
+                        s.mode = mode;
+                        s.kWeighted = k;
+                        s.thresholdDb = -30.0f;
+                        s.fastCrestDb = mode == dlc::Mode::parallel || mode == dlc::Mode::series ? 0.0f : 6.0f;
+                        s.fastRatio = 4.0f;
+                        s.fastAttackMs = attack;
+                        s.fastReleaseMs = attack < 1.0f ? 5.0f : 100.0f;
+                        auto r = run (in, s);
+                        const double d = thdN (r.l, f);
+                        if (d > worst)
+                        {
+                            worst = d;
+                            where = fmt ("%.0f Hz, attack %.1f ms", f, attack) + ", " + modeName (mode) + (k ? ", K" : ", RMS");
+                        }
+                    }
+        check (worst < -100.0, "steady tones under compression: no distortion, 20 Hz - 15 kHz, all modes and settings",
+               fmt ("worst THD+N %.1f dB", worst) + " (" + where + ")");
+    }
+    {
+        // NaN or infinity from the host passes out with the delayed audio and leaves no trace in the detector.
+        auto in = noise ((size_t) fs * 4, -12.0);
+        in.l[48000] = std::numeric_limits<float>::quiet_NaN();
+        in.r[48001] = std::numeric_limits<float>::infinity();
+        dlc::Settings s;
+        s.thresholdDb = -30.0f;
+        auto r = run (in, s);
+        auto clean = noise ((size_t) fs * 4, -12.0);
+        auto ref = run (clean, s);
+        bool finiteAfter = true;
+        for (size_t i = 48002 + (size_t) r.latency; i < r.l.size(); ++i)
+            finiteAfter = finiteAfter && std::isfinite (r.l[i]) && std::isfinite (r.r[i]) && std::isfinite (r.gS[i]) && std::isfinite (r.gF[i]);
+        const double grDiff = std::abs (mean (r.gS, (size_t) fs * 3, r.gS.size()) - mean (ref.gS, (size_t) fs * 3, ref.gS.size()));
+        check (finiteAfter && grDiff < 0.5, "a NaN/inf input sample does not poison the compressor",
+               fmt ("output finite after it passes; slow GR differs from clean run by %.2f dB", grDiff));
     }
     {
         // Stereo link is symmetric: swapping channels swaps the outputs and leaves the gain unchanged.

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Builds a self-contained HTML report from dlc_render stats (JSON) and traces (CSV).
 
-    python3 tools/report.py qa/2026-10-31-music
+    python3 tools/report.py qa/2026-10-31-music           # <track>-default traces: loudness and GR over time
+    python3 tools/report.py qa/2026-10-31-modes --modes   # <track>-<mode> traces: each engine's GR per mode
 """
 import csv
 import glob
@@ -10,6 +11,8 @@ import os
 import sys
 
 root = sys.argv[1]
+by_mode = "--modes" in sys.argv[2:]
+modes = [("parallel", "Parallel", "--m1"), ("series", "Series", "--m2"), ("fastled", "Fast-led", "--m3"), ("mix", "Mix", "--m4")]
 names = {
     "thriller": "Michael Jackson - Thriller",
     "blankspace": "Taylor Swift - Blank Space",
@@ -25,26 +28,55 @@ for f in sorted(glob.glob(os.path.join(root, "stats", "*.json"))):
     d["tag"] = os.path.basename(f)[:-5]
     stats.append(d)
 
-tracks = []
-for key, title in names.items():
-    path = os.path.join(root, "traces", f"{key}-default.csv")
+def load(key, tag):
+    path = os.path.join(root, "traces", f"{key}-{tag}.csv")
     if not os.path.exists(path):
-        continue
+        return None
     rows = list(csv.DictReader(open(path)))
-    t, lin, lout, gs, gf = [], [], [], [], []
+    out = {"t": [], "lin": [], "lout": [], "gs": [], "gf": []}
     for i in range(0, len(rows) - 9, 10):   # 100 ms points; fast GR keeps the worst of each
         chunk = rows[i:i + 10]
-        t.append(round(float(chunk[0]["t"]), 1))
-        lin.append(round(max(-60.0, float(chunk[0]["in_momentary"])), 2))
-        lout.append(round(max(-60.0, float(chunk[0]["out_momentary"])), 2))
-        gs.append(round(float(chunk[0]["slow_gr"]), 2))
-        gf.append(round(min(float(r["fast_gr"]) for r in chunk), 2))
-    tracks.append({"key": key, "title": title, "t": t, "lin": lin, "lout": lout, "gs": gs, "gf": gf})
+        out["t"].append(round(float(chunk[0]["t"]), 1))
+        out["lin"].append(round(max(-60.0, float(chunk[0]["in_momentary"])), 2))
+        out["lout"].append(round(max(-60.0, float(chunk[0]["out_momentary"])), 2))
+        out["gs"].append(round(float(chunk[0]["slow_gr"]), 2))
+        out["gf"].append(round(min(float(r["fast_gr"]) for r in chunk), 2))
+    return out
+
+# Each track gets a pair of charts: {title, unit, yMin, yMax (None = fit), series: [{name, color, dash, values}]}.
+tracks = []
+for key, title in names.items():
+    if by_mode:
+        runs = [(label, color, load(key, tag)) for tag, label, color in modes]
+        runs = [r for r in runs if r[2] is not None]
+        if not runs:
+            continue
+        t = runs[0][2]["t"]
+        charts = [
+            {"title": "Slow engine gain reduction (dB)", "unit": "dB", "yMin": None, "yMax": 0,
+             "series": [{"name": label, "color": color, "values": d["gs"]} for label, color, d in runs]},
+            {"title": "Fast engine gain reduction (dB)", "unit": "dB", "yMin": None, "yMax": 0,
+             "series": [{"name": label, "color": color, "values": d["gf"]} for label, color, d in runs]},
+        ]
+    else:
+        d = load(key, "default")
+        if d is None:
+            continue
+        t = d["t"]
+        charts = [
+            {"title": "Momentary loudness (LUFS)", "unit": "LUFS", "yMin": -40, "yMax": 0,
+             "series": [{"name": "Original", "color": "--input", "dash": True, "values": d["lin"]},
+                        {"name": "Processed", "color": "--output", "values": d["lout"]}]},
+            {"title": "Gain reduction (dB)", "unit": "dB", "yMin": None, "yMax": 0,
+             "series": [{"name": "Slow engine", "color": "--slow", "values": d["gs"]},
+                        {"name": "Fast engine", "color": "--fast", "values": d["gf"]}]},
+        ]
+    tracks.append({"title": title, "t": t, "charts": charts})
 
 def row(d):
     return (f"<tr><td>{d['tag']}</td><td>{d['in_integrated_lufs']:.1f} → {d['out_integrated_lufs']:.1f}</td>"
             f"<td>{d['in_lra_lu']:.1f} → {d['out_lra_lu']:.1f}</td><td>{d['in_crest95_db']:.1f} → {d['out_crest95_db']:.1f}</td>"
-            f"<td>{d['slow_gr_mean_db']:.1f} / {d['slow_gr_max_db']:.1f}</td><td>{d['fast_gr_mean_db']:.2f} / {d['fast_gr_max_db']:.1f}</td>"
+            f"<td>{d['slow_gr_mean_db']:.2f} / {d['slow_gr_max_db']:.1f}</td><td>{d['fast_gr_mean_db']:.2f} / {d['fast_gr_max_db']:.1f}</td>"
             f"<td>{d['fast_active_pct']:.1f}%</td><td>{d['realtime_factor']:.0f}×</td></tr>")
 
 table = "\n".join(row(d) for d in stats)
@@ -54,11 +86,14 @@ html = """<!doctype html>
 <title>Dual Loudness Comp Test</title>
 <style>
 :root { color-scheme: light; --surface:#fcfcfb; --surface-2:#f3f2ef; --text:#0b0b0b; --text-2:#52514e; --muted:#8a8984;
-  --grid:#e6e5e1; --input:#8a8984; --output:#6250d6; --slow:#2a78d6; --fast:#eb6834; }
+  --grid:#e6e5e1; --input:#8a8984; --output:#6250d6; --slow:#2a78d6; --fast:#eb6834;
+  --m1:#2a78d6; --m2:#eb6834; --m3:#1baf7a; --m4:#eda100; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --surface:#1a1a19; --surface-2:#242422;
-  --text:#f0efec; --text-2:#c3c2b7; --muted:#8f8e86; --grid:#33332f; --input:#8f8e86; --output:#9085e9; --slow:#3987e5; --fast:#d95926; } }
+  --text:#f0efec; --text-2:#c3c2b7; --muted:#8f8e86; --grid:#33332f; --input:#8f8e86; --output:#9085e9; --slow:#3987e5; --fast:#d95926;
+  --m1:#3987e5; --m2:#d95926; --m3:#199e70; --m4:#c98500; } }
 :root[data-theme="dark"] { color-scheme: dark; --surface:#1a1a19; --surface-2:#242422; --text:#f0efec; --text-2:#c3c2b7; --muted:#8f8e86;
-  --grid:#33332f; --input:#8f8e86; --output:#9085e9; --slow:#3987e5; --fast:#d95926; }
+  --grid:#33332f; --input:#8f8e86; --output:#9085e9; --slow:#3987e5; --fast:#d95926;
+  --m1:#3987e5; --m2:#d95926; --m3:#199e70; --m4:#c98500; }
 body { margin:0; background:var(--surface); color:var(--text); font:15px/1.5 -apple-system, system-ui, sans-serif; }
 main { max-width:1100px; margin:0 auto; padding:24px 16px 64px; }
 h1 { font-size:26px; margin:0 0 4px; } h2 { font-size:18px; margin:36px 0 8px; } h3 { font-size:15px; margin:20px 0 4px; }
@@ -76,7 +111,7 @@ svg { display:block; width:100%; height:200px; overflow:visible; }
   border-radius:6px; padding:6px 8px; font-size:12px; font-variant-numeric:tabular-nums; display:none; white-space:nowrap; z-index:2; }
 code { font-size:13px; }
 </style></head><body><main>
-<h1>Dual Loudness Comp: music test</h1>
+<h1>Dual Loudness Comp: """ + ("modes" if by_mode else "music test") + """</h1>
 <p>Offline renders through the plugin's DSP core (the same code the VST3/AU runs), 512-sample blocks, latency compensated.
 Default settings unless the render name says otherwise: Threshold −18 LUFS, K-weighted detector; slow engine 2:1, attack 800 ms,
 release 2.5 s, 400 ms window; fast engine crest 6 dB, 3:1, attack 10 ms, release 100 ms, lookahead 100%.</p>
@@ -93,16 +128,21 @@ which is what the fast engine works on. <b>Fast active</b>: share of time the fa
 Variants: <code>punch</code> = lookahead 0%, attack 20 ms, release 80 ms; <code>glue</code> = attack 30 ms, release 300 ms,
 crest 4 dB, 2:1; <code>slowonly</code> / <code>fastonly</code> switch the other engine off. No makeup gain is applied.</p>
 
-<h2>Over time (default settings)</h2>
+""" + ("""<h2>Each engine per mode</h2>
+<p>Left: the slow engine's gain reduction in each mode. Right: the fast engine's; each point is the deepest value in its
+100 ms. Parallel and Series share the fast engine, so their fast lines coincide. Hover for values.</p>""" if by_mode else """<h2>Over time (default settings)</h2>
 <p>Left: momentary loudness (400 ms, BS.1770) of the original and the processed output. Right: each engine's gain reduction;
-the fast line shows the deepest value in each 100 ms. Hover for values.</p>
+the fast line shows the deepest value in each 100 ms. Hover for values.</p>""") + """
 <div id="tracks"></div>
 </main>
 <script>
 const tracks = """ + json.dumps(tracks, separators=(",", ":")) + """;
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
-function chart(host, title, t, series, yMin, yMax, unit) {
+function chart(host, spec, t) {
+  const { title, series, unit } = spec;
+  const yMax = spec.yMax;
+  const yMin = spec.yMin !== null ? spec.yMin : Math.min(-8, Math.floor(Math.min(...series.flatMap(s => s.values)) / 2) * 2);
   const box = document.createElement("div"); box.className = "chart";
   box.innerHTML = `<div class="title">${title}</div><div class="legend">${series.map(s =>
     `<span style="--c:var(${s.color});--d:${s.dash ? "dashed" : "solid"}">${s.name}</span>`).join("")}</div>`;
@@ -163,11 +203,7 @@ const host = document.getElementById("tracks");
 for (const tr of tracks) {
   const h = document.createElement("h3"); h.textContent = tr.title; host.append(h);
   const pair = document.createElement("div"); pair.className = "pair"; host.append(pair);
-  chart(pair, "Momentary loudness (LUFS)", tr.t,
-        [{ name: "Original", color: "--input", values: tr.lin, dash: true }, { name: "Processed", color: "--output", values: tr.lout }], -40, 0, "LUFS");
-  const lo = Math.min(-8, Math.floor(Math.min(...tr.gs, ...tr.gf) / 2) * 2);
-  chart(pair, "Gain reduction (dB)", tr.t,
-        [{ name: "Slow engine", color: "--slow", values: tr.gs }, { name: "Fast engine", color: "--fast", values: tr.gf }], lo, 0, "dB");
+  for (const spec of tr.charts) chart(pair, spec, tr.t);
 }
 </script></body></html>
 """
