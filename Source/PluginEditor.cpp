@@ -32,7 +32,7 @@ std::unique_ptr<juce::PropertiesFile> machineSettings()
     juce::PropertiesFile::Options o;
     o.applicationName = "Dual Loudness Comp";
     o.filenameSuffix = ".settings";
-    o.folderName = "MinComp";
+    o.folderName = "OpenGrid";
     o.osxLibrarySubFolder = "Application Support";
     return std::make_unique<juce::PropertiesFile> (o);
 }

@@ -27,10 +27,11 @@ configure_file(Designs/EmbeddedDesign.h.in generated/EmbeddedDesign.h @ONLY)
 # ---------------------------------------------------------------------------
 juce_add_plugin(DualLoudnessComp
     FORMATS VST3 AU Standalone
-    PLUGIN_MANUFACTURER_CODE Mncp
+    PLUGIN_MANUFACTURER_CODE OpGr
     PLUGIN_CODE Dlcp
     PRODUCT_NAME "Dual Loudness Comp"
-    COMPANY_NAME "MinComp"
+    COMPANY_NAME "OpenGrid"
+    BUNDLE_ID com.opengrid.dualloudnesscomp
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
     NEEDS_MIDI_OUTPUT FALSE
