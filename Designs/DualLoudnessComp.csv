@@ -1,0 +1,13 @@
+GoodLookinUI design version 1
+id,parameter,label,style,colour,x,y,width,height,font size
+threshold,threshold,THRESHOLD,Cyb,#F9F002,6,134,96,152,10
+mix,mix,MIX,Cyb,#F9F002,102,134,96,152,10
+output,output,OUTPUT,Cyb,#F9F002,198,134,96,152,10
+slowRatio,slowRatio,RATIO,Cyb,#19E6FF,8,58,100,152,10
+slowAttack,slowAttack,ATTACK,Cyb,#19E6FF,110,58,100,152,10
+slowRelease,slowRelease,RELEASE,Cyb,#19E6FF,212,58,100,152,10
+fastCrest,fastCrest,CREST,Cyb,#FF2BD6,8,44,100,142,10
+fastRatio,fastRatio,RATIO,Cyb,#FF2BD6,112,44,100,142,10
+fastAttack,fastAttack,ATTACK,Cyb,#FF2BD6,216,44,100,142,10
+fastRelease,fastRelease,RELEASE,Cyb,#FF2BD6,60,188,100,142,10
+fastLookahead,fastLookahead,LOOKAHEAD,Cyb,#FF2BD6,164,188,100,142,10

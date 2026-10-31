@@ -24,6 +24,25 @@ engine, a change in transient content at the same loudness moves only the fast e
 All three gain lanes run all the time, and a mode is a blend of their gains, so switching modes is a
 50 ms crossfade between finished gain curves: nothing warms up and nothing jumps.
 
+## Interface
+
+![Editor](qa/2026-10-31-qa/editor-cyber.png)
+
+Built with [GoodLookinUI](../HybridEQ/third_party/GoodLookinUI) (Cyb neon knobs, neon keys, glow strokes,
+chamfered plates, scanlines). Neon cyan is the slow engine, magenta the fast engine, yellow the main controls.
+
+- **Meters** are ArcVu's arc lamp meter, ported from ArcVu's `well` (40 lamps on a shallow arc, lit/unlit
+  pairs with a halo, a white peak lamp, seven-segment digits) with ArcVu's ballistics: a second-order VU
+  needle model (14 rad/s, damping 0.82) and a peak lamp that holds 3 s, then falls 1.6 s per decade.
+  INPUT and OUTPUT show L (outer row) and R (inner row) with PEAK digits held 5 s; GAIN REDUCTION shows the
+  slow (cyan) and fast (magenta) engines, lighting from the right.
+- **Header** readouts: loudness (the slow detector), crest and latency.
+- Knob looks and positions live in `Designs/DualLoudnessComp.csv` (GoodLookinUI design format), embedded at
+  build time. The meters draw their static layer once into an image, so a refresh costs well under a
+  millisecond.
+- Host bypass keeps the 45 ms latency and crossfades to the delayed dry signal, so bypassing never moves
+  the track in time.
+
 ## Controls
 
 | Section | Control | What it does |

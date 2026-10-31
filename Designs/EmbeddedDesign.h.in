@@ -1,0 +1,2 @@
+#pragma once
+inline constexpr const char* dualLoudnessDesign = R"huidesign(@DLC_DESIGN_TEXT@)huidesign";

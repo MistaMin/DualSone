@@ -4,6 +4,7 @@
 
 #include <JuceHeader.h>
 #include "PluginProcessor.h"
+#include "PluginEditor.h"
 
 namespace
 {
@@ -71,6 +72,97 @@ int main (int argc, char* argv[])
         same = same && std::abs (p.state.getRawParameterValue (d.id)->load() - q.state.getRawParameterValue (d.id)->load()) < 1e-6f;
     check (same, "state round trip restores every parameter");
 
+    // Host bypass keeps the latency (the host compensates for it either way) and crossfades without a click:
+    // after settling, the bypassed output is the input delayed by the latency, bit for bit.
+    {
+        DualLoudnessProcessor bp;
+        bp.setPlayConfigDetails (2, 2, 48000.0, 512);
+        bp.prepareToPlay (48000.0, 512);
+        auto* threshold = bp.state.getParameter ("threshold");
+        threshold->setValueNotifyingHost (threshold->convertTo0to1 (-35.0f));   // compressing hard
+        const int latency = bp.getLatencySamples();
+        juce::Random noise (11);
+        std::vector<float> in, out;
+        juce::AudioBuffer<float> b (2, 512);
+        juce::MidiBuffer m;
+        for (int i = 0; i < 400; ++i)
+        {
+            for (int n = 0; n < 512; ++n)
+            {
+                const float v = (noise.nextFloat() * 2.0f - 1.0f) * 0.4f;
+                b.setSample (0, n, v);
+                b.setSample (1, n, v);
+                in.push_back (v);
+            }
+            if (i < 100)
+                bp.processBlock (b, m);
+            else
+                bp.processBlockBypassed (b, m);
+            for (int n = 0; n < 512; ++n)
+                out.push_back (b.getSample (0, n));
+        }
+        // the last second, bypassed: exact delayed input
+        bool exact = true;
+        for (size_t n = out.size() - 48000; n < out.size(); ++n)
+            exact = exact && juce::exactlyEqual (out[n], in[n - (size_t) latency]);
+        // around the switch: no jump beyond the signal's own sample-to-sample movement
+        float worstJump = 0.0f, signalJump = 0.0f;
+        for (size_t n = 100 * 512 - 512; n < 100 * 512 + 4800; ++n)
+        {
+            worstJump = std::max (worstJump, std::abs (out[n] - out[n - 1]));
+            signalJump = std::max (signalJump, std::abs (in[n - (size_t) latency] - in[n - 1 - (size_t) latency]));
+        }
+        check (exact && worstJump <= signalJump, "host bypass keeps the latency and crossfades click-free",
+               juce::String ("bypassed output ") + (exact ? "is" : "is NOT") + " the input delayed by " + juce::String (latency)
+                   + " samples; largest step " + juce::String (worstJump, 3) + " vs signal " + juce::String (signalJump, 3));
+    }
+
+    // Random parameter states set mid-stream (host automation, a test suite's random states): the output
+    // must stay finite and audible, and no state may stick after the values change.
+    {
+        juce::StringArray bad;
+        for (int seed = 1; seed <= 40; ++seed)
+        {
+            DualLoudnessProcessor fuzz;
+            fuzz.setPlayConfigDetails (2, 2, 48000.0, 512);
+            fuzz.prepareToPlay (48000.0, 512);
+            juce::Random noise (seed), values (seed * 7919);
+            juce::AudioBuffer<float> b (2, 512);
+            juce::MidiBuffer m;
+            auto block = [&] (int i)
+            {
+                const float level = (i / 40) % 2 == 0 ? 0.3f : 0.05f;   // loud and quiet sections
+                for (int ch = 0; ch < 2; ++ch)
+                    for (int n = 0; n < 512; ++n)
+                        b.setSample (ch, n, (noise.nextFloat() * 2.0f - 1.0f) * level * (n % 97 == 0 ? 3.0f : 1.0f));
+                fuzz.processBlock (b, m);
+            };
+            for (int i = 0; i < 200; ++i)
+                block (i);
+            for (auto* param : fuzz.getParameters())
+            {
+                const auto name = param->getName (64).toLowerCase();
+                if (! (name.contains ("mix") || name.contains ("output") || name.contains ("bypass")))
+                    param->setValueNotifyingHost (values.nextFloat());
+            }
+            bool stateFinite = true;
+            float statePeak = 0.0f;
+            for (int i = 200; i < 950; ++i)
+            {
+                block (i);
+                for (int ch = 0; ch < 2; ++ch)
+                    for (int n = 0; n < 512; ++n)
+                        stateFinite = stateFinite && std::isfinite (b.getSample (ch, n));
+                if (i > 300)
+                    statePeak = std::max (statePeak, b.getMagnitude (0, 512));
+            }
+            if (! stateFinite || statePeak < 1.0e-3f)
+                bad.add ("seed " + juce::String (seed) + (stateFinite ? " silent" : " non-finite"));
+        }
+        check (bad.isEmpty(), "40 random parameter states set mid-stream: output stays finite and audible",
+               bad.isEmpty() ? juce::String() : bad.joinIntoString (", "));
+    }
+
     // Editor: one visible control per parameter, inside the window and not overlapping another.
     std::unique_ptr<juce::AudioProcessorEditor> editor (p.createEditorAndMakeActive());
     juce::Array<juce::Rectangle<int>> boxes;
@@ -91,6 +183,61 @@ int main (int argc, char* argv[])
     check (missing.isEmpty(), "editor has a visible, non-overlapping control for every parameter",
            missing.isEmpty() ? juce::String (boxes.size()) + " controls" : "missing: " + missing.joinIntoString (", "));
 
+    // The GoodLookinUI design file has a knob row for exactly the float parameters.
+    {
+        const auto design = DualLoudnessEditor::designItems();
+        juce::StringArray designMissing, orphans;
+        int floats = 0;
+        for (const auto& d : params::all())
+            if (d.kind == params::Kind::Float)
+            {
+                ++floats;
+                if (design.count (d.id) == 0)
+                    designMissing.add (d.id);
+            }
+        for (const auto& [id, item] : design)
+        {
+            bool known = false;
+            for (const auto& d : params::all())
+                known = known || (d.kind == params::Kind::Float && id == d.id);
+            if (! known)
+                orphans.add (juce::String (id));
+        }
+        check (designMissing.isEmpty() && orphans.isEmpty() && (int) design.size() == floats,
+               "design file has a knob for every float parameter and nothing else",
+               juce::String ((int) design.size()) + " knobs" + (designMissing.isEmpty() ? "" : "; designMissing " + designMissing.joinIntoString (","))
+                   + (orphans.isEmpty() ? "" : "; orphans " + orphans.joinIntoString (",")));
+    }
+
+    // Paint cost: the meters and header repaint 30 times a second; a full frame happens on open and resize.
+    {
+        auto meterFrame = [&]
+        {
+            juce::Image img (juce::Image::ARGB, editor->getWidth(), editor->getHeight(), true);
+            juce::Graphics g (img);
+            for (auto* child : editor->getChildren())
+                if (dynamic_cast<ArcWell*> (child) != nullptr)
+                {
+                    juce::Graphics::ScopedSaveState save (g);
+                    g.setOrigin (child->getPosition());
+                    child->paintEntireComponent (g, false);
+                }
+        };
+        auto fullFrame = [&] { editor->createComponentSnapshot (editor->getLocalBounds(), true, 1.0f); };
+        auto timeIt = [] (auto&& f, int n)
+        {
+            f();
+            const auto t0 = juce::Time::getMillisecondCounterHiRes();
+            for (int i = 0; i < n; ++i)
+                f();
+            return (juce::Time::getMillisecondCounterHiRes() - t0) / n;
+        };
+        const double meters = timeIt (meterFrame, 60), full = timeIt (fullFrame, 20);
+        check (meters < 8.0, "meter refresh paints well inside a 30 Hz frame",
+               "meters " + juce::String (meters, 2) + " ms per frame (" + juce::String (meters * 30.0 / 10.0, 1)
+                   + " % of one core at 30 Hz), full editor " + juce::String (full, 1) + " ms");
+    }
+
     if (argc > 1)
     {
         const juce::File out (juce::File::getCurrentWorkingDirectory().getChildFile (argv[1]));
@@ -101,6 +248,7 @@ int main (int argc, char* argv[])
         std::cout << "snapshot: " << out.getFullPathName() << std::endl;
     }
 
+    p.editorBeingDeleted (editor.get());   // what a host's wrapper does before destroying the editor
     editor.reset();
     std::cout << std::endl << (failures == 0 ? "ALL PASSED" : "FAILURES") << " (" << failures << " failed)" << std::endl;
     return failures == 0 ? 0 : 1;

@@ -1,0 +1,8 @@
+# REAPER's own per-plugin controls and JUCE's VST3 host-bypass parameter: the host provides these
+# controls (FX window checkbox, wet knob); the plugin GUI does not draw them by design.
+visual:Bypass                     # host bypass (JUCE VST3 parameter and REAPER's own); tested in dlc_plugin_tests
+visual:Wet                        # REAPER's per-FX wet knob, not a plugin parameter
+visual:Delta                      # REAPER's per-FX delta solo, not a plugin parameter
+# The fast engine is idle on the generated test signal at default settings (no transient stands 6 dB
+# above the loudness), so test its switch with the crest threshold at 0 dB instead of excusing it.
+Fast On @ Fast Crest=0

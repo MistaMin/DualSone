@@ -12,6 +12,16 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(JUCE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../Min Comp/HarmonicCompressor/JUCE" CACHE PATH "JUCE checkout")
 add_subdirectory("${JUCE_ROOT}" "${CMAKE_CURRENT_BINARY_DIR}/juce")
 
+# GoodLookinUI (toolkit repo, checked out separately, as for HybridEQ and Harmonic Compressor).
+set(GOODLOOKINUI_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../HybridEQ/third_party/GoodLookinUI" CACHE PATH "GoodLookinUI toolkit location")
+add_subdirectory("${GOODLOOKINUI_ROOT}" "${CMAKE_CURRENT_BINARY_DIR}/goodlookinui")
+set_target_properties(goodlookinui goodlookinui_juce PROPERTIES SYSTEM TRUE)   # toolkit headers: not ours to warn about
+
+# The knob design (style, colour, label, position) is a GoodLookinUI CSV, embedded at build time.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Designs/DualLoudnessComp.csv")
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/Designs/DualLoudnessComp.csv" DLC_DESIGN_TEXT)
+configure_file(Designs/EmbeddedDesign.h.in generated/EmbeddedDesign.h @ONLY)
+
 # ---------------------------------------------------------------------------
 # Plugin
 # ---------------------------------------------------------------------------
@@ -33,15 +43,17 @@ target_sources(DualLoudnessComp PRIVATE
     Source/PluginProcessor.cpp
     Source/PluginEditor.cpp)
 
-target_include_directories(DualLoudnessComp PRIVATE Source)
+target_include_directories(DualLoudnessComp PRIVATE Source "${CMAKE_CURRENT_BINARY_DIR}/generated")
 
 target_compile_definitions(DualLoudnessComp PUBLIC
+    GOODLOOKINUI_ENABLE_EDITOR=0
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
     JUCE_VST3_CAN_REPLACE_VST2=0)
 
 target_link_libraries(DualLoudnessComp
     PRIVATE
+        goodlookinui_juce
         juce::juce_audio_utils
     PUBLIC
         juce::juce_recommended_config_flags
@@ -78,10 +90,11 @@ add_test(NAME core COMMAND dlc_core_tests)
 juce_add_console_app(dlc_plugin_tests PRODUCT_NAME "dlc_plugin_tests")
 juce_generate_juce_header(dlc_plugin_tests)
 target_sources(dlc_plugin_tests PRIVATE tests/PluginTests.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
-target_include_directories(dlc_plugin_tests PRIVATE Source)
-target_compile_definitions(dlc_plugin_tests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JucePlugin_Name="Dual Loudness Comp")
+target_include_directories(dlc_plugin_tests PRIVATE Source "${CMAKE_CURRENT_BINARY_DIR}/generated")
+target_compile_definitions(dlc_plugin_tests PRIVATE GOODLOOKINUI_ENABLE_EDITOR=0 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JucePlugin_Name="Dual Loudness Comp")
 target_link_libraries(dlc_plugin_tests
     PRIVATE
+        goodlookinui_juce
         juce::juce_audio_utils
     PUBLIC
         juce::juce_recommended_config_flags

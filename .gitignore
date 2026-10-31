@@ -2,3 +2,9 @@ build/
 qa/*/renders/
 qa/*/traces/
 .DS_Store
+build-debug/
+# REAPER suite folders: keep the reports, not the renders, captures and bridge files
+qa/*/reaper*/*
+!qa/*/reaper*/report.md
+!qa/*/reaper*/report.json
+!qa/*/reaper*/suite.log

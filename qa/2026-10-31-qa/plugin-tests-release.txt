@@ -1,0 +1,10 @@
+PASS  every registry entry is a host parameter  -- 16 parameters
+PASS  latency is reported to the host  -- 1983 samples
+PASS  processBlock output is finite
+PASS  meters report gain reduction  -- slow -12.63 dB
+PASS  state round trip restores every parameter
+PASS  editor has a visible, non-overlapping control for every parameter  -- 16 controls
+snapshot: /Volumes/Developer/Dev Projects/DualLoudnessComp/qa/2026-10-31-qa/editor-release.png
+
+ALL PASSED (0 failed)
+exit 0
