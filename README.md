@@ -26,10 +26,18 @@ All three gain lanes run all the time, and a mode is a blend of their gains, so 
 
 ## Interface
 
-![Editor](qa/2026-10-31-qa/editor-cyber.png)
+| Cyber | Modern |
+|---|---|
+| ![Cyber](qa/2026-10-31-qa/editor-cyber.png) | ![Modern](qa/2026-10-31-qa/editor-cyber-modern.png) |
 
-Built with [GoodLookinUI](../HybridEQ/third_party/GoodLookinUI) (Cyb neon knobs, neon keys, glow strokes,
-chamfered plates, scanlines). Neon cyan is the slow engine, magenta the fast engine, yellow the main controls.
+Two looks over the same layout, switched with CYBER / MODERN in the header. The choice is saved with the
+session (a state property, not a host parameter), and new instances open in the look last chosen on the
+machine (`~/Library/Application Support/MinComp/Dual Loudness Comp.settings`).
+
+- **Cyber**: GoodLookinUI Cyb neon knobs, neon keys, glow strokes, chamfered plates, scanlines; cyan is the
+  slow engine, magenta the fast engine, yellow the main controls.
+- **Modern**: light and flat; white cards with hairlines, GoodLookinUI `flat_Arc` knobs, segmented controls
+  and pill switches; blue is the slow engine, coral the fast engine, graphite the main controls.
 
 - **Meters** are ArcVu's arc lamp meter, ported from ArcVu's `well` (40 lamps on a shallow arc, lit/unlit
   pairs with a halo, a white peak lamp, seven-segment digits) with ArcVu's ballistics: a second-order VU

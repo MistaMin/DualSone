@@ -1,0 +1,33 @@
+PASS     loads AU: Dual Loudness Comp (MinComp), 19 parameters
+PASS     finite output peak -4.7 dBFS
+PASS     not silent rms -17.2 dBFS
+PASS     deterministic render repeat differs by -240.0 dB
+PASS     editor opens 1000x689, 0.0% animates by itself
+  Mix                              audio=ok       visual=ok
+  Mode                             audio=ok       visual=ok
+  Slow Window                      audio=ok       visual=ok
+  Fast Attack                      audio=DEAD     visual=ok
+  Threshold                        audio=ok       visual=ok
+  Slow Release                     audio=ok       visual=ok
+  Slow Ratio                       audio=ok       visual=ok
+  Fast On                          audio=ok       visual=ok
+  Fast Release                     audio=DEAD     visual=ok
+  Detector                         audio=ok       visual=ok
+  Fast Lookahead                   audio=DEAD     visual=ok
+  Output                           audio=ok       visual=ok
+  Slow On                          audio=ok       visual=ok
+  Slow Attack                      audio=ok       visual=ok
+  Fast Crest                       audio=ok       visual=ok
+  Fast Ratio                       audio=DEAD     visual=ok
+  Bypass                           audio=ok       visual=excused
+  Wet                              audio=ok       visual=excused
+  Delta                            audio=ok       visual=excused
+  Fast Attack                      audio=CONDITIONAL (acts in random state 2)
+  Fast Release                     audio=CONDITIONAL (acts in random state 2)
+  Fast Lookahead                   audio=CONDITIONAL (acts in random state 2)
+  Fast Ratio                       audio=CONDITIONAL (acts in random state 2)
+PASS     every parameter changes the sound 
+PASS     every parameter is shown in the GUI 
+PASS     state survives save and reopen 
+PASS     editor reopens 5 close/open cycles
+report: /Volumes/Developer/Dev Projects/DualLoudnessComp/qa/2026-10-31-qa/reaper-skins-au-modern/report.md

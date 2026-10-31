@@ -5,7 +5,7 @@ fixes, report). The GUI was replaced during the run at the user's request (GoodL
 meters); every check below was run again on the new GUI.
 
 ```text
-Scope: 26 items (ledger.md), 25 verified, 1 needs the user (listening; the GUI look is yours to accept)
+Scope: 27 items (ledger.md), 26 verified, 1 needs the user (listening; the looks are yours to accept)
 Builds: Release and Debug, arm64, macOS 11.0, VST3 + AU + Standalone, ad-hoc signed; build class modern (macOS 11.0),
         legacy not published. Uncommitted changes on top of 73880d7 at the time of the run (committed with this report).
 ```
@@ -24,6 +24,7 @@ Builds: Release and Debug, arm64, macOS 11.0, VST3 + AU + Standalone, ad-hoc sig
 | No shadowing system-folder copies | PASS | `/Library/Audio/Plug-Ins` checked |
 | REAPER suite, VST3 (load, finite, deterministic, editor, audio sweep, visual sweep, state, 5 reopen cycles) | PASS | `reaper-gui-vst3/`, `reaper-final-vst3/` |
 | REAPER suite, AU | PASS | `reaper-gui-au/` |
+| REAPER suites after the modern look: VST3 in cyber, AU in modern | see `reaper-skins-*/` | the machine default was set to modern for the AU run, then removed |
 | Host bypass keeps latency, click-free | PASS (bit-exact delayed input; step 0.767 < signal 0.793) | plugin tests |
 | 40 random parameter states mid-stream: finite, audible | PASS | plugin tests |
 | Meter paint cost | PASS: 0.79 ms per refresh offscreen (was 5.2 ms before caching) | plugin tests |

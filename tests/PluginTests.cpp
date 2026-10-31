@@ -238,15 +238,44 @@ int main (int argc, char* argv[])
                    + " % of one core at 30 Hz), full editor " + juce::String (full, 1) + " ms");
     }
 
-    if (argc > 1)
+    auto* dlc = dynamic_cast<DualLoudnessEditor*> (editor.get());
+
+    // The look is saved with the session (a state property, not a host parameter).
     {
-        const juce::File out (juce::File::getCurrentWorkingDirectory().getChildFile (argv[1]));
-        auto image = editor->createComponentSnapshot (editor->getLocalBounds(), true, 2.0f);
-        out.deleteFile();
-        juce::FileOutputStream stream (out);
-        juce::PNGImageFormat().writeImageToStream (image, stream);
-        std::cout << "snapshot: " << out.getFullPathName() << std::endl;
+        dlc->setSkin (theme::Skin::modern, false);
+        juce::MemoryBlock saved;
+        p.getStateInformation (saved);
+        DualLoudnessProcessor reopened;
+        reopened.setStateInformation (saved.getData(), (int) saved.getSize());
+        std::unique_ptr<juce::AudioProcessorEditor> e2 (reopened.createEditorAndMakeActive());
+        const bool kept = dynamic_cast<DualLoudnessEditor*> (e2.get())->getSkin() == theme::Skin::modern;
+        reopened.editorBeingDeleted (e2.get());
+        e2.reset();
+        check (kept && reopened.getParameters().size() == p.getParameters().size(),
+               "the chosen look is restored with the session and adds no host parameter");
     }
+
+    // Both looks paint quickly; snapshots of each.
+    for (auto skin : { theme::Skin::cyber, theme::Skin::modern })
+    {
+        dlc->setSkin (skin, false);
+        const auto t0 = juce::Time::getMillisecondCounterHiRes();
+        auto image = editor->createComponentSnapshot (editor->getLocalBounds(), true, 2.0f);
+        const auto ms = juce::Time::getMillisecondCounterHiRes() - t0;
+        const auto name = skin == theme::Skin::modern ? juce::String ("modern") : juce::String ("cyber");
+        check (ms < 200.0, "the " + name + " look paints the whole editor", juce::String (ms, 1) + " ms at 2x (first frame, caches built)");
+        if (argc > 1)
+        {
+            auto out = juce::File::getCurrentWorkingDirectory().getChildFile (argv[1]);
+            if (skin == theme::Skin::modern)
+                out = out.getSiblingFile (out.getFileNameWithoutExtension() + "-modern" + out.getFileExtension());
+            out.deleteFile();
+            juce::FileOutputStream stream (out);
+            juce::PNGImageFormat().writeImageToStream (image, stream);
+            std::cout << "snapshot: " << out.getFullPathName() << std::endl;
+        }
+    }
+    dlc->setSkin (theme::Skin::cyber, false);
 
     p.editorBeingDeleted (editor.get());   // what a host's wrapper does before destroying the editor
     editor.reset();

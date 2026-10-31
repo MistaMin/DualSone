@@ -17,19 +17,25 @@ public:
     // The embedded GoodLookinUI design: one knob item per float parameter, keyed by parameter ID.
     static std::map<std::string, glui::Item> designItems();
 
+    // The look: saved in the session (a state property, not a host parameter); new instances start with the
+    // look last chosen on this machine.
+    void setSkin (theme::Skin, bool rememberOnThisMachine = true);
+    theme::Skin getSkin() const { return look->skin; }
+
 private:
     struct Section
     {
         juce::String group, title, subtitle;
         juce::Rectangle<int> bounds;
-        juce::Colour accent;
     };
 
     void timerCallback() override;
+    void applyLook();
     const Section& sectionFor (const juce::String& group) const;
     bool paramOn (const char* id) const { return owner.state.getRawParameterValue (id)->load() > 0.5f; }
 
     DualLoudnessProcessor& owner;
+    const theme::Look* look = &theme::look (theme::Skin::cyber);
     std::vector<Section> sections;
     std::vector<std::pair<juce::String, juce::Rectangle<int>>> captions;   // small labels beside key banks
 
@@ -38,6 +44,7 @@ private:
     std::vector<std::unique_ptr<KeyBank>> banks;
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>> sliderAttachments;
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>> buttonAttachments;
+    std::unique_ptr<SkinSwitch> skinSwitch;
 
     ArcWell inWell { "INPUT", -40.0f, 4.0f, false, "PEAK", { -40, -30, -20, -12, -6, 0, 4 } };
     ArcWell grWell { "GAIN REDUCTION", -24.0f, 0.0f, true, "GR", { -24, -18, -12, -9, -6, -3, 0 } };

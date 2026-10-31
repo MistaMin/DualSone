@@ -36,3 +36,4 @@ Evidence keys: **core** = `dlc_core_tests` (Release and Debug), **plugin** = `dl
 | 24 | GUI on GoodLookinUI, cyberpunk look | `Source/UI`, `Designs/DualLoudnessComp.csv` | all | plugin tests (16/16 controls, design 11/11); REAPER visual sweep VST3 + AU | verified (look accepted: needs the user) |
 | 25 | ArcVu metering (lamp wells, ballistics) for input, output and GR | `Source/UI/ArcWell.h`, `Source/dsp/LevelMeter.h` | meter row | editor_p*.png in REAPER; paint cost 0.79 ms | verified |
 | 26 | Host bypass keeps latency, click-free | `processBlockBypassed` | host | plugin test (bit-exact delayed, click-free) | verified |
+| 27 | Second, modern and clean look; cyber kept; switchable | `Source/UI/Theme.h` looks, `SkinSwitch` | header switch | plugin tests (restored with session, no host parameter, both looks paint); editor-cyber-modern.png; REAPER AU suite in modern | verified (look accepted: needs the user) |
