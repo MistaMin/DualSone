@@ -37,6 +37,14 @@ jobs:
       - name: Run tests
         run: ctest --test-dir build -C Release --output-on-failure
 
+      - name: Plugin tests again, directly, with the exit code (only after a failure)
+        if: failure()
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Recurse -Filter dlc_plugin_tests.exe build | Select-Object -First 1
+          & $exe.FullName
+          "exit code: 0x{0:X8}" -f $LASTEXITCODE
+
       - name: List built formats
         shell: pwsh
         run: Get-ChildItem -Recurse -Depth 1 build/DualLoudnessComp_artefacts/Release | Select-Object FullName
