@@ -47,7 +47,8 @@ int main (int argc, char* argv[])
     juce::ScopedJuceInitialiser_GUI juceInit;
     std::printf ("plugin tests: JUCE initialised\n");
 
-    DualLoudnessProcessor p;
+    auto pOwner = std::make_unique<DualLoudnessProcessor>();   // on the heap, as in a host (265 KB each)
+    auto& p = *pOwner;
     check (p.getParameters().size() == (int) params::all().size(), "every registry entry is a host parameter",
            juce::String (p.getParameters().size()) + " parameters");
 
@@ -91,7 +92,8 @@ int main (int argc, char* argv[])
     // State round trip.
     juce::MemoryBlock state;
     p.getStateInformation (state);
-    DualLoudnessProcessor q;
+    auto qOwner = std::make_unique<DualLoudnessProcessor>();   // on the heap, as in a host (265 KB each)
+    auto& q = *qOwner;
     q.setStateInformation (state.getData(), (int) state.getSize());
     bool same = true;
     for (const auto& d : params::all())
@@ -101,7 +103,8 @@ int main (int argc, char* argv[])
     // Host bypass keeps the latency (the host compensates for it either way) and crossfades without a click:
     // after settling, the bypassed output is the input delayed by the latency, bit for bit.
     {
-        DualLoudnessProcessor bp;
+        auto bpOwner = std::make_unique<DualLoudnessProcessor>();   // on the heap, as in a host (265 KB each)
+        auto& bp = *bpOwner;
         bp.setPlayConfigDetails (2, 2, 48000.0, 512);
         bp.prepareToPlay (48000.0, 512);
         auto* threshold = bp.state.getParameter ("threshold");
@@ -146,7 +149,8 @@ int main (int argc, char* argv[])
     // Realtime safety: no allocation or free inside processBlock / processBlockBypassed, steady state and while
     // parameters (including the slow window and the attack, which resize running windows) change.
     {
-        DualLoudnessProcessor rt;
+        auto rtOwner = std::make_unique<DualLoudnessProcessor>();   // on the heap, as in a host (265 KB each)
+        auto& rt = *rtOwner;
         rt.setPlayConfigDetails (2, 2, 48000.0, 512);
         rt.prepareToPlay (48000.0, 512);
         juce::AudioBuffer<float> b (2, 512);
@@ -178,7 +182,8 @@ int main (int argc, char* argv[])
     {
         auto render = [&] (std::vector<int> sizes)
         {
-            DualLoudnessProcessor hb;
+            auto hbOwner = std::make_unique<DualLoudnessProcessor>();   // on the heap, as in a host (265 KB each)
+            auto& hb = *hbOwner;
             hb.setPlayConfigDetails (2, 2, 48000.0, 4096);
             hb.prepareToPlay (48000.0, 4096);
             auto* thr = hb.state.getParameter ("threshold");
@@ -219,7 +224,8 @@ int main (int argc, char* argv[])
 
     // State: garbage, truncated or wrong-tag data keeps the current valid state (never half-applied).
     {
-        DualLoudnessProcessor st;
+        auto stOwner = std::make_unique<DualLoudnessProcessor>();   // on the heap, as in a host (265 KB each)
+        auto& st = *stOwner;
         auto* thr = st.state.getParameter ("threshold");
         thr->setValueNotifyingHost (thr->convertTo0to1 (-27.0f));
         juce::MemoryBlock good;
@@ -239,7 +245,8 @@ int main (int argc, char* argv[])
 
     // Registry round trip: normalised <-> physical at the ends, interior points and every choice step.
     {
-        DualLoudnessProcessor rp;
+        auto rpOwner = std::make_unique<DualLoudnessProcessor>();   // on the heap, as in a host (265 KB each)
+        auto& rp = *rpOwner;
         juce::StringArray bad;
         for (const auto& d : params::all())
         {
@@ -266,7 +273,8 @@ int main (int argc, char* argv[])
     // Value display (OpenGrid QA knob rules): at most three digits, whole steps for dB, LUFS and ratios, no
     // "0.x" text; typed text parses back. Checked at minimum, middle and maximum of every float control.
     {
-        DualLoudnessProcessor dp;
+        auto dpOwner = std::make_unique<DualLoudnessProcessor>();   // on the heap, as in a host (265 KB each)
+        auto& dp = *dpOwner;
         juce::StringArray bad, shown;
         for (const auto& d : params::all())
         {
@@ -298,7 +306,8 @@ int main (int argc, char* argv[])
     {
         auto render = [] (float inputDb, bool bypassed, float& firstHalfMaxStep)
         {
-            DualLoudnessProcessor ip;
+            auto ipOwner = std::make_unique<DualLoudnessProcessor>();   // on the heap, as in a host (265 KB each)
+            auto& ip = *ipOwner;
             ip.setPlayConfigDetails (2, 2, 48000.0, 480);
             ip.prepareToPlay (48000.0, 480);
             auto* thr = ip.state.getParameter ("threshold");
@@ -350,7 +359,8 @@ int main (int argc, char* argv[])
     // Sessions saved by 1.0.0 (no "input" parameter, values between whole steps) load with Input at 0 dB and
     // each whole-step value snapped to the nearest step.
     {
-        DualLoudnessProcessor old;
+        auto oldOwner = std::make_unique<DualLoudnessProcessor>();   // on the heap, as in a host (265 KB each)
+        auto& old = *oldOwner;
         juce::MemoryBlock blob;
         old.getStateInformation (blob);
         auto xml = juce::AudioProcessor::getXmlFromBinary (blob.getData(), (int) blob.getSize());
@@ -365,7 +375,8 @@ int main (int argc, char* argv[])
         }
         juce::MemoryBlock v100;
         juce::AudioProcessor::copyXmlToBinary (*xml, v100);
-        DualLoudnessProcessor loaded;
+        auto loadedOwner = std::make_unique<DualLoudnessProcessor>();   // on the heap, as in a host (265 KB each)
+        auto& loaded = *loadedOwner;
         auto* in = loaded.state.getParameter ("input");
         in->setValueNotifyingHost (in->convertTo0to1 (9.0f));
         loaded.setStateInformation (v100.getData(), (int) v100.getSize());
@@ -382,7 +393,8 @@ int main (int argc, char* argv[])
         juce::StringArray bad;
         for (int seed = 1; seed <= 40; ++seed)
         {
-            DualLoudnessProcessor fuzz;
+            auto fuzzOwner = std::make_unique<DualLoudnessProcessor>();   // on the heap, as in a host (265 KB each)
+            auto& fuzz = *fuzzOwner;
             fuzz.setPlayConfigDetails (2, 2, 48000.0, 512);
             fuzz.prepareToPlay (48000.0, 512);
             juce::Random noise (seed), values (seed * 7919);
@@ -504,7 +516,8 @@ int main (int argc, char* argv[])
         dlc->setSkin (theme::Skin::modern, false);
         juce::MemoryBlock saved;
         p.getStateInformation (saved);
-        DualLoudnessProcessor reopened;
+        auto reopenedOwner = std::make_unique<DualLoudnessProcessor>();   // on the heap, as in a host (265 KB each)
+        auto& reopened = *reopenedOwner;
         reopened.setStateInformation (saved.getData(), (int) saved.getSize());
         std::unique_ptr<juce::AudioProcessorEditor> e2 (reopened.createEditorAndMakeActive());
         const bool kept = dynamic_cast<DualLoudnessEditor*> (e2.get())->getSkin() == theme::Skin::modern;
@@ -574,7 +587,8 @@ int main (int argc, char* argv[])
     // Waterfall: input and output in one history point describe the same audio (the input is delayed by the
     // latency in the stream). With nothing compressing they must match; then a snapshot with compression.
     {
-        DualLoudnessProcessor w;
+        auto wOwner = std::make_unique<DualLoudnessProcessor>();   // on the heap, as in a host (265 KB each)
+        auto& w = *wOwner;
         w.setPlayConfigDetails (2, 2, 48000.0, 512);
         w.prepareToPlay (48000.0, 512);
         auto* thr = w.state.getParameter ("threshold");
