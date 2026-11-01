@@ -41,7 +41,11 @@ void check (bool ok, const juce::String& name, const juce::String& detail = {})
 
 int main (int argc, char* argv[])
 {
+    // Unbuffered, so a crash still shows the last check that ran (CI logs keep nothing that was buffered).
+    std::setvbuf (stdout, nullptr, _IONBF, 0);
+    std::printf ("plugin tests: starting\n");
     juce::ScopedJuceInitialiser_GUI juceInit;
+    std::printf ("plugin tests: JUCE initialised\n");
 
     DualLoudnessProcessor p;
     check (p.getParameters().size() == (int) params::all().size(), "every registry entry is a host parameter",
