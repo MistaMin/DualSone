@@ -242,7 +242,7 @@ int main (int argc, char* argv[])
             auto* param = dynamic_cast<juce::RangedAudioParameter*> (rp.state.getParameter (d.id));
             std::vector<float> values;
             if (d.kind == params::Kind::Float)
-                values = { d.min, d.max, d.def, d.min + 0.37f * (d.max - d.min) };
+                values = { d.min, d.max, d.def, param->getNormalisableRange().snapToLegalValue (d.min + 0.37f * (d.max - d.min)) };
             else
                 for (int i = 0; i <= (int) d.max; ++i)
                     values.push_back ((float) i);
@@ -257,6 +257,119 @@ int main (int argc, char* argv[])
         }
         check (bad.isEmpty(), "parameter registry round-trips at ends, interior, defaults and choice steps",
                bad.isEmpty() ? juce::String ((int) params::all().size()) + " parameters" : bad.joinIntoString (", "));
+    }
+
+    // Value display (OpenGrid QA knob rules): at most three digits, whole steps for dB, LUFS and ratios, no
+    // "0.x" text; typed text parses back. Checked at minimum, middle and maximum of every float control.
+    {
+        DualLoudnessProcessor dp;
+        juce::StringArray bad, shown;
+        for (const auto& d : params::all())
+        {
+            if (d.kind != params::Kind::Float)
+                continue;
+            auto* param = dynamic_cast<juce::RangedAudioParameter*> (dp.state.getParameter (d.id));
+            juce::StringArray texts;
+            for (float norm : { 0.0f, 0.5f, 1.0f })
+            {
+                const auto text = param->getText (norm, 64);
+                texts.add (text);
+                const auto digits = text.retainCharacters ("0123456789").length();
+                const bool fraction = text.containsChar ('.') && std::abs (text.getFloatValue()) < 1.0f;
+                const float value = param->convertFrom0to1 (norm);
+                const bool half = params::wholeSteps (d.unit) && std::abs (value - std::round (value)) > 1.0e-4f;
+                const float back = param->convertFrom0to1 (param->getValueForText (text));
+                const bool parses = std::abs (back - value) <= 0.006f * juce::jmax (1.0f, std::abs (value));
+                if (digits > 3 + (juce::String (d.unit) == ":1" ? 1 : 0) || fraction || half || ! parses)
+                    bad.add (juce::String (d.id) + " \"" + text + "\"" + (parses ? "" : " (does not parse back)"));
+            }
+            shown.add (juce::String (d.id) + ": " + texts.joinIntoString (" / "));
+        }
+        check (bad.isEmpty(), "every control shows at most three digits, whole steps for dB/LUFS/ratios, no 0.x, and parses back",
+               bad.isEmpty() ? shown.joinIntoString ("; ") : bad.joinIntoString (", "));
+    }
+
+    // Input gain: +6 dB doubles the signal exactly once settled, glides without a click, and host bypass
+    // ignores it (bypass is the delayed, untouched input).
+    {
+        auto render = [] (float inputDb, bool bypassed, float& firstHalfMaxStep)
+        {
+            DualLoudnessProcessor ip;
+            ip.setPlayConfigDetails (2, 2, 48000.0, 480);
+            ip.prepareToPlay (48000.0, 480);
+            auto* thr = ip.state.getParameter ("threshold");
+            thr->setValueNotifyingHost (thr->convertTo0to1 (0.0f));   // below threshold: no compression
+            juce::MidiBuffer m;
+            std::vector<float> out;
+            for (int b = 0; b < 400; ++b)
+            {
+                if (b == 100)
+                {
+                    auto* in = ip.state.getParameter ("input");
+                    in->setValueNotifyingHost (in->convertTo0to1 (inputDb));
+                }
+                juce::AudioBuffer<float> buf (2, 480);
+                for (int i = 0; i < 480; ++i)
+                {
+                    const float v = 0.05f * (float) std::sin (2.0 * juce::MathConstants<double>::pi * 100.0 * (b * 480 + i) / 48000.0);
+                    buf.setSample (0, i, v);
+                    buf.setSample (1, i, v);
+                }
+                if (bypassed)
+                    ip.processBlockBypassed (buf, m);
+                else
+                    ip.processBlock (buf, m);
+                for (int i = 0; i < 480; ++i)
+                    out.push_back (buf.getSample (0, i));
+            }
+            firstHalfMaxStep = 0.0f;
+            for (size_t i = 1; i < out.size(); ++i)
+                firstHalfMaxStep = juce::jmax (firstHalfMaxStep, std::abs (out[i] - out[i - 1]));
+            return out;
+        };
+        float stepRef = 0, stepGain = 0, stepByp = 0;
+        const auto ref = render (0.0f, false, stepRef), gained = render (6.0f, false, stepGain), byp = render (6.0f, true, stepByp);
+        double worst = 0.0, bypDiff = 0.0;
+        for (size_t i = 48000 * 3; i < ref.size(); ++i)
+        {
+            if (std::abs (ref[i]) > 0.01f)
+                worst = juce::jmax (worst, std::abs (20.0 * std::log10 (std::abs (gained[i] / ref[i])) - 20.0 * std::log10 (juce::Decibels::decibelsToGain (6.0))));
+            bypDiff = juce::jmax (bypDiff, (double) std::abs (byp[i] - ref[i]));
+        }
+        // A 100 Hz sine at 0.05 peak moves at most 0.05 * 2 pi 100 / 48000 per sample; doubled, 0.0013.
+        check (worst < 1.0e-3 && stepGain < 0.0014f && bypDiff < 1.0e-6,
+               "Input gain: +6 dB is exactly x2 once settled, glides without a click, and bypass ignores it",
+               "level error " + juce::String (worst, 5) + " dB, largest sample step " + juce::String (stepGain, 5)
+                   + ", bypass vs untouched " + juce::String (bypDiff, 7));
+    }
+
+    // Sessions saved by 1.0.0 (no "input" parameter, values between whole steps) load with Input at 0 dB and
+    // each whole-step value snapped to the nearest step.
+    {
+        DualLoudnessProcessor old;
+        juce::MemoryBlock blob;
+        old.getStateInformation (blob);
+        auto xml = juce::AudioProcessor::getXmlFromBinary (blob.getData(), (int) blob.getSize());
+        for (auto* e = xml->getFirstChildElement(); e != nullptr;)
+        {
+            auto* next = e->getNextElement();
+            if (e->getStringAttribute ("id") == "input")
+                xml->removeChildElement (e, true);
+            else if (e->getStringAttribute ("id") == "threshold")
+                e->setAttribute ("value", -17.6);
+            e = next;
+        }
+        juce::MemoryBlock v100;
+        juce::AudioProcessor::copyXmlToBinary (*xml, v100);
+        DualLoudnessProcessor loaded;
+        auto* in = loaded.state.getParameter ("input");
+        in->setValueNotifyingHost (in->convertTo0to1 (9.0f));
+        loaded.setStateInformation (v100.getData(), (int) v100.getSize());
+        const float input = loaded.state.getRawParameterValue ("input")->load();
+        const float threshold = loaded.state.getRawParameterValue ("threshold")->load();
+        check (std::abs (input) < 1.0e-6f && std::abs (threshold + 18.0f) < 1.0e-4f,
+               "a 1.0.0 session loads with Input at 0 dB and Threshold -17.6 snapped to -18",
+               "input " + juce::String (input, 2) + " dB, threshold " + juce::String (threshold, 2));
     }
 
     // Random parameter states set mid-stream (host automation, a test suite's random states): the output

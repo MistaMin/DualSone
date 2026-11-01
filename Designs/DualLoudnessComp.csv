@@ -1,8 +1,9 @@
 GoodLookinUI design version 1
 id,parameter,label,style,colour,x,y,width,height,font size
-threshold,threshold,THRESHOLD,Cyb,#F9F002,6,134,96,152,10
-mix,mix,MIX,Cyb,#F9F002,102,134,96,152,10
-output,output,OUTPUT,Cyb,#F9F002,198,134,96,152,10
+input,input,INPUT,Cyb,#F9F002,2,140,74,134,9
+threshold,threshold,THRESHOLD,Cyb,#F9F002,76,140,74,134,9
+mix,mix,MIX,Cyb,#F9F002,150,140,74,134,9
+output,output,OUTPUT,Cyb,#F9F002,224,140,74,134,9
 slowRatio,slowRatio,RATIO,Cyb,#19E6FF,8,58,100,152,10
 slowAttack,slowAttack,ATTACK,Cyb,#19E6FF,110,58,100,152,10
 slowRelease,slowRelease,RELEASE,Cyb,#19E6FF,212,58,100,152,10

@@ -309,6 +309,7 @@ struct Settings
 
     float mix = 1.0f;
     float outputDb = 0.0f;
+    float inputDb = 0.0f;            // input gain, applied by applyInputGain() before metering and detection
 };
 
 // Optional per-sample traces for the render tool and the tests (any pointer may be null).
@@ -409,6 +410,7 @@ public:
         entryCount = 0;
         mixSmoothed = settings.mix;
         outSmoothed = dbToGain (settings.outputDb);
+        inSmoothed = dbToGain (settings.inputDb);
         meterSlowGr = meterFastGr = 0.0f;
         meterLoudness = meterCrest = -100.0f;
     }
@@ -434,6 +436,23 @@ public:
     int maxAttackSamples() const noexcept { return hMax; }
     int fastWindowSamples() const noexcept { return fastWindow; }
     int currentAttackSamples() const noexcept { return h; }
+
+    // Input gain, in place, gliding over ~20 ms like Output. Call before metering and process(). At 0 dB the
+    // audio is left untouched, so the below-threshold output stays bit-exact.
+    void applyInputGain (float* const* channels, int numChannels, int numSamples) noexcept
+    {
+        const double target = dbToGain (settings.inputDb);
+        if (std::abs (target - 1.0) < 1.0e-12 && std::abs (inSmoothed - 1.0) < 1.0e-12)
+            return;
+        for (int n = 0; n < numSamples; ++n)
+        {
+            inSmoothed = target + smoothCoeff * (inSmoothed - target);
+            if (std::abs (inSmoothed - target) < 1.0e-9)
+                inSmoothed = target;
+            for (int c = 0; c < numChannels; ++c)
+                channels[c][n] = (float) (channels[c][n] * inSmoothed);
+        }
+    }
 
     // In place. numChannels must not exceed the prepared count.
     void process (float* const* channels, int numChannels, int numSamples, const Trace* trace = nullptr) noexcept
@@ -698,7 +717,7 @@ private:
     float refHeld = -200.0f;
     int entryCount = 0;
     double gS = 0.0, gSeries = 0.0, gLed = 0.0;   // slow gain of the Parallel, Series and Fast-led lanes
-    double mixSmoothed = 1.0, outSmoothed = 1.0;
+    double mixSmoothed = 1.0, outSmoothed = 1.0, inSmoothed = 1.0;
 };
 
 } // namespace dlc

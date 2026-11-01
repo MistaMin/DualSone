@@ -3,7 +3,7 @@
 // Input and output level metering with ArcVu's ballistics (ArcVu dsp/src/lib.rs, MIT, same author):
 // - the VU reading is a second-order mechanical model (natural frequency 14 rad/s, damping 0.82) driven by
 //   the rectified signal scaled so a sine reads its RMS, as in IEC 60268-17;
-// - the peak lamp holds the sample peak for 3 s, then falls 1.6 s per decade;
+// - the peak lamp holds the sample peak for 3 s, then falls with a 1.6 s time constant (8.7 dB in 1.6 s);
 // - the PEAK number holds the highest sample peak for 5 s.
 // State is double precision (at high sample rates a float model loses its small per-sample steps).
 

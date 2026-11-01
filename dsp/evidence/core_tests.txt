@@ -29,5 +29,14 @@ PASS  a hit during a release joins it smoothly (no corner splatter)  -- gain ene
 PASS  192 kHz, 2 s attack / 4 s release: the leveller reaches its target  -- worst error 0.002 dB
 PASS  a NaN/inf input sample does not poison the compressor  -- output finite after it passes; slow GR differs from clean run by 0.00 dB
 PASS  stereo link is symmetric under a channel swap
+PASS  VU calibration: a sine reads its RMS at 100 Hz, 1 kHz, 10 kHz and 44.1 / 48 / 96 kHz  -- worst error 0.050 dB (limit 0.2 dB)
+PASS  VU rise: a step reaches 99 % in 300 ms +/- 10 %  -- 294.9 ms
+PASS  VU overshoot within the instrument's 1-1.5 % (ArcVu: about 1 %)  -- 1.11 %
+PASS  VU fall: back to 1 % in 300 ms +/- 10 % (rise and fall share the movement)  -- 294.9 ms
+PASS  VU ballistics do not depend on sample rate or block size (48 kHz / 512 vs 96 kHz / 37)  -- rise 294.9 vs 294.8 ms, fall 294.8 ms
+PASS  peak lamp: holds 3 s, then falls with a 1.6 s time constant (8.7 dB in 1.6 s, as ArcVu)  -- held 6.02 dB, 1.6 s after the hold -2.67 dB (expected -2.67)
+PASS  PEAK number holds the highest sample 5 s, then drops to the live value  -- 6.02 dB at 4.95 s, -200.0 dB at 5.05 s
+PASS  over-full-scale input (+6 dBFS) reads above 0 dB without wrapping  -- 6.02 dB
+PASS  silence reads the floor (never NaN); channels are metered independently (loud L, silent R)  -- L -9.0 dB, R -180 dB
 
 ALL PASSED (0 failed)

@@ -1,4 +1,4 @@
-# DualSone 1.0 User Manual
+# DualSone 1.1 User Manual
 
 DualSone is a dual-engine loudness compressor by OpenGrid. One engine levels the loudness you hear over time, the other controls transients that jump out of it. The audio path is only a delay and a gain, so DualSone adds no phase shift and no colour: below the threshold the output is an exact, delayed copy of the input.
 
@@ -9,10 +9,11 @@ DualSone is a dual-engine loudness compressor by OpenGrid. One engine levels the
 ## Quick start
 
 1. Insert DualSone on a track, a bus or the master. It works in mono and stereo.
-2. Set **Threshold** to about the loudness you want to keep (the LOUDNESS readout in the header shows what is playing now). Everything louder than the threshold is brought down.
-3. Leave **Mode** on **Parallel** to begin with: the slow engine levels the loudness and the fast engine tames peaks.
-4. Watch the **GAIN REDUCTION** meter: the cyan row is the slow engine, the magenta row is the fast engine. A few dB on each is a gentle, natural setting.
-5. Use **Output** to match the level when you compare with bypass.
+2. If the source is very quiet or very hot, set **Input** first so the INPUT meter sits in a sensible range.
+3. Set **Threshold** to about the loudness you want to keep (the LOUDNESS readout in the header shows what is playing now). Everything louder than the threshold is brought down.
+4. Leave **Mode** on **Parallel** to begin with: the slow engine levels the loudness and the fast engine tames peaks.
+5. Watch the **GAIN REDUCTION** meter: the cyan row is the slow engine, the magenta row is the fast engine. A few dB on each is a gentle, natural setting.
+6. Use **Output** to match the level when you compare with bypass.
 
 > **Tip.** DualSone has a constant latency of 45 ms, reported to the host. Hosts with delay compensation keep everything in time, and bypass keeps the same delay, so switching it never moves the track.
 
@@ -65,11 +66,14 @@ The window has three rows: the header, the meters, and the controls in three sec
 
 ### Main
 
+- **Input**: gain before everything else (-24 to +24 dB). The INPUT meter, both detectors and the compressed signal all see the signal after it; host bypass does not.
 - **Mode** chooses how the two engines work together (see Modes).
 - **Detector**: **LUFS** (K-weighted, how loud it sounds, the default) or **RMS** (flat, every frequency counts the same).
 - **Threshold** (LUFS): the slow engine's threshold, and the floor for the fast engine: transients that stay below it are left alone.
 - **Mix**: blends the compressed and the dry signal. The dry signal is delayed by the same 45 ms, so parallel compression is phase-coherent and never combs.
 - **Output**: output gain after compression.
+
+Threshold, Input, Output, Crest and both Ratios move in whole steps (1 dB, 1:1). Times show at most three digits: they switch to seconds from 1000 ms and to microseconds below 1 ms. You can type values with units, for example `2.5 s` or `500 us`.
 
 ### Slow engine
 

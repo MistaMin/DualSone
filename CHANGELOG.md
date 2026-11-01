@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 (2026-11-01)
+
+- New **Input** gain (-24 to +24 dB) at the start of the signal path, before the meters and detectors.
+- Threshold, Input, Output, Crest and the ratios move in whole steps; values show at most three digits
+  (seconds from 1000 ms, microseconds below 1 ms) and accept typed units. Sessions from 1.0.0 load with
+  each of these values rounded to the nearest whole step and Input at 0 dB.
+- Meter ballistics measured against the ArcVu reference (VU rise and fall 295 ms, overshoot 1.1 %).
+
 ## 1.0.0 (2026-10-31)
 
 First release.

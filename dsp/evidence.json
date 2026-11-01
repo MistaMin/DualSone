@@ -39,7 +39,7 @@
       "machine": "macOS-15.7.5-arm64-arm-64bit-Mach-O arm64",
       "date": "2026-10-31 19:24",
       "note": "",
-      "stale": false
+      "stale": true
     },
     {
       "id": "I4",
@@ -53,6 +53,19 @@
       "date": "2026-10-31 19:24",
       "note": "",
       "stale": false
+    },
+    {
+      "id": "I5",
+      "name": "source",
+      "kind": "source",
+      "path": "/Volumes/Developer/Dev Projects/DualLoudnessComp",
+      "sha256": "c16167abcdcbb42d2d600d1c300bf8a173746a642bd233c7b70b34aab2d0be9b",
+      "commit": "98b28645660bf0a849ed8e0dc25f6ae02badd9ca",
+      "dirty": true,
+      "machine": "macOS-15.7.5-arm64-arm-64bit-Mach-O arm64",
+      "date": "2026-11-01 12:29",
+      "note": "",
+      "stale": true
     }
   ],
   "claims": [
@@ -186,6 +199,51 @@
       "limits": "rendered offscreen, not interacted in a host; REAPER visual sweep unreliable for JUCE VST3 without an audio device (documented)",
       "status": "verified",
       "updated": "2026-10-31 19:24"
+    },
+    {
+      "id": "C10",
+      "created": "2026-11-01 12:29",
+      "claim": "VU, peak and PEAK meters follow the ArcVu reference ballistics (IEC 60268-17 / ANSI C16.5)",
+      "domain": "ui",
+      "threshold": "0.2 dB; 300 ms +/-10 %; 1-1.5 %; as ArcVu",
+      "identity": "I5",
+      "fixture": "sines 100 Hz/1 kHz/10 kHz at 44.1/48/96 kHz, 1 kHz step on/off, impulses at 0.5 and 2.0",
+      "command": "build/dlc_core_tests",
+      "raw": "dsp/evidence/core_tests.txt",
+      "result": "calibration 0.05 dB worst; rise 294.9 ms, overshoot 1.11 %, fall 294.9 ms; rate/block independent within 0.1 ms; peak hold 3 s then -8.69 dB in 1.6 s; PEAK hold 5 s; silence floor, no wrap",
+      "limits": "meter code measured directly (same taps as the processor); GUI drawing not measured; readout behaviour kept live by the user's choice",
+      "status": "measured",
+      "updated": "2026-11-01 12:29"
+    },
+    {
+      "id": "C11",
+      "created": "2026-11-01 12:29",
+      "claim": "Every control shows at most three digits, whole steps for dB/LUFS/ratios, no 0.x text, and typed values parse back",
+      "domain": "ui",
+      "threshold": "OpenGrid QA knob rules 1-3",
+      "identity": "I5",
+      "fixture": "12 float parameters at minimum, middle and maximum",
+      "command": "dlc_plugin_tests",
+      "raw": "dsp/evidence/plugin_tests.txt",
+      "result": "all 36 texts pass (e.g. -18 LUFS, 2:1, 5.00 s, 500 us)",
+      "limits": "texts from the parameter; GUI draws the same text",
+      "status": "measured",
+      "updated": "2026-11-01 12:29"
+    },
+    {
+      "id": "C12",
+      "created": "2026-11-01 12:29",
+      "claim": "Input gain is exact, click-free and outside host bypass; 1.0.0 sessions load with Input 0 dB and values snapped to whole steps",
+      "domain": "compat",
+      "threshold": "1e-3 dB; 0.0014; 1e-6",
+      "identity": "I5",
+      "fixture": "100 Hz sine below threshold, Input 0 -> +6 dB; 1.0.0-style state without input and threshold -17.6",
+      "command": "dlc_plugin_tests",
+      "raw": "dsp/evidence/plugin_tests.txt",
+      "result": "x2 within 0.00000 dB; largest step 0.00131 (limit 0.0014); bypass difference 0; input 0 dB, threshold -18",
+      "limits": "snapping changes 1.0.0 sessions by up to 0.5 dB / 0.5:1 on whole-step controls (the user's QA rule)",
+      "status": "measured",
+      "updated": "2026-11-01 12:29"
     }
   ]
 }

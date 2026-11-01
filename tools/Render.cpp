@@ -208,6 +208,7 @@ int main (int argc, char* argv[])
         const int n = std::min (blockSize, work.getNumSamples() - start);
         float* ptrs[2] = { work.getWritePointer (0, start), work.getWritePointer (numChannels > 1 ? 1 : 0, start) };
         dlc::Trace t { slowGr.data() + start, fastGr.data() + start, lSlow.data() + start, lFast.data() + start, ref.data() + start };
+        core.applyInputGain (ptrs, numChannels, n);
         core.process (ptrs, numChannels, n, &t);
     }
     const double seconds = (juce::Time::getMillisecondCounterHiRes() - t0) * 0.001;

@@ -61,7 +61,7 @@ last 10 s on one dB scale).
 
 - **Meters** are ArcVu's arc lamp meter, ported from ArcVu's `well` (40 lamps on a shallow arc, lit/unlit
   pairs with a halo, a white peak lamp, seven-segment digits) with ArcVu's ballistics: a second-order VU
-  needle model (14 rad/s, damping 0.82) and a peak lamp that holds 3 s, then falls 1.6 s per decade.
+  needle model (14 rad/s, damping 0.82) and a peak lamp that holds 3 s, then falls with a 1.6 s time constant (8.7 dB in 1.6 s).
   INPUT and OUTPUT show L (outer row) and R (inner row) with PEAK digits held 5 s; GAIN REDUCTION shows the
   slow (cyan) and fast (magenta) engines, lighting from the right.
 - **Header** readouts: loudness (the slow detector), crest and latency.
@@ -75,7 +75,8 @@ last 10 s on one dB scale).
 
 | Section | Control | What it does |
 |---|---|---|
-| Main | Detector | LUFS (K-weighted, BS.1770) or flat RMS |
+| Main | Input | Input gain before the meters and the detectors (-24 to +24 dB, whole dB) |
+| | Detector | LUFS (K-weighted, BS.1770) or flat RMS |
 | | Mode | Parallel, Series, Fast-led or Mix (above) |
 | | Threshold | Slow engine threshold, and the floor for the fast engine (transients that stay below it are left alone) |
 | | Mix | Dry/wet. The dry path is delayed by the same latency, so parallel compression is phase-coherent |

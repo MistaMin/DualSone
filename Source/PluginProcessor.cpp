@@ -59,6 +59,7 @@ void DualLoudnessProcessor::processBlockBypassed (juce::AudioBuffer<float>& buff
     auto settings = reader.read();
     settings.mix = 0.0f;
     settings.outputDb = 0.0f;
+    settings.inputDb = 0.0f;
     run (buffer, settings);
 }
 
@@ -79,6 +80,7 @@ void DualLoudnessProcessor::run (juce::AudioBuffer<float>& buffer, const dlc::Se
         const int n = juce::jmin (scratchSize, buffer.getNumSamples() - start);
         float* ch[2] = { buffer.getWritePointer (0, start), buffer.getWritePointer (juce::jmax (0, juce::jmin (1, numChannels - 1)), start) };
 
+        core.applyInputGain (ch, numChannels, n);
         inputMeter.process (ch, numChannels, n);
         for (int i = 0; i < n; ++i)
         {

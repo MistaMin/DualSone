@@ -43,8 +43,53 @@ inline const std::vector<Def>& all()
         { "fastAttack",    "Fast Attack",     "Fast engine (crest)", Kind::Float, 0.5f, 30, 10, 6, "ms" },
         { "fastRelease",   "Fast Release",    "Fast engine (crest)", Kind::Float, 5, 1000, 100, 100, "ms" },
         { "fastLookahead", "Fast Lookahead",  "Fast engine (crest)", Kind::Float, 0, 100, 100, 0, "%" },
+
+        // Added in 1.0.1, at the end so existing parameter order and sessions are unchanged.
+        { "input",         "Input",           "Main", Kind::Float,  -24, 24, 0, 0, "dB" },
     };
     return defs;
+}
+
+// Display rules (OpenGrid QA): at most three digits, whole steps for dB, LUFS and ratios, and no "0.x" values.
+// Times switch to seconds at 1000 ms and to microseconds below 1 ms; percentages show whole numbers.
+inline bool wholeSteps (const juce::String& unit) { return unit == "dB" || unit == "LUFS" || unit == ":1"; }
+
+inline juce::String threeDigits (double v)
+{
+    const double a = std::abs (v);
+    return juce::String (v, a < 9.995 ? 2 : (a < 99.95 ? 1 : 0));
+}
+
+inline juce::String formatValue (float value, const juce::String& unit)
+{
+    if (unit == "ms")
+    {
+        if (std::lround (value * 1000.0f) < 1000)
+            return juce::String (std::lround (value * 1000.0f)) + juce::String (juce::CharPointer_UTF8 (" \xc2\xb5s"));
+        if (value < 999.5f)
+            return threeDigits (value) + " ms";
+        return threeDigits (value * 0.001) + " s";
+    }
+    if (unit == ":1")
+        return juce::String (std::lround (value)) + ":1";
+    if (unit == "%" || wholeSteps (unit))
+        return juce::String ((int) std::lround (value) == 0 ? 0 : (int) std::lround (value)) + " " + unit;
+    return threeDigits (value) + " " + unit;
+}
+
+// Typed values: "2.5 s", "500 us" or "500 µs" for times, "4:1" for ratios, plain numbers otherwise.
+inline float parseValue (const juce::String& text, const juce::String& unit)
+{
+    const auto t = text.trim().toLowerCase();
+    float v = t.getFloatValue();
+    if (unit == "ms")
+    {
+        if (t.endsWith ("us") || t.endsWith (juce::CharPointer_UTF8 ("\xc2\xb5s")))
+            v *= 0.001f;
+        else if (t.endsWith ("s") && ! t.endsWith ("ms"))
+            v *= 1000.0f;
+    }
+    return v;
 }
 
 inline juce::AudioProcessorValueTreeState::ParameterLayout makeLayout()
@@ -57,18 +102,17 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout makeLayout()
         {
             case Kind::Float:
             {
-                juce::NormalisableRange<float> range (d.min, d.max);
+                const juce::String unit (d.unit);
+                // Same start, end and skew as 1.0.0, so saved normalised values map to the same place; whole-step
+                // units only add snapping.
+                juce::NormalisableRange<float> range (d.min, d.max, wholeSteps (unit) ? 1.0f : 0.0f);
                 if (d.skewCentre > 0)
                     range.setSkewForCentre (d.skewCentre);
-                const juce::String unit (d.unit);
                 layout.add (std::make_unique<juce::AudioParameterFloat> (
                     pid, d.name, range, d.def,
                     juce::AudioParameterFloatAttributes().withLabel (unit)
-                        .withStringFromValueFunction ([unit] (float v, int)
-                        {
-                            const int decimals = std::abs (v) < 10.0f ? 2 : (std::abs (v) < 100.0f ? 1 : 0);
-                            return juce::String (v, decimals) + " " + unit;
-                        })));
+                        .withStringFromValueFunction ([unit] (float v, int) { return formatValue (v, unit); })
+                        .withValueFromStringFunction ([unit] (const juce::String& t) { return parseValue (t, unit); })));
                 break;
             }
             case Kind::Bool:
@@ -92,6 +136,7 @@ dlc::Settings toSettings (Getter&& v)
     s.mode            = (dlc::Mode) juce::jlimit (0, 3, (int) std::lround (v ("mode")));
     s.mix             = v ("mix") * 0.01f;
     s.outputDb        = v ("output");
+    s.inputDb         = v ("input");
     s.slowOn          = v ("slowOn") > 0.5f;
     s.thresholdDb     = v ("threshold");
     s.slowRatio       = v ("slowRatio");

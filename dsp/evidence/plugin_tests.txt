@@ -1,4 +1,4 @@
-PASS  every registry entry is a host parameter  -- 16 parameters
+PASS  every registry entry is a host parameter  -- 17 parameters
 PASS  latency is reported to the host  -- 1983 samples
 PASS  processBlock output is finite
 PASS  meters report gain reduction  -- slow -12.63 dB
@@ -7,17 +7,20 @@ PASS  host bypass keeps the latency and crossfades click-free  -- bypassed outpu
 PASS  no allocation or free in the audio callback (400 blocks, parameter changes, bypass)  -- worst block: 0 allocations/frees
 PASS  hostile block sizes (0, 1, odd, > scratch) give bit-identical output  -- 0 of 144000 samples differ
 PASS  malformed, truncated or foreign state is rejected; the current state stays  -- threshold after three bad loads: -27.00
-PASS  parameter registry round-trips at ends, interior, defaults and choice steps  -- 16 parameters
+PASS  parameter registry round-trips at ends, interior, defaults and choice steps  -- 17 parameters
+PASS  every control shows at most three digits, whole steps for dB/LUFS/ratios, no 0.x, and parses back  -- threshold: -40 LUFS / -20 LUFS / 0 LUFS; mix: 0 % / 50 % / 100 %; output: -24 dB / 0 dB / 24 dB; slowRatio: 1:1 / 3:1 / 10:1; slowAttack: 50.0 ms / 500 ms / 5.00 s; slowRelease: 100 ms / 1.50 s / 10.0 s; fastCrest: 0 dB / 12 dB / 24 dB; fastRatio: 1:1 / 4:1 / 20:1; fastAttack: 500 µs / 6.00 ms / 30.0 ms; fastRelease: 5.00 ms / 100 ms / 1.00 s; fastLookahead: 0 % / 50 % / 100 %; input: -24 dB / 0 dB / 24 dB
+PASS  Input gain: +6 dB is exactly x2 once settled, glides without a click, and bypass ignores it  -- level error 0.00000 dB, largest sample step 0.00131, bypass vs untouched 0.0000000
+PASS  a 1.0.0 session loads with Input at 0 dB and Threshold -17.6 snapped to -18  -- input 0.00 dB, threshold -18.00
 PASS  40 random parameter states set mid-stream: output stays finite and audible
-PASS  editor has a visible, non-overlapping control for every parameter  -- 16 controls
-PASS  design file has a knob for every float parameter and nothing else  -- 11 knobs
-PASS  meter refresh paints well inside a 30 Hz frame  -- meters 0.77 ms per frame (2.3 % of one core at 30 Hz), full editor 3.9 ms
+PASS  editor has a visible, non-overlapping control for every parameter  -- 17 controls
+PASS  design file has a knob for every float parameter and nothing else  -- 12 knobs
+PASS  meter refresh paints well inside a 30 Hz frame  -- meters 0.40 ms per frame (1.2 % of one core at 30 Hz), full editor 5.7 ms
 PASS  the chosen look is restored with the session and adds no host parameter
-PASS  the cyber look paints the whole editor  -- 48.8 ms at 2x (first frame, caches built)
-PASS  the modern look paints the whole editor  -- 43.6 ms at 2x (first frame, caches built)
-PASS  the dark look paints the whole editor  -- 41.1 ms at 2x (first frame, caches built)
-PASS  the matrix look paints the whole editor  -- 38.9 ms at 2x (first frame, caches built)
-PASS  every parameter visibly changes the editor in all four looks  -- 16 parameters x 4 looks
+PASS  the cyber look paints the whole editor  -- 60.8 ms at 2x (first frame, caches built)
+PASS  the modern look paints the whole editor  -- 48.3 ms at 2x (first frame, caches built)
+PASS  the dark look paints the whole editor  -- 44.2 ms at 2x (first frame, caches built)
+PASS  the matrix look paints the whole editor  -- 41.3 ms at 2x (first frame, caches built)
+PASS  every parameter visibly changes the editor in all four looks  -- 17 parameters x 4 looks
 PASS  waterfall: input and output of a point are the same audio (latency aligned)  -- 1805 of 1805 points within 0.5 dB
 PASS  3D waterfall: a slice's input and output spectra are the same audio (latency aligned)  -- 80 slices; 62 of 62 audible columns within 0.5 dB
 PASS  3D waterfall slices carry the slow and the total gain reduction  -- 80 slices with slow GR, 40 with fast GR beyond it

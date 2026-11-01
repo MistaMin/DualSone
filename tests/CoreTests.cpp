@@ -1,6 +1,7 @@
 // Core tests: run without JUCE so they exercise exactly the code the plugin and render tool share.
 
 #include "dsp/DualLoudnessCore.h"
+#include "dsp/LevelMeter.h"
 
 #include <cstdio>
 #include <functional>
@@ -795,6 +796,95 @@ int main()
         dlc::Settings s;
         auto a = run (in, s), b = run (swapped, s);
         check (a.gF == b.gF && a.gS == b.gS && a.l == b.r && a.r == b.l, "stereo link is symmetric under a channel swap");
+    }
+
+    // ---- Meter ballistics (plugin-qa meter checks; reference: ArcVu VU, IEC 60268-17 / ANSI C16.5) ----
+    // The VU reading of a sine is its RMS; a step reaches 99 % in 300 ms (+/-10 %) with 1-1.5 % overshoot and
+    // falls the same way; the peak lamp holds 3 s, then falls with a 1.6 s time constant; PEAK holds 5 s.
+    {
+        struct Trace { std::vector<double> vu, peak, value; };
+        auto meter = [] (double rate, int block, const std::function<double (size_t)>& x, double seconds)
+        {
+            dlc::LevelMeter m;
+            m.prepare (rate, 2);
+            Trace t;
+            const size_t n = (size_t) (seconds * rate);
+            std::vector<float> l ((size_t) block), r ((size_t) block);
+            for (size_t i = 0; i < n; i += (size_t) block)
+            {
+                const int len = (int) std::min ((size_t) block, n - i);
+                for (int k = 0; k < len; ++k) { l[(size_t) k] = (float) x (i + (size_t) k); r[(size_t) k] = 0.0f; }
+                const float* ch[] = { l.data(), r.data() };
+                for (int k = 0; k < len; ++k)
+                {
+                    const float* one[] = { ch[0] + k, ch[1] + k };
+                    m.process (one, 2, 1);
+                    t.vu.push_back (std::pow (10.0, m.vuDb (0) / 20.0));
+                    t.peak.push_back (m.peakDb (0));
+                    t.value.push_back (m.valueDb (0));
+                }
+            }
+            return t;
+        };
+        const double amp = std::pow (10.0, -6.0 / 20.0), rms = amp / std::sqrt (2.0);
+
+        double worstCal = 0.0;
+        for (double rate : { 44100.0, 48000.0, 96000.0 })
+            for (double f : { 100.0, 1000.0, 10000.0 })
+            {
+                auto t = meter (rate, 512, [&] (size_t i) { return amp * std::sin (2.0 * pi * f * (double) i / rate); }, 3.0);
+                double sum = 0.0; const size_t a = (size_t) (2.0 * rate);
+                for (size_t i = a; i < t.vu.size(); ++i) sum += t.vu[i];
+                worstCal = std::max (worstCal, std::abs (20.0 * std::log10 (sum / (double) (t.vu.size() - a) / rms)));
+            }
+        check (worstCal < 0.2, "VU calibration: a sine reads its RMS at 100 Hz, 1 kHz, 10 kHz and 44.1 / 48 / 96 kHz",
+               fmt ("worst error %.3f dB (limit 0.2 dB)", worstCal));
+
+        auto stepTimes = [&] (double rate, int block, double& riseMs, double& overshootPct, double& fallMs)
+        {
+            const double on = 2.0;
+            auto t = meter (rate, block, [&] (size_t i) { return (double) i < on * rate ? amp * std::sin (2.0 * pi * 1000.0 * (double) i / rate) : 0.0; }, 4.0);
+            double fin = 0.0; for (size_t i = (size_t) (1.5 * rate); i < (size_t) (on * rate); ++i) fin += t.vu[i];
+            fin /= 0.5 * rate;
+            size_t i99 = 0; while (i99 < t.vu.size() && t.vu[i99] < 0.99 * fin) ++i99;
+            double mx = 0.0; for (size_t i = 0; i < (size_t) (on * rate); ++i) mx = std::max (mx, t.vu[i]);
+            size_t j = (size_t) (on * rate); while (j < t.vu.size() && t.vu[j] > 0.01 * fin) ++j;
+            riseMs = 1000.0 * (double) i99 / rate; overshootPct = 100.0 * (mx / fin - 1.0); fallMs = 1000.0 * ((double) j / rate - on);
+        };
+        double rise = 0, over = 0, fall = 0, rise2 = 0, over2 = 0, fall2 = 0;
+        stepTimes (48000.0, 512, rise, over, fall);
+        stepTimes (96000.0, 37, rise2, over2, fall2);
+        check (rise > 270.0 && rise < 330.0, "VU rise: a step reaches 99 % in 300 ms +/- 10 %", fmt ("%.1f ms", rise));
+        check (over >= 0.5 && over <= 1.5, "VU overshoot within the instrument's 1-1.5 % (ArcVu: about 1 %)", fmt ("%.2f %%", over));
+        check (fall > 270.0 && fall < 330.0, "VU fall: back to 1 % in 300 ms +/- 10 % (rise and fall share the movement)", fmt ("%.1f ms", fall));
+        check (std::abs (rise - rise2) < 1.0 && std::abs (fall - fall2) < 1.0 && std::abs (over - over2) < 0.05,
+               "VU ballistics do not depend on sample rate or block size (48 kHz / 512 vs 96 kHz / 37)",
+               fmt ("rise %.1f vs %.1f ms, fall %.1f ms", rise, rise2, fall2));
+
+        {
+            const double rate = 48000.0;
+            auto t = meter (rate, 256, [&] (size_t i) { return i == 4800 ? 0.5 : (i == 9600 ? 2.0 : 0.0); }, 12.0);
+            auto at = [&] (const std::vector<double>& v, double sec) { return v[(size_t) (sec * rate)]; };
+            const double held = at (t.peak, 0.2 + 2.95), fallen = at (t.peak, 0.2 + 3.0 + 1.6);
+            check (std::abs (held - 6.0206) < 0.01 && std::abs (fallen - (6.0206 - 8.6859)) < 0.1,
+                   "peak lamp: holds 3 s, then falls with a 1.6 s time constant (8.7 dB in 1.6 s, as ArcVu)",
+                   fmt ("held %.2f dB, 1.6 s after the hold %.2f dB (expected %.2f)", held, fallen, 6.0206 - 8.6859));
+            check (std::abs (at (t.value, 0.2 + 4.95) - 6.0206) < 0.01 && at (t.value, 0.2 + 5.05) < -150.0,
+                   "PEAK number holds the highest sample 5 s, then drops to the live value",
+                   fmt ("%.2f dB at 4.95 s, %.1f dB at 5.05 s", at (t.value, 5.15), at (t.value, 5.25)));
+            check (at (t.peak, 0.21) > 6.0 && std::isfinite (at (t.peak, 0.21)),
+                   "over-full-scale input (+6 dBFS) reads above 0 dB without wrapping", fmt ("%.2f dB", at (t.peak, 0.21)));
+        }
+        {
+            dlc::LevelMeter m; m.prepare (48000.0, 2);
+            std::vector<float> l (48000, 0.0f), r (48000, 0.0f);
+            for (size_t i = 0; i < l.size(); ++i) l[i] = (float) (amp * std::sin (2.0 * pi * 1000.0 * (double) i / 48000.0));
+            const float* ch[] = { l.data(), r.data() };
+            m.process (ch, 2, (int) l.size());
+            const bool silentFloor = m.vuDb (1) <= -150.0f && m.peakDb (1) <= -150.0f && std::isfinite (m.vuDb (1));
+            check (silentFloor && m.vuDb (0) > -10.0f, "silence reads the floor (never NaN); channels are metered independently (loud L, silent R)",
+                   fmt ("L %.1f dB, R %.0f dB", m.vuDb (0), m.vuDb (1)));
+        }
     }
 
     std::printf ("\n%s (%d failed)\n", failures == 0 ? "ALL PASSED" : "FAILURES", failures);
