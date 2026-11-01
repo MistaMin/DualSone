@@ -151,7 +151,7 @@ target_link_libraries(dlc_render
 enable_testing()
 add_executable(dlc_core_tests tests/CoreTests.cpp)
 target_include_directories(dlc_core_tests PRIVATE Source)
-target_compile_options(dlc_core_tests PRIVATE -Wall -Wextra)
+target_compile_options(dlc_core_tests PRIVATE $<IF:$<CXX_COMPILER_ID:MSVC>,/W4,-Wall -Wextra>)
 add_test(NAME core COMMAND dlc_core_tests)
 
 # Plugin tests: the real processor and editor sources in a console app (auval and hosts cover the built bundles)
