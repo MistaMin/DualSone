@@ -1,14 +1,9 @@
 {
-  "input": "dsp/evidence/fixtures/burst_long.wav",
-  "output": "dsp/evidence/out/burst_long.wav",
-  "window_ms": 5.0,
-  "pre_burst_gain_db": -20.05777023229297,
-  "max_gain_reduction_db": 1.0239991678954254,
-  "settled_gain_reduction_db": 0.7935544922438389,
-  "attack_63pct_s": 0.0,
-  "release_63pct_s": null,
-  "end_gain_db": -22.49739110333397,
-  "recovery_error_db": -2.439620871041001,
-  "definition": "gain = windowed output RMS / input RMS in dB; attack/release are times to 63.2 %% of the move between the pre-burst gain and the settled in-burst gain (release: back to the pre-burst gain); recovery error is the gain left in the last 0.2 s versus pre-burst",
-  "pass": true
+ "slow_gr_at_2.0": -20.711,
+ "slow_gr_in_dip_2.5_3.25": [
+  -20.895,
+  -20.895,
+  -20.836
+ ],
+ "max_fast_gr": 0.283
 }
