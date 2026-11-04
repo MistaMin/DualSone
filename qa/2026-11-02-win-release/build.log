@@ -1,0 +1,204 @@
+[DualSone] Configuring...
+-- The C compiler identification is MSVC 19.51.36260.0
+-- The CXX compiler identification is MSVC 19.51.36260.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x64/cl.exe - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x64/cl.exe - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Configuring juceaide
+-- Building juceaide
+-- Exporting juceaide
+-- Testing juceaide
+-- Finished setting up juceaide
+-- DualSone formats: VST3;LV2;Standalone;AAX
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Failed
+-- Looking for pthread_create in pthreads
+-- Looking for pthread_create in pthreads - not found
+-- Looking for pthread_create in pthread
+-- Looking for pthread_create in pthread - not found
+-- Found Threads: TRUE
+-- Building CLAP with CLAP_CXX_STANDARD=20
+-- CLAP version: 1.2.7
+-- Creating CLAP DualLoudnessComp_CLAP from DualLoudnessComp
+-- Setting Misbehaviour handler level to 'Ignore'
+-- Setting Checking handler level to 'Minimal'
+-- Setting event resolution to 0 samples (no sample-accurate automation)
+-- Setting "Always split block" to OFF
+-- Setting "Use JUCE parameter ranges" to OFF
+-- Configuring done (115.6s)
+-- Generating done (0.4s)
+-- Build files have been written to: C:/Users/marco/Developer/DualSone/build
+[DualSone] Building all targets...
+[0/2] Re-checking globbed directories...
+[1/153] Generating dlc_render_artefacts/JuceLibraryCode/dlc_render_resources.rc
+[2/153] Generating dlc_bench_artefacts/JuceLibraryCode/dlc_bench_resources.rc
+[3/153] Generating dlc_plugin_tests_artefacts/JuceLibraryCode/dlc_plugin_tests_resources.rc
+[4/153] Generating DualLoudnessComp_artefacts/JuceLibraryCode/DualLoudnessComp_resources.rc
+[5/153] Building RC object CMakeFiles\dlc_render_rc_lib.dir\dlc_render_artefacts\JuceLibraryCode\dlc_render_resources.rc.res
+[6/153] Building RC object CMakeFiles\dlc_bench_rc_lib.dir\dlc_bench_artefacts\JuceLibraryCode\dlc_bench_resources.rc.res
+[7/153] Building RC object CMakeFiles\DualLoudnessComp_rc_lib.dir\DualLoudnessComp_artefacts\JuceLibraryCode\DualLoudnessComp_resources.rc.res
+[8/153] Building RC object CMakeFiles\dlc_plugin_tests_rc_lib.dir\dlc_plugin_tests_artefacts\JuceLibraryCode\dlc_plugin_tests_resources.rc.res
+[9/153] Generating dlc_bench_artefacts/JuceLibraryCode/JuceHeader.h
+[10/153] Generating dlc_render_artefacts/JuceLibraryCode/JuceHeader.h
+[11/153] Generating dlc_plugin_tests_artefacts/JuceLibraryCode/JuceHeader.h
+[12/153] Building CXX object _deps\clap-juce-extensions-build\CMakeFiles\clap_juce_extensions.dir\src\extensions\clap-juce-extensions.cpp.obj
+[13/153] Linking CXX static library _deps\clap-juce-extensions-build\clap_juce_extensions.lib
+[14/153] Building CXX object CMakeFiles\juce_lv2_helper.dir\_deps\juce-src\modules\juce_audio_plugin_client\LV2\juce_LV2ManifestHelper.cpp.obj
+[15/153] Generating DualLoudnessComp_artefacts/JuceLibraryCode/JuceHeader.h
+[16/153] Linking CXX executable juce_lv2_helper.exe
+[17/153] Building CXX object CMakeFiles\dlc_core_tests.dir\tests\CoreTests.cpp.obj
+[18/153] Building VST3 manifest helper for DualLoudnessComp
+-- The CXX compiler identification is MSVC 19.51.36260.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x64/cl.exe - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Configuring done (3.1s)
+-- Generating done (0.4s)
+-- Build files have been written to: C:/Users/marco/Developer/DualSone/build/vst3_helpers/DualLoudnessComp
+[1/2] Building CXX object CMakeFiles\vst3_helper.dir\C_\Users\marco\Developer\DualSone\build\_deps\juce-src\modules\juce_audio_plugin_client\VST3\juce_VST3ManifestHelper.cpp.obj
+[2/2] Linking CXX executable vst3_helper.exe
+[19/153] Building CXX object CMakeFiles\dlc_bench.dir\tools\Bench.cpp.obj
+[20/153] Building CXX object CMakeFiles\dlc_render.dir\tools\Render.cpp.obj
+[21/153] Building CXX object CMakeFiles\dlc_bench.dir\Source\PluginProcessor.cpp.obj
+[22/153] Building CXX object CMakeFiles\DualLoudnessComp.dir\Source\PluginProcessor.cpp.obj
+[23/153] Building CXX object CMakeFiles\dlc_bench.dir\Source\PluginEditor.cpp.obj
+[24/153] Building CXX object CMakeFiles\dlc_render.dir\_deps\juce-src\modules\juce_audio_formats\juce_audio_formats.cpp.obj
+[25/153] Building CXX object CMakeFiles\DualLoudnessComp.dir\Source\PluginEditor.cpp.obj
+[26/153] Building CXX object CMakeFiles\DualLoudnessComp.dir\_deps\juce-src\modules\juce_audio_processors\juce_audio_processors.cpp.obj
+[27/153] Building C object CMakeFiles\DualLoudnessComp.dir\_deps\juce-src\modules\juce_graphics\juce_graphics_Sheenbidi.c.obj
+[28/153] Building CXX object CMakeFiles\DualLoudnessComp.dir\_deps\juce-src\modules\juce_gui_extra\juce_gui_extra.cpp.obj
+[29/153] Building CXX object CMakeFiles\DualLoudnessComp.dir\_deps\juce-src\modules\juce_gui_basics\juce_gui_basics_2.cpp.obj
+[30/153] Building CXX object CMakeFiles\DualLoudnessComp.dir\_deps\juce-src\modules\juce_core\juce_core_CompilationTime.cpp.obj
+[31/153] Building CXX object CMakeFiles\DualLoudnessComp.dir\_deps\juce-src\modules\juce_data_structures\juce_data_structures.cpp.obj
+[32/153] Building CXX object CMakeFiles\DualLoudnessComp.dir\_deps\juce-src\modules\juce_events\juce_events.cpp.obj
+[33/153] Building CXX object CMakeFiles\dlc_bench.dir\_deps\juce-src\modules\juce_gui_basics\juce_gui_basics.cpp.obj
+[34/153] Building CXX object CMakeFiles\DualLoudnessComp.dir\_deps\juce-src\modules\juce_audio_processors_headless\juce_audio_processors_headless_ara.cpp.obj
+[35/153] Building CXX object CMakeFiles\DualLoudnessComp.dir\_deps\juce-src\modules\juce_audio_processors_headless\juce_audio_processors_headless_lv2_libs.cpp.obj
+[36/153] Building CXX object CMakeFiles\DualLoudnessComp.dir\_deps\juce-src\modules\juce_gui_basics\juce_gui_basics_4.cpp.obj
+[37/153] Building CXX object CMakeFiles\DualLoudnessComp.dir\_deps\juce-src\modules\juce_gui_basics\juce_gui_basics_5.cpp.obj
+[38/153] Building CXX object CMakeFiles\DualLoudnessComp.dir\_deps\juce-src\modules\juce_core\juce_core.cpp.obj
+[39/153] Building CXX object CMakeFiles\DualLoudnessComp.dir\_deps\juce-src\modules\juce_gui_basics\juce_gui_basics_3.cpp.obj
+[40/153] Building CXX object CMakeFiles\DualLoudnessComp_Standalone.dir\_deps\juce-src\modules\juce_audio_plugin_client\juce_audio_plugin_client_AAX.cpp.obj
+[41/153] Building CXX object CMakeFiles\DualLoudnessComp_Standalone.dir\_deps\juce-src\modules\juce_audio_plugin_client\juce_audio_plugin_client_AAX_utils.cpp.obj
+[42/153] Building CXX object CMakeFiles\DualLoudnessComp_Standalone.dir\_deps\juce-src\modules\juce_audio_plugin_client\juce_audio_plugin_client_ARA.cpp.obj
+[43/153] Building CXX object CMakeFiles\DualLoudnessComp_Standalone.dir\_deps\juce-src\modules\juce_audio_plugin_client\juce_audio_plugin_client_LV2.cpp.obj
+[44/153] Building CXX object CMakeFiles\DualLoudnessComp_Standalone.dir\_deps\juce-src\modules\juce_audio_plugin_client\juce_audio_plugin_client_Unity.cpp.obj
+[45/153] Building CXX object CMakeFiles\DualLoudnessComp_Standalone.dir\_deps\juce-src\modules\juce_audio_plugin_client\juce_audio_plugin_client_VST2.cpp.obj
+[46/153] Building CXX object CMakeFiles\DualLoudnessComp_Standalone.dir\_deps\juce-src\modules\juce_audio_plugin_client\juce_audio_plugin_client_VST3.cpp.obj
+[47/153] Building CXX object CMakeFiles\DualLoudnessComp_LV2.dir\_deps\juce-src\modules\juce_audio_plugin_client\juce_audio_plugin_client_AAX.cpp.obj
+[48/153] Building CXX object CMakeFiles\DualLoudnessComp_LV2.dir\_deps\juce-src\modules\juce_audio_plugin_client\juce_audio_plugin_client_AAX_utils.cpp.obj
+[49/153] Building CXX object CMakeFiles\DualLoudnessComp_LV2.dir\_deps\juce-src\modules\juce_audio_plugin_client\juce_audio_plugin_client_ARA.cpp.obj
+[50/153] Building CXX object CMakeFiles\DualLoudnessComp.dir\_deps\juce-src\modules\juce_gui_basics\juce_gui_basics.cpp.obj
+[51/153] Building CXX object CMakeFiles\DualLoudnessComp_LV2.dir\_deps\juce-src\modules\juce_audio_plugin_client\juce_audio_plugin_client_Standalone.cpp.obj
+[52/153] Building CXX object CMakeFiles\DualLoudnessComp_LV2.dir\_deps\juce-src\modules\juce_audio_plugin_client\juce_audio_plugin_client_Unity.cpp.obj
+[53/153] Building CXX object CMakeFiles\DualLoudnessComp_LV2.dir\_deps\juce-src\modules\juce_audio_plugin_client\juce_audio_plugin_client_VST2.cpp.obj
+[54/153] Building CXX object CMakeFiles\DualLoudnessComp_LV2.dir\_deps\juce-src\modules\juce_audio_plugin_client\juce_audio_plugin_client_VST3.cpp.obj
+[55/153] Building CXX object CMakeFiles\DualLoudnessComp_VST3.dir\_deps\juce-src\modules\juce_audio_plugin_client\juce_audio_plugin_client_AAX.cpp.obj
+[56/153] Building CXX object CMakeFiles\DualLoudnessComp_VST3.dir\_deps\juce-src\modules\juce_audio_plugin_client\juce_audio_plugin_client_AAX_utils.cpp.obj
+[57/153] Building CXX object CMakeFiles\DualLoudnessComp_VST3.dir\_deps\juce-src\modules\juce_audio_plugin_client\juce_audio_plugin_client_ARA.cpp.obj
+[58/153] Building CXX object CMakeFiles\DualLoudnessComp_VST3.dir\_deps\juce-src\modules\juce_audio_plugin_client\juce_audio_plugin_client_LV2.cpp.obj
+[59/153] Building CXX object CMakeFiles\DualLoudnessComp_VST3.dir\_deps\juce-src\modules\juce_audio_plugin_client\juce_audio_plugin_client_Standalone.cpp.obj
+[60/153] Building CXX object CMakeFiles\DualLoudnessComp_VST3.dir\_deps\juce-src\modules\juce_audio_plugin_client\juce_audio_plugin_client_Unity.cpp.obj
+[61/153] Building CXX object CMakeFiles\DualLoudnessComp_VST3.dir\_deps\juce-src\modules\juce_audio_plugin_client\juce_audio_plugin_client_VST2.cpp.obj
+[62/153] Building CXX object CMakeFiles\DualLoudnessComp.dir\_deps\juce-src\modules\juce_audio_basics\juce_audio_basics.cpp.obj
+[63/153] Building CXX object CMakeFiles\DualLoudnessComp.dir\_deps\juce-src\modules\juce_audio_processors_headless\juce_audio_processors_headless.cpp.obj
+[64/153] Building CXX object CMakeFiles\DualLoudnessComp.dir\_deps\juce-src\modules\juce_audio_formats\juce_audio_formats.cpp.obj
+[65/153] Building CXX object CMakeFiles\DualLoudnessComp.dir\_deps\juce-src\modules\juce_graphics\juce_graphics.cpp.obj
+[66/153] Building CXX object CMakeFiles\DualLoudnessComp_AAX.dir\_deps\juce-src\modules\juce_audio_plugin_client\juce_audio_plugin_client_ARA.cpp.obj
+[67/153] Building CXX object CMakeFiles\DualLoudnessComp_AAX.dir\_deps\juce-src\modules\juce_audio_plugin_client\juce_audio_plugin_client_LV2.cpp.obj
+[68/153] Building CXX object CMakeFiles\DualLoudnessComp_AAX.dir\_deps\juce-src\modules\juce_audio_plugin_client\juce_audio_plugin_client_Standalone.cpp.obj
+[69/153] Building CXX object CMakeFiles\DualLoudnessComp_AAX.dir\_deps\juce-src\modules\juce_audio_plugin_client\juce_audio_plugin_client_Unity.cpp.obj
+[70/153] Building CXX object CMakeFiles\DualLoudnessComp_AAX.dir\_deps\juce-src\modules\juce_audio_plugin_client\juce_audio_plugin_client_VST2.cpp.obj
+[71/153] Building CXX object CMakeFiles\DualLoudnessComp.dir\_deps\juce-src\modules\juce_graphics\juce_graphics_Harfbuzz.cpp.obj
+[72/153] Building CXX object CMakeFiles\DualLoudnessComp_AAX.dir\_deps\juce-src\modules\juce_audio_plugin_client\juce_audio_plugin_client_VST3.cpp.obj
+[73/153] Building CXX object CMakeFiles\DualLoudnessComp.dir\_deps\juce-src\modules\juce_audio_utils\juce_audio_utils.cpp.obj
+[74/153] Building CXX object CMakeFiles\dlc_render.dir\_deps\juce-src\modules\juce_core\juce_core_CompilationTime.cpp.obj
+[75/153] Building CXX object CMakeFiles\DualLoudnessComp.dir\_deps\juce-src\modules\juce_audio_devices\juce_audio_devices.cpp.obj
+[76/153] Building CXX object CMakeFiles\DualLoudnessComp_Standalone.dir\_deps\juce-src\modules\juce_audio_plugin_client\juce_audio_plugin_client_Standalone.cpp.obj
+[77/153] Building CXX object CMakeFiles\DualLoudnessComp_AAX.dir\_deps\juce-src\modules\juce_audio_plugin_client\juce_audio_plugin_client_AAX_utils.cpp.obj
+[78/153] Linking CXX static library DualLoudnessComp_artefacts\Release\DualSone_SharedCode.lib
+[79/153] Building CXX object CMakeFiles\DualLoudnessComp_LV2.dir\_deps\juce-src\modules\juce_audio_plugin_client\juce_audio_plugin_client_LV2.cpp.obj
+[80/153] Building CXX object CMakeFiles\DualLoudnessComp_VST3.dir\_deps\juce-src\modules\juce_audio_plugin_client\juce_audio_plugin_client_VST3.cpp.obj
+[81/153] Building CXX object CMakeFiles\DualLoudnessComp_AAX.dir\_deps\juce-src\modules\juce_audio_plugin_client\juce_audio_plugin_client_AAX.cpp.obj
+[82/153] Building CXX object CMakeFiles\dlc_render.dir\_deps\juce-src\modules\juce_audio_basics\juce_audio_basics.cpp.obj
+[83/153] Building CXX object CMakeFiles\DualLoudnessComp_CLAP.dir\_deps\clap-juce-extensions-src\src\wrapper\clap-juce-wrapper.cpp.obj
+[84/153] Building CXX object CMakeFiles\dlc_render.dir\_deps\juce-src\modules\juce_gui_basics\juce_gui_basics_2.cpp.obj
+[85/153] Building C object CMakeFiles\dlc_render.dir\_deps\juce-src\modules\juce_graphics\juce_graphics_Sheenbidi.c.obj
+[86/153] Building CXX object CMakeFiles\dlc_render.dir\_deps\juce-src\modules\juce_core\juce_core.cpp.obj
+[87/153] Building CXX object CMakeFiles\dlc_render.dir\_deps\juce-src\modules\juce_audio_processors\juce_audio_processors.cpp.obj
+[88/153] Building CXX object CMakeFiles\dlc_render.dir\_deps\juce-src\modules\juce_gui_extra\juce_gui_extra.cpp.obj
+[89/153] Building CXX object CMakeFiles\dlc_render.dir\_deps\juce-src\modules\juce_audio_processors_headless\juce_audio_processors_headless_ara.cpp.obj
+[90/153] Building CXX object CMakeFiles\dlc_render.dir\_deps\juce-src\modules\juce_audio_processors_headless\juce_audio_processors_headless_lv2_libs.cpp.obj
+[91/153] Building CXX object CMakeFiles\dlc_render.dir\_deps\juce-src\modules\juce_gui_basics\juce_gui_basics_5.cpp.obj
+[92/153] Building CXX object CMakeFiles\dlc_render.dir\_deps\juce-src\modules\juce_gui_basics\juce_gui_basics_4.cpp.obj
+[93/153] Building CXX object CMakeFiles\dlc_render.dir\_deps\juce-src\modules\juce_data_structures\juce_data_structures.cpp.obj
+[94/153] Building CXX object CMakeFiles\dlc_render.dir\_deps\juce-src\modules\juce_events\juce_events.cpp.obj
+[95/153] Building CXX object CMakeFiles\dlc_render.dir\_deps\juce-src\modules\juce_gui_basics\juce_gui_basics_3.cpp.obj
+[96/153] Building CXX object CMakeFiles\dlc_render.dir\_deps\juce-src\modules\juce_audio_processors_headless\juce_audio_processors_headless.cpp.obj
+[97/153] Building CXX object CMakeFiles\dlc_render.dir\_deps\juce-src\modules\juce_gui_basics\juce_gui_basics.cpp.obj
+[98/153] Building CXX object CMakeFiles\dlc_plugin_tests.dir\_deps\juce-src\modules\juce_gui_basics\juce_gui_basics_2.cpp.obj
+[99/153] Building CXX object CMakeFiles\dlc_plugin_tests.dir\Source\PluginProcessor.cpp.obj
+[100/153] Building CXX object CMakeFiles\dlc_plugin_tests.dir\tests\PluginTests.cpp.obj
+[101/153] Building CXX object CMakeFiles\dlc_plugin_tests.dir\Source\PluginEditor.cpp.obj
+[102/153] Building C object CMakeFiles\dlc_plugin_tests.dir\_deps\juce-src\modules\juce_graphics\juce_graphics_Sheenbidi.c.obj
+[103/153] Building CXX object CMakeFiles\dlc_plugin_tests.dir\_deps\juce-src\modules\juce_events\juce_events.cpp.obj
+[104/153] Building CXX object CMakeFiles\dlc_plugin_tests.dir\_deps\juce-src\modules\juce_core\juce_core_CompilationTime.cpp.obj
+[105/153] Building CXX object CMakeFiles\dlc_plugin_tests.dir\_deps\juce-src\modules\juce_gui_basics\juce_gui_basics_5.cpp.obj
+[106/153] Building CXX object CMakeFiles\dlc_plugin_tests.dir\_deps\juce-src\modules\juce_gui_basics\juce_gui_basics_4.cpp.obj
+[107/153] Building CXX object CMakeFiles\dlc_plugin_tests.dir\_deps\juce-src\modules\juce_gui_basics\juce_gui_basics_3.cpp.obj
+[108/153] Building CXX object CMakeFiles\dlc_plugin_tests.dir\_deps\juce-src\modules\juce_gui_basics\juce_gui_basics.cpp.obj
+[109/153] Building CXX object CMakeFiles\dlc_render.dir\_deps\juce-src\modules\juce_graphics\juce_graphics.cpp.obj
+[110/153] Building CXX object CMakeFiles\dlc_plugin_tests.dir\_deps\juce-src\modules\juce_audio_processors_headless\juce_audio_processors_headless_ara.cpp.obj
+[111/153] Building CXX object CMakeFiles\dlc_plugin_tests.dir\_deps\juce-src\modules\juce_audio_processors_headless\juce_audio_processors_headless_lv2_libs.cpp.obj
+[112/153] Building CXX object CMakeFiles\dlc_plugin_tests.dir\_deps\juce-src\modules\juce_data_structures\juce_data_structures.cpp.obj
+[113/153] Building CXX object CMakeFiles\dlc_plugin_tests.dir\_deps\juce-src\modules\juce_core\juce_core.cpp.obj
+[114/153] Building CXX object CMakeFiles\dlc_render.dir\_deps\juce-src\modules\juce_graphics\juce_graphics_Harfbuzz.cpp.obj
+[115/153] Building CXX object CMakeFiles\dlc_plugin_tests.dir\_deps\juce-src\modules\juce_audio_processors\juce_audio_processors.cpp.obj
+[116/153] Building CXX object CMakeFiles\dlc_plugin_tests.dir\_deps\juce-src\modules\juce_audio_basics\juce_audio_basics.cpp.obj
+[117/153] Building CXX object CMakeFiles\dlc_plugin_tests.dir\_deps\juce-src\modules\juce_audio_utils\juce_audio_utils.cpp.obj
+[118/153] Building CXX object CMakeFiles\dlc_plugin_tests.dir\_deps\juce-src\modules\juce_gui_extra\juce_gui_extra.cpp.obj
+[119/153] Building CXX object CMakeFiles\dlc_plugin_tests.dir\_deps\juce-src\modules\juce_audio_processors_headless\juce_audio_processors_headless.cpp.obj
+[120/153] Building CXX object CMakeFiles\dlc_plugin_tests.dir\_deps\juce-src\modules\juce_audio_formats\juce_audio_formats.cpp.obj
+[121/153] Building C object CMakeFiles\dlc_bench.dir\_deps\juce-src\modules\juce_graphics\juce_graphics_Sheenbidi.c.obj
+[122/153] Building CXX object CMakeFiles\dlc_bench.dir\_deps\juce-src\modules\juce_gui_basics\juce_gui_basics_2.cpp.obj
+[123/153] Building CXX object CMakeFiles\dlc_plugin_tests.dir\_deps\juce-src\modules\juce_audio_devices\juce_audio_devices.cpp.obj
+[124/153] Building CXX object CMakeFiles\dlc_bench.dir\_deps\juce-src\modules\juce_core\juce_core_CompilationTime.cpp.obj
+[125/153] Building CXX object CMakeFiles\dlc_bench.dir\_deps\juce-src\modules\juce_events\juce_events.cpp.obj
+[126/153] Building CXX object CMakeFiles\dlc_plugin_tests.dir\_deps\juce-src\modules\juce_graphics\juce_graphics.cpp.obj
+[127/153] Building CXX object CMakeFiles\dlc_bench.dir\_deps\juce-src\modules\juce_gui_basics\juce_gui_basics_5.cpp.obj
+[128/153] Building CXX object CMakeFiles\dlc_bench.dir\_deps\juce-src\modules\juce_gui_basics\juce_gui_basics_4.cpp.obj
+[129/153] Building CXX object CMakeFiles\dlc_plugin_tests.dir\_deps\juce-src\modules\juce_graphics\juce_graphics_Harfbuzz.cpp.obj
+[130/153] Building CXX object CMakeFiles\dlc_bench.dir\_deps\juce-src\modules\juce_audio_processors_headless\juce_audio_processors_headless_ara.cpp.obj
+[131/153] Building CXX object CMakeFiles\dlc_bench.dir\_deps\juce-src\modules\juce_audio_processors_headless\juce_audio_processors_headless_lv2_libs.cpp.obj
+[132/153] Building CXX object CMakeFiles\dlc_bench.dir\_deps\juce-src\modules\juce_data_structures\juce_data_structures.cpp.obj
+[133/153] Building CXX object CMakeFiles\dlc_bench.dir\_deps\juce-src\modules\juce_gui_basics\juce_gui_basics_3.cpp.obj
+[134/153] Building CXX object CMakeFiles\dlc_bench.dir\_deps\juce-src\modules\juce_core\juce_core.cpp.obj
+[135/153] Building CXX object CMakeFiles\dlc_bench.dir\_deps\juce-src\modules\juce_audio_basics\juce_audio_basics.cpp.obj
+[136/153] Building CXX object CMakeFiles\dlc_bench.dir\_deps\juce-src\modules\juce_audio_processors\juce_audio_processors.cpp.obj
+[137/153] Building CXX object CMakeFiles\dlc_bench.dir\_deps\juce-src\modules\juce_gui_extra\juce_gui_extra.cpp.obj
+[138/153] Building CXX object CMakeFiles\dlc_bench.dir\_deps\juce-src\modules\juce_audio_utils\juce_audio_utils.cpp.obj
+[139/153] Building CXX object CMakeFiles\dlc_bench.dir\_deps\juce-src\modules\juce_audio_processors_headless\juce_audio_processors_headless.cpp.obj
+[140/153] Linking CXX executable dlc_render_artefacts\Release\dlc_render.exe
+[141/153] Linking CXX executable dlc_core_tests.exe
+[142/153] Linking CXX executable dlc_plugin_tests_artefacts\Release\dlc_plugin_tests.exe
+[143/153] Building CXX object CMakeFiles\dlc_bench.dir\_deps\juce-src\modules\juce_audio_formats\juce_audio_formats.cpp.obj
+[144/153] Building CXX object CMakeFiles\dlc_bench.dir\_deps\juce-src\modules\juce_audio_devices\juce_audio_devices.cpp.obj
+[145/153] Building CXX object CMakeFiles\dlc_bench.dir\_deps\juce-src\modules\juce_graphics\juce_graphics_Harfbuzz.cpp.obj
+[146/153] Building CXX object CMakeFiles\dlc_bench.dir\_deps\juce-src\modules\juce_graphics\juce_graphics.cpp.obj
+[147/153] Linking CXX executable dlc_bench_artefacts\Release\dlc_bench.exe
+[148/153] Linking CXX shared module DualLoudnessComp_artefacts\Release\LV2\DualSone.lv2\DualSone.dll
+[149/153] Linking CXX shared module DualLoudnessComp_artefacts\Release\CLAP\DualSone.clap
+[150/153] Linking CXX shared module DualLoudnessComp_artefacts\Release\AAX\DualSone.aaxplugin\Contents\x64\DualSone.aaxplugin
+[151/153] Linking CXX shared module DualLoudnessComp_artefacts\Release\VST3\DualSone.vst3\Contents\x86_64-win\DualSone.vst3
+removing moduleinfo.json
+creating C:/Users/marco/Developer/DualSone/build/DualLoudnessComp_artefacts/Release/VST3/DualSone.vst3/Contents/Resources/moduleinfo.json
+[152/153] Linking CXX executable DualLoudnessComp_artefacts\Release\Standalone\DualSone.exe

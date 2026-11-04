@@ -1,0 +1,27 @@
+[DualSone] Building all targets...
+[0/2] Re-checking globbed directories...
+[1/20] Building VST3 manifest helper for DualLoudnessComp
+-- Configuring done (0.3s)
+-- Generating done (0.1s)
+-- Build files have been written to: C:/Users/marco/Developer/DualSone/build/vst3_helpers/DualLoudnessComp
+ninja: no work to do.
+[2/20] Building CXX object CMakeFiles\dlc_render.dir\tools\Render.cpp.obj
+[3/20] Building CXX object CMakeFiles\dlc_bench.dir\tools\Bench.cpp.obj
+[4/20] Building CXX object CMakeFiles\DualLoudnessComp.dir\Source\PluginEditor.cpp.obj
+[5/20] Linking CXX executable dlc_render_artefacts\Release\dlc_render.exe
+[6/20] Building CXX object CMakeFiles\DualLoudnessComp.dir\Source\PluginProcessor.cpp.obj
+[7/20] Building CXX object CMakeFiles\dlc_plugin_tests.dir\Source\PluginProcessor.cpp.obj
+[8/20] Building CXX object CMakeFiles\dlc_bench.dir\Source\PluginProcessor.cpp.obj
+[9/20] Linking CXX static library DualLoudnessComp_artefacts\Release\DualSone_SharedCode.lib
+[10/20] Building CXX object CMakeFiles\dlc_plugin_tests.dir\tests\PluginTests.cpp.obj
+[11/20] Building CXX object CMakeFiles\dlc_bench.dir\Source\PluginEditor.cpp.obj
+[12/20] Building CXX object CMakeFiles\dlc_plugin_tests.dir\Source\PluginEditor.cpp.obj
+[13/20] Linking CXX executable dlc_bench_artefacts\Release\dlc_bench.exe
+[14/20] Linking CXX executable dlc_plugin_tests_artefacts\Release\dlc_plugin_tests.exe
+[15/20] Linking CXX shared module DualLoudnessComp_artefacts\Release\LV2\DualSone.lv2\DualSone.dll
+[16/20] Linking CXX shared module DualLoudnessComp_artefacts\Release\CLAP\DualSone.clap
+[17/20] Linking CXX shared module DualLoudnessComp_artefacts\Release\AAX\DualSone.aaxplugin\Contents\x64\DualSone.aaxplugin
+[18/20] Linking CXX shared module DualLoudnessComp_artefacts\Release\VST3\DualSone.vst3\Contents\x86_64-win\DualSone.vst3
+removing moduleinfo.json
+creating C:/Users/marco/Developer/DualSone/build/DualLoudnessComp_artefacts/Release/VST3/DualSone.vst3/Contents/Resources/moduleinfo.json
+[19/20] Linking CXX executable DualLoudnessComp_artefacts\Release\Standalone\DualSone.exe

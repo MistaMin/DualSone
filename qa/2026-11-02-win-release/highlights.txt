@@ -1,0 +1,5 @@
+Two-engine loudness compressor: BS.1770 leveller plus lookahead crest engine
+New Input gain (-24 to +24 dB) ahead of meters and detectors
+Whole-step controls with three-digit value displays
+Four looks (Cyber, Modern, Dark, Matrix) and a 3D spectral waterfall
+Meter ballistics measured against the ArcVu reference

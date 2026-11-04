@@ -16,3 +16,13 @@ dsp/evidence/out/*.csv
 # Generated manual PDF
 output/
 dist/
+
+# QA evidence: keep reports and logs, drop bulky media and host project files
+qa/**/*.wav
+qa/**/*.png
+qa/**/*.ppm
+qa/**/*.rpp
+qa/**/reaper.pid
+qa/**/*.reapeaks
+qa/**/*.pid
+qa/**/stage/
