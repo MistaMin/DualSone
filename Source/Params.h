@@ -54,10 +54,15 @@ inline const std::vector<Def>& all()
 // Times switch to seconds at 1000 ms and to microseconds below 1 ms; percentages show whole numbers.
 inline bool wholeSteps (const juce::String& unit) { return unit == "dB" || unit == "LUFS" || unit == ":1"; }
 
+// String (double, 0) is not "zero decimal places" in JUCE 8.0.15: doubleToString only applies
+// fixed precision when numDecPlaces > 0, so 0 falls back to the stream default of six significant
+// digits ("111.079" instead of "111"). Round explicitly for the integer branch.
 inline juce::String threeDigits (double v)
 {
     const double a = std::abs (v);
-    return juce::String (v, a < 9.995 ? 2 : (a < 99.95 ? 1 : 0));
+    if (a >= 99.95)
+        return juce::String (std::lround (v));
+    return juce::String (v, a < 9.995 ? 2 : 1);
 }
 
 inline juce::String formatValue (float value, const juce::String& unit)
