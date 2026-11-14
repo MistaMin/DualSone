@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.1 (2026-11-14)
 
 - New **Autogain**: matches the output's loudness to the input's (before Input gain), measured in LU on
   K-weighted, gated audio; the make-up shows under the switch. Steady compressed material comes out within
