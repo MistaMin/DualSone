@@ -34,7 +34,9 @@ Within 0.5 LU on steady material, every mode: met (0.02 LU).
 Averaging weight 4 / samples heard (weights rise as t^3, mean age t / 5) up to a 10 s memory; 0.5 s memory
 after any change to a setting that shapes the compression; nothing applied before 0.4 s of active audio;
 +/-24 dB clamp; 20 ms glide. The make-up also undoes Input, so Input becomes drive at constant loudness.
-Output stays a trim after Autogain. Delta (dry minus compressed) is taken before Output and Autogain.
+Output stays a trim after Autogain. Delta (dry minus compressed) is taken before Output and Autogain's
+make-up; with Autogain on it gives back the Input gain, so driving Input does not make Delta louder than
+the autogained output (found in listening, 2026-11-14: Input +10 dB made Delta jump ~10 dB on switching).
 
 ## Consequences and known limits
 Averaging in dB rather than power leaves a small bias when the gain swings widely inside a section (Jensen);

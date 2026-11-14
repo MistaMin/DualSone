@@ -2,6 +2,7 @@
 
 #include "dsp/DualLoudnessCore.h"
 #include "dsp/LevelMeter.h"
+#include "dsp/ReadoutWindow.h"
 
 #include <cstdio>
 #include <functional>
@@ -1112,6 +1113,24 @@ int main()
             check (nullErr < 1.0e-6 && deltaPeak > 0.05 && trimErr < 1.0e-6 && silentPeak == 0.0,
                    "delta: compressed + delta = delayed input; silent when nothing is compressed; Output and Autogain stay out",
                    fmt ("null %.2g, peak %.3f, trim leak %.2g", nullErr, deltaPeak, trimErr));
+
+            // Input +10 dB with Autogain on: Delta gives the Input gain back (exactly -10 dB against Autogain off,
+            // same compression), so driving Input does not make Delta jump in level on switching.
+            auto d = compressing (dlc::Mode::series);
+            d.inputDb = 10.0f;
+            d.delta = true;
+            const auto driven = run (in, d);
+            d.autoGain = true;
+            const auto drivenAg = run (in, d);
+            const float back = std::pow (10.0f, -10.0f / 20.0f);
+            double driveErr = 0.0, drivenPeak = 0.0;
+            for (size_t i = lat + (size_t) fs; i < in.size(); ++i)
+            {
+                driveErr = std::max (driveErr, (double) std::abs (drivenAg.l[i] - driven.l[i] * back));
+                drivenPeak = std::max (drivenPeak, (double) std::abs (driven.l[i]));
+            }
+            check (driveErr < 1.0e-6 && drivenPeak > 0.05, "delta with Autogain gives back the Input gain",
+                   fmt ("error %.2g against delta x -10 dB (peak %.3f)", driveErr, drivenPeak));
         }
 
         // Toggling Delta and Autogain mid-stream glides (no click).
@@ -1131,6 +1150,43 @@ int main()
             // A 100 Hz sine at -12 dBFS moves at most 0.25 * 2 pi 100 / 48000 = 0.0033 per sample before make-up.
             check (maxStep < 0.012f, "switching Autogain and Delta mid-stream glides without a click", fmt ("largest sample step %.4f", maxStep));
         }
+    }
+
+    // LOUDNESS and CREST readouts: 2 s window. Loudness alternating -10 / -30 LUFS every 100 ms reads their
+    // energy mean steadily (not jumping 20 dB); silence is skipped; a crest spike holds for 2 s, then lets go.
+    {
+        const double fs = 48000.0;
+        const int block = 480;   // 10 ms
+        dlc::ReadoutWindow w;
+        w.prepare (fs);
+        float lo = 1000.0f, hi = -1000.0f;
+        for (int b = 0; b < 600; ++b)   // 6 s
+        {
+            w.add ((b / 10) % 2 == 0 ? -10.0f : -30.0f, 3.0f, block);
+            if (b >= 200)
+            {
+                lo = std::min (lo, w.loudness());
+                hi = std::max (hi, w.loudness());
+            }
+        }
+        const float expected = (float) (10.0 * std::log10 (0.5 * (0.1 + 0.001)));   // -12.97
+        for (int b = 0; b < 100; ++b)
+            w.add (-200.0f, -100.0f, block);   // 1 s of silence: still the music's loudness
+        const float afterGap = w.loudness();
+        w.add (-14.0f, 12.0f, block);          // one hit
+        bool held = true;
+        for (int b = 0; b < 190; ++b)          // 1.9 s later it still shows
+        {
+            w.add (-14.0f, 2.0f, block);
+            held = held && w.crest() >= 12.0f;
+        }
+        for (int b = 0; b < 30; ++b)
+            w.add (-14.0f, 2.0f, block);
+        const float released = w.crest();
+        check (hi - lo < 0.6f && std::abs (hi - expected) < 0.6f && std::abs (afterGap - expected) < 0.6f && held
+                   && std::abs (released - 2.0f) < 1.0e-6f,
+               "readouts: loudness is a steady 2 s energy mean that skips silence; crest holds the hit for 2 s",
+               fmt ("loudness %.2f..%.2f LUFS, crest after 2.2 s %.1f dB", lo, hi, released));
     }
 
     std::printf ("\n%s (%d failed)\n", failures == 0 ? "ALL PASSED" : "FAILURES", failures);

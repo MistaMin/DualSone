@@ -4,6 +4,7 @@
 #include "Params.h"
 #include "dsp/LevelMeter.h"
 #include "dsp/History.h"
+#include "dsp/ReadoutWindow.h"
 #include <goodlookinui/Spectrum.h>
 
 class DualLoudnessProcessor : public juce::AudioProcessor
@@ -37,7 +38,7 @@ public:
 
     juce::AudioProcessorValueTreeState state;
 
-    // Meters for the editor (audio thread writes, message thread reads).
+    // Meters for the editor (audio thread writes, message thread reads). loudness and crest are over the last 2 s.
     std::atomic<float> slowGr { 0.0f }, fastGr { 0.0f }, loudness { -100.0f }, crest { -100.0f };
     std::atomic<float> autoGainDb { 0.0f };   // the autogain applied now (0 dB when off)
 
@@ -57,6 +58,7 @@ private:
 
     dlc::DualLoudnessCore core;
     dlc::LevelMeter inputMeter, outputMeter;
+    dlc::ReadoutWindow readout;   // LOUDNESS (2 s energy mean) and CREST (2 s max) readouts
     dlc::HistoryBuilder historyBuilder;
     static constexpr int scratchSize = 2048;
     std::vector<float> inMag, slowTrace, fastTrace, monoIn;

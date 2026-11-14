@@ -3,7 +3,8 @@
 // Dual-engine loudness compressor with a phase-clean audio path.
 //
 // Audio path:  out[n] = x[n - latency] * (mix * g[n] + (1 - mix)) * output * autogain
-//   Delta:      out[n] = x[n - latency] * (1 - (mix * g[n] + (1 - mix)))   (dry minus compressed)
+//   Delta:      out[n] = x[n - latency] * (1 - (mix * g[n] + (1 - mix))) * (autogain ? 1 / input : 1)
+//               (dry minus compressed; with Autogain on it gives back the Input gain like the output does)
 // Nothing in the audio path is a filter, so the only thing the plugin does to phase
 // is a pure delay. Everything else lives in the sidechain:
 //
@@ -445,6 +446,7 @@ public:
         inSmoothed = dbToGain (settings.inputDb);
         agSmoothed = autoGainTarget();
         deltaSmoothed = settings.delta ? 1.0 : 0.0;
+        deltaTrimSmoothed = deltaTrimTarget();
         meterAutoGainDb = (float) (20.0 * std::log10 (agSmoothed));
         meterSlowGr = meterFastGr = 0.0f;
         meterLoudness = meterCrest = -100.0f;
@@ -652,9 +654,15 @@ public:
             deltaSmoothed = dTarget + smoothCoeff * (deltaSmoothed - dTarget);
             if (std::abs (deltaSmoothed - dTarget) < 1.0e-9)
                 deltaSmoothed = dTarget;
+            // With Autogain on, Input is drive at constant loudness, so Delta also gives back the Input gain:
+            // it then plays at the level of the source, like the autogained output, however hard Input drives.
+            const double trimTarget = deltaTrimTarget();
+            deltaTrimSmoothed = trimTarget + smoothCoeff * (deltaTrimSmoothed - trimTarget);
+            if (std::abs (deltaTrimSmoothed - trimTarget) < 1.0e-9)
+                deltaTrimSmoothed = trimTarget;
             double kOut = kc * outSmoothed * agSmoothed;
             if (deltaSmoothed > 0.0)
-                kOut += deltaSmoothed * ((1.0 - kc) - kOut);
+                kOut += deltaSmoothed * ((1.0 - kc) * deltaTrimSmoothed - kOut);
             const float k = (float) kOut;
 
             for (int c = 0; c < numChannels; ++c)
@@ -721,6 +729,7 @@ private:
     }
 
     double autoGainTarget() const noexcept { return settings.autoGain ? measuredAutoGain() : 1.0; }
+    double deltaTrimTarget() const noexcept { return settings.autoGain ? 1.0 / dbToGain (settings.inputDb) : 1.0; }
 
     // Fast gain path: min-hold, release, two boxes and the alignment delay.
     struct FastLane
@@ -820,7 +829,7 @@ private:
     double mixSmoothed = 1.0, outSmoothed = 1.0, inSmoothed = 1.0;
 
     // autogain: running means of K-weighted energy and of energy x compression gain (dB) over active audio
-    double agIn = 0.0, agGainDb = 0.0, agSmoothed = 1.0, deltaSmoothed = 0.0;
+    double agIn = 0.0, agGainDb = 0.0, agSmoothed = 1.0, deltaSmoothed = 0.0, deltaTrimSmoothed = 1.0;
     int agCount = 0, autoGainWindow = 1, autoGainRelearn = 1, autoGainMin = 1;
 };
 

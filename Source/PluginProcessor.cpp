@@ -30,6 +30,7 @@ void DualLoudnessProcessor::prepareToPlay (double sampleRate, int)
     core.prepare (sampleRate, juce::jmax (1, getTotalNumOutputChannels()));
     inputMeter.prepare (sampleRate, 2);
     outputMeter.prepare (sampleRate, 2);
+    readout.prepare (sampleRate);
     historyBuilder.prepare (sampleRate, core.latencySamples());
     monoDelay.prepare (core.latencySamples());
     for (auto* v : { &inMag, &slowTrace, &fastTrace, &monoIn })
@@ -76,7 +77,7 @@ void DualLoudnessProcessor::run (juce::AudioBuffer<float>& buffer, const dlc::Se
         buffer.clear (c, 0, buffer.getNumSamples());
 
     core.setSettings (settings);
-    float blockSlow = 0.0f, blockFast = 0.0f, blockCrest = -100.0f;
+    float blockSlow = 0.0f, blockFast = 0.0f;
 
     // in chunks that fit the preallocated scratch, so any host block size works without allocating
     for (int start = 0; start < buffer.getNumSamples(); start += scratchSize)
@@ -113,7 +114,7 @@ void DualLoudnessProcessor::run (juce::AudioBuffer<float>& buffer, const dlc::Se
         spectrumOut.push (ch, numChannels, n);
         blockSlow = juce::jmin (blockSlow, core.meterSlowGr);
         blockFast = juce::jmin (blockFast, core.meterFastGr);
-        blockCrest = juce::jmax (blockCrest, core.meterCrest);
+        readout.add (core.meterLoudness, core.meterCrest, n);
 
         for (int i = 0; i < n; ++i)
         {
@@ -143,8 +144,8 @@ void DualLoudnessProcessor::run (juce::AudioBuffer<float>& buffer, const dlc::Se
 
     slowGr.store (blockSlow);
     fastGr.store (blockFast);
-    loudness.store (core.meterLoudness);
-    crest.store (blockCrest);
+    loudness.store (readout.loudness());
+    crest.store (readout.crest());
     autoGainDb.store (core.meterAutoGainDb);
 }
 

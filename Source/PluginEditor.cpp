@@ -23,7 +23,7 @@ juce::Rectangle<int> controlBounds (const juce::String& id)
     if (id == "slowOn")     return { 232, 6, 80, 26 };
     if (id == "slowWindow") return { 98, 240, 214, 28 };
     if (id == "fastOn")     return { 236, 6, 80, 26 };
-    if (id == "autoGain")   return { 92, 293, 70, 26 };
+    if (id == "autoGain")   return { 72, 293, 70, 26 };
     if (id == "delta")      return { 222, 293, 70, 26 };
     return {};
 }
@@ -67,7 +67,7 @@ DualLoudnessEditor::DualLoudnessEditor (DualLoudnessProcessor& p)
         { "Fast engine (crest)", "FAST", "CREST // TRANSIENTS", { 660, 288, 324, 336 } },
     };
     captions = { { "DETECTOR", { 16 + 12, 288 + 86, 96, 28 } }, { "WINDOW", { 328 + 12, 288 + 240, 86, 28 } },
-                 { "AUTOGAIN", { 16 + 12, 288 + 289, 80, 18 } }, { "DELTA", { 16 + 176, 288 + 292, 46, 28 } } };
+                 { "AUTOGAIN", { 16 + 12, 288 + 289, 80, 18 } }, { "DELTA", { 16 + 170, 288 + 292, 50, 28 } } };
     autoGainArea = { 16 + 12, 288 + 305, 80, 14 };
 
     for (auto* well : { &inWell, &grWell, &outWell })
@@ -315,6 +315,10 @@ void DualLoudnessEditor::paintStatic (juce::Graphics& g)
         g.setFont (theme::uiFont (l, l.flat() ? 9.5f : 10.0f, ! l.flat()));
         g.drawText (l.terminal() ? text.toLowerCase() + ":" : text, r, juce::Justification::centredLeft, false);
     }
+
+    // a thin rule between the AUTOGAIN and DELTA pairs, so each caption reads with its own switch
+    g.setColour (l.textDim.withAlpha (0.35f));
+    g.fillRect (juce::Rectangle<float> (16.0f + 156.0f, 288.0f + 293.0f, 1.0f, 26.0f));
 }
 
 void DualLoudnessEditor::paint (juce::Graphics& g)

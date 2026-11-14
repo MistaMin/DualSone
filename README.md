@@ -64,7 +64,7 @@ last 10 s on one dB scale).
   needle model (14 rad/s, damping 0.82) and a peak lamp that holds 3 s, then falls with a 1.6 s time constant (8.7 dB in 1.6 s).
   INPUT and OUTPUT show L (outer row) and R (inner row) with PEAK digits held 5 s; GAIN REDUCTION shows the
   slow (cyan) and fast (magenta) engines, lighting from the right.
-- **Header** readouts: loudness (the slow detector), crest and latency.
+- **Header** readouts: loudness (the slow detector, energy-averaged over the last 2 s, silence skipped), crest (the highest of the last 2 s) and latency.
 - Knob looks and positions live in `Designs/DualLoudnessComp.csv` (GoodLookinUI design format), embedded at
   build time. The meters draw their static layer once into an image, so a refresh costs well under a
   millisecond.
@@ -110,7 +110,8 @@ section contrast changes by at most 0.54 dB.
 **Delta** plays the dry signal minus the compressed one, so you hear exactly what the compression removes:
 silence below threshold, the transients the fast engine takes, the level the leveller takes. It is taken
 before Output and Autogain, so a make-up gain never leaks into it, and the compressed output plus Delta nulls
-against the delayed input (1e-7). Both switches are crossfades of the gain (20 ms), so the audio path is still
+against the delayed input (1e-7). With Autogain on, Delta also gives back the Input gain: Input is then drive
+at constant loudness, so Delta stays at the level of the source instead of getting louder as you drive. Both switches are crossfades of the gain (20 ms), so the audio path is still
 delay times gain. Both are host parameters saved with the session. Delta is a monitoring aid and defaults to
 off; host bypass glides both out and freezes the autogain measurement, so leaving bypass finds the make-up
 where it was.

@@ -6,9 +6,13 @@
   K-weighted, gated audio; the make-up shows under the switch. Steady compressed material comes out within
   0.5 LU of the input in every mode (measured 0.02 LU), and the leveller's contrast between sections is kept.
 - New **Delta**: plays only what the compression removes (dry minus compressed, before Output and Autogain).
-  Compressed + Delta nulls against the delayed input.
+  Compressed + Delta nulls against the delayed input. With Autogain on, Delta also gives back the Input
+  gain, so driving Input does not make it louder.
 - Both are crossfades of the gain, so the audio path stays delay times gain; host bypass glides them out.
   Sessions from 1.1.0 load with both off.
+- The LOUDNESS and CREST readouts are measured over the last 2 s instead of following every 400 ms window:
+  loudness is the energy mean (silence skipped), crest the highest value.
+- The AUTOGAIN and DELTA captions sit beside their own switches, with a divider between the pairs.
 
 ## 1.1.0 (2026-11-01)
 
