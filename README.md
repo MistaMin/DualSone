@@ -80,7 +80,9 @@ last 10 s on one dB scale).
 | | Mode | Parallel, Series, Fast-led or Mix (above) |
 | | Threshold | Slow engine threshold, and the floor for the fast engine (transients that stay below it are left alone) |
 | | Mix | Dry/wet. The dry path is delayed by the same latency, so parallel compression is phase-coherent |
-| | Output | Output gain |
+| | Output | Output gain (after Autogain, so it stays a trim) |
+| | Autogain | Makes the output as loud as the input, measured in LU (below) |
+| | Delta | Plays only what the compression takes away (below) |
 | Slow | Ratio, Attack, Release | Leveller ratio and one-pole ballistics (50 ms – 5 s, 100 ms – 10 s) |
 | | Window | 200 ms (fast loudness), 400 ms (momentary, the default) or 3 s (short-term). 200 ms still follows loudness, not single hits (hearing integrates over roughly 100-200 ms; the fast engine works on 5 ms), so the engines keep separate jobs; it hears a change sooner, which matters most with a short Slow Attack |
 | Fast | Crest | How far (dB) a transient may stand above the loudness before it is compressed |
@@ -88,6 +90,30 @@ last 10 s on one dB scale).
 | | Attack | Length of the symmetric gain ramp (0.5 – 30 ms) |
 | | Release | Recovery after the hold (5 ms – 1 s) |
 | | Lookahead | 100 %: gain is fully down when the transient plays. 0 %: the ramp starts as the transient plays, so the attack passes through (classic compressor feel). The envelope keeps its shape; only its position moves |
+
+### Autogain and Delta
+
+**Autogain** matches the output's loudness to the input's (before Input gain), so you can judge the compression
+at equal loudness instead of hearing "louder is better". It is measured in loudness units, not RMS: the audio
+the gain acts on is K-weighted (BS.1770: the ear's lower sensitivity below ~100 Hz and the head's +4 dB
+presence lift above ~2 kHz) and gated like the leveller (silence and pauses are not measured, so it holds instead of
+swelling). Flat RMS lets bass energy decide the make-up, which the ear does not. The compression's gain is
+averaged in dB, weighted by that loudness. A power average would let a moment of little compression dominate:
+one uncompressed second outweighs 25 seconds 14 dB down. The average favours recent audio (its mean age is a
+fifth of the programme heard so far, up to a 10 s memory), so it is right within a second of playback and slow enough to make up the average reduction
+without undoing the leveller's work between sections. Moving any setting that changes the compression cuts the
+memory to 0.5 s, so the make-up follows a knob within a few seconds. It applies up to ±24 dB and glides like
+Output. The amount it applies shows under the AUTOGAIN caption. Measured: steady compressed noise comes out within
+0.02 LU of the input (BS.1770 integrated) in every mode; with 4 s loud and quiet sections the leveller's
+section contrast changes by at most 0.54 dB.
+
+**Delta** plays the dry signal minus the compressed one, so you hear exactly what the compression removes:
+silence below threshold, the transients the fast engine takes, the level the leveller takes. It is taken
+before Output and Autogain, so a make-up gain never leaks into it, and the compressed output plus Delta nulls
+against the delayed input (1e-7). Both switches are crossfades of the gain (20 ms), so the audio path is still
+delay times gain. Both are host parameters saved with the session. Delta is a monitoring aid and defaults to
+off; host bypass glides both out and freezes the autogain measurement, so leaving bypass finds the make-up
+where it was.
 
 Latency is constant at 45 ms (2160 samples at 48 kHz) and is reported to the host. Attack,
 Lookahead and Mode changes glide, so they can be automated without clicks.

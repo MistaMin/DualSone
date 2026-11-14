@@ -55,11 +55,15 @@ void DualLoudnessProcessor::processBlockBypassed (juce::AudioBuffer<float>& buff
 {
     // Bypass keeps the reported latency, so the host's compensation still lines up (JUCE's default
     // passes the audio undelayed, 45 ms early). It crossfades to the delayed dry signal over 20 ms, and
-    // the detectors keep running so leaving bypass starts from a settled state.
+    // the detectors keep running so leaving bypass starts from a settled state. Autogain and Delta glide
+    // out too; the autogain measurement is frozen, so leaving bypass finds it where it was.
     auto settings = reader.read();
     settings.mix = 0.0f;
     settings.outputDb = 0.0f;
     settings.inputDb = 0.0f;
+    settings.autoGain = false;
+    settings.delta = false;
+    settings.learnAutoGain = false;
     run (buffer, settings);
 }
 
@@ -141,6 +145,7 @@ void DualLoudnessProcessor::run (juce::AudioBuffer<float>& buffer, const dlc::Se
     fastGr.store (blockFast);
     loudness.store (core.meterLoudness);
     crest.store (blockCrest);
+    autoGainDb.store (core.meterAutoGainDb);
 }
 
 juce::AudioProcessorEditor* DualLoudnessProcessor::createEditor()

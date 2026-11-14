@@ -39,6 +39,7 @@ public:
 
     // Meters for the editor (audio thread writes, message thread reads).
     std::atomic<float> slowGr { 0.0f }, fastGr { 0.0f }, loudness { -100.0f }, crest { -100.0f };
+    std::atomic<float> autoGainDb { 0.0f };   // the autogain applied now (0 dB when off)
 
     // Input and output levels per channel (ArcVu ballistics): VU reading, peak lamp, held PEAK number.
     struct Levels { std::atomic<float> vu[2], peak[2], value[2]; };

@@ -146,6 +146,63 @@ int main (int argc, char* argv[])
                    + " samples; largest step " + juce::String (worstJump, 3) + " vs signal " + juce::String (signalJump, 3));
     }
 
+    // Autogain and Delta under host bypass: both glide out, so bypass is still the exact delayed input, and the
+    // autogain measurement is frozen, so leaving bypass finds the make-up where it was.
+    {
+        auto agOwner = std::make_unique<DualLoudnessProcessor>();   // on the heap, as in a host (265 KB each)
+        auto& ag = *agOwner;
+        ag.setPlayConfigDetails (2, 2, 48000.0, 512);
+        ag.prepareToPlay (48000.0, 512);
+        auto setParam = [&ag] (const char* id, float value)
+        {
+            auto* param = ag.state.getParameter (id);
+            param->setValueNotifyingHost (param->convertTo0to1 (value));
+        };
+        setParam ("threshold", -35.0f);
+        setParam ("autoGain", 1.0f);
+        const int latency = ag.getLatencySamples();
+        juce::Random noise (5);
+        std::vector<float> in, out;
+        juce::AudioBuffer<float> b (2, 512);
+        juce::MidiBuffer m;
+        float madeUp = 0.0f, afterBypass = 0.0f, deltaPeak = 0.0f;
+        for (int i = 0; i < 700; ++i)
+        {
+            if (i == 300)
+                setParam ("delta", 1.0f);
+            for (int n = 0; n < 512; ++n)
+            {
+                const float v = (noise.nextFloat() * 2.0f - 1.0f) * 0.4f;
+                b.setSample (0, n, v);
+                b.setSample (1, n, v);
+                in.push_back (v);
+            }
+            const bool bypassed = i >= 400 && i < 600;
+            if (bypassed)
+                ag.processBlockBypassed (b, m);
+            else
+                ag.processBlock (b, m);
+            if (i == 399)
+                madeUp = ag.autoGainDb.load();
+            if (i > 320 && i < 400)
+                deltaPeak = juce::jmax (deltaPeak, b.getMagnitude (0, 0, 512));
+            for (int n = 0; n < 512; ++n)
+                out.push_back (b.getSample (0, n));
+        }
+        setParam ("delta", 0.0f);
+        b.clear();
+        ag.processBlock (b, m);
+        ag.processBlock (b, m);
+        afterBypass = ag.autoGainDb.load();   // silence: frozen, so this is the make-up bypass found
+        bool exact = true;
+        for (size_t n = 590 * 512; n < 600 * 512; ++n)
+            exact = exact && juce::exactlyEqual (out[n], in[n - (size_t) latency]);
+        check (madeUp > 3.0f && deltaPeak > 0.01f && exact && std::abs (afterBypass - madeUp) < 0.5f,
+               "Autogain and Delta: bypass is the exact delayed input, and leaves the autogain measurement where it was",
+               "make-up " + juce::String (madeUp, 2) + " dB before bypass, " + juce::String (afterBypass, 2) + " dB after; delta peak "
+                   + juce::String (deltaPeak, 3) + (exact ? "; bypass exact" : "; bypass NOT exact"));
+    }
+
     // Realtime safety: no allocation or free inside processBlock / processBlockBypassed, steady state and while
     // parameters (including the slow window and the attack, which resize running windows) change.
     {
@@ -387,6 +444,30 @@ int main (int argc, char* argv[])
                "input " + juce::String (input, 2) + " dB, threshold " + juce::String (threshold, 2));
     }
 
+    // Sessions saved by 1.1.0 (no Autogain or Delta) load with both off, whatever the instance had.
+    {
+        auto oldOwner = std::make_unique<DualLoudnessProcessor>();   // on the heap, as in a host (265 KB each)
+        juce::MemoryBlock blob;
+        oldOwner->getStateInformation (blob);
+        auto xml = juce::AudioProcessor::getXmlFromBinary (blob.getData(), (int) blob.getSize());
+        for (auto* e = xml->getFirstChildElement(); e != nullptr;)
+        {
+            auto* next = e->getNextElement();
+            if (e->getStringAttribute ("id") == "autoGain" || e->getStringAttribute ("id") == "delta")
+                xml->removeChildElement (e, true);
+            e = next;
+        }
+        juce::MemoryBlock v110;
+        juce::AudioProcessor::copyXmlToBinary (*xml, v110);
+        auto loadedOwner = std::make_unique<DualLoudnessProcessor>();   // on the heap, as in a host (265 KB each)
+        auto& loaded = *loadedOwner;
+        for (auto* id : { "autoGain", "delta" })
+            loaded.state.getParameter (id)->setValueNotifyingHost (1.0f);
+        loaded.setStateInformation (v110.getData(), (int) v110.getSize());
+        const bool off = loaded.state.getRawParameterValue ("autoGain")->load() < 0.5f && loaded.state.getRawParameterValue ("delta")->load() < 0.5f;
+        check (off, "a 1.1.0 session loads with Autogain and Delta off");
+    }
+
     // Random parameter states set mid-stream (host automation, a test suite's random states): the output
     // must stay finite and audible, and no state may stick after the values change.
     {
@@ -413,7 +494,8 @@ int main (int argc, char* argv[])
             for (auto* param : fuzz.getParameters())
             {
                 const auto name = param->getName (64).toLowerCase();
-                if (! (name.contains ("mix") || name.contains ("output") || name.contains ("bypass")))
+                // Delta plays only what is taken away, so it is rightly silent when a state compresses nothing.
+                if (! (name.contains ("mix") || name.contains ("output") || name.contains ("bypass") || name.contains ("delta")))
                     param->setValueNotifyingHost (values.nextFloat());
             }
             bool stateFinite = true;

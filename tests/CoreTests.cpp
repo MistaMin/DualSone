@@ -212,6 +212,40 @@ double thdN (const std::vector<float>& y, double f)
     return 10.0 * std::log10 (res / fund + 1e-30);
 }
 
+// BS.1770-4 integrated loudness (400 ms blocks, 75 % overlap, -70 LUFS absolute and -10 LU relative gates)
+// of samples [a, b), measured independently of the core so autogain is checked against the standard.
+double integratedLufs (const std::vector<float>& l, const std::vector<float>& r, size_t a, size_t b)
+{
+    dlc::KWeighting kl, kr;
+    kl.prepare (fs);
+    kr.prepare (fs);
+    std::vector<double> e;
+    for (size_t i = a; i < b; ++i)
+    {
+        const double x = kl.process (l[i]), y = kr.process (r[i]);
+        e.push_back (x * x + y * y);
+    }
+    const size_t block = (size_t) (0.4 * fs), hop = block / 4;
+    std::vector<double> blocks;
+    for (size_t s = (size_t) (0.5 * fs); s + block <= e.size(); s += hop)   // skip the filters' first 0.5 s
+    {
+        double sum = 0.0;
+        for (size_t i = s; i < s + block; ++i)
+            sum += e[i];
+        blocks.push_back (sum / (double) block);
+    }
+    auto lufs = [] (double ms) { return -0.691 + 10.0 * std::log10 (ms + 1e-30); };
+    auto gatedMean = [&] (double gate)
+    {
+        double sum = 0.0;
+        int count = 0;
+        for (double m : blocks)
+            if (lufs (m) > gate) { sum += m; ++count; }
+        return count > 0 ? sum / count : 0.0;
+    };
+    return lufs (gatedMean (lufs (gatedMean (-70.0)) - 10.0));
+}
+
 const dlc::Mode allModes[] = { dlc::Mode::parallel, dlc::Mode::series, dlc::Mode::fastLed, dlc::Mode::mix };
 const char* modeName (dlc::Mode m)
 {
@@ -884,6 +918,218 @@ int main()
             const bool silentFloor = m.vuDb (1) <= -150.0f && m.peakDb (1) <= -150.0f && std::isfinite (m.vuDb (1));
             check (silentFloor && m.vuDb (0) > -10.0f, "silence reads the floor (never NaN); channels are metered independently (loud L, silent R)",
                    fmt ("L %.1f dB, R %.0f dB", m.vuDb (0), m.vuDb (1)));
+        }
+    }
+
+    // ---------------------------------------------------------------- autogain and delta
+    {
+        // Noise with a loud and a quiet section, compressed by both engines.
+        auto programme = [] (size_t seconds)
+        {
+            auto s = noise ((size_t) fs * seconds, -12.0, 7);
+            for (size_t i = 0; i < s.size(); ++i)
+                if ((i / (size_t) (4 * fs)) % 2 == 1)
+                {
+                    s.l[i] *= 0.3f;
+                    s.r[i] *= 0.3f;
+                }
+            return s;
+        };
+        auto compressing = [] (dlc::Mode m)
+        {
+            dlc::Settings s;
+            s.mode = m;
+            s.thresholdDb = -30.0f;
+            s.slowRatio = 4.0f;
+            s.fastCrestDb = 3.0f;
+            return s;
+        };
+        // Steady material: the output's integrated loudness matches the input's, in every mode.
+        {
+            const auto steady = noise ((size_t) fs * 20, -12.0, 7);
+            const size_t from = (size_t) (6 * fs), to = steady.size();
+            double worstLu = 0.0, worstOff = 0.0;
+            std::string perMode;
+            for (auto m : allModes)
+            {
+                auto s = compressing (m);
+                const auto off = run (steady, s);
+                s.autoGain = true;
+                const auto on = run (steady, s);
+                const auto lat = (size_t) on.latency;
+                const double lin = integratedLufs (steady.l, steady.r, from - lat, to - lat);
+                const double d = integratedLufs (on.l, on.r, from, to) - lin;
+                worstLu = std::max (worstLu, std::abs (d));
+                worstOff = std::max (worstOff, lin - integratedLufs (off.l, off.r, from, to));
+                perMode += std::string (modeName (m)) + fmt (" %+.2f ", d);
+            }
+            check (worstLu < 0.5 && worstOff > 10.0, "autogain: steady compressed output is as loud as the input (BS.1770 integrated), every mode",
+                   perMode + fmt ("LU (without autogain up to %.1f dB quieter)", worstOff));
+        }
+
+        // Loud and quiet sections: autogain makes up the average, it does not undo the leveller's work between them.
+        const auto in = programme (32);
+        const size_t from = (size_t) (8 * fs), to = in.size();
+        {
+            double worstContrast = 0.0, worstLu = 0.0;
+            for (auto m : allModes)
+            {
+                auto s = compressing (m);
+                const auto off = run (in, s);
+                s.autoGain = true;
+                const auto on = run (in, s);
+                const auto lat = (size_t) on.latency;
+                // sections 16-20 s (loud) and 20-24 s (quiet), skipping each section's first second
+                auto contrast = [&] (const Run& r)
+                {
+                    return integratedLufs (r.l, r.r, (size_t) (17 * fs) + lat, (size_t) (20 * fs) + lat)
+                         - integratedLufs (r.l, r.r, (size_t) (21 * fs) + lat, (size_t) (24 * fs) + lat);
+                };
+                worstContrast = std::max (worstContrast, std::abs (contrast (on) - contrast (off)));
+                worstLu = std::max (worstLu, std::abs (integratedLufs (on.l, on.r, from, to) - integratedLufs (in.l, in.r, from - lat, to - lat)));
+            }
+            check (worstContrast < 1.0 && worstLu < 1.0, "autogain on 4 s loud/quiet sections: keeps the leveller's contrast, matches integrated loudness",
+                   fmt ("contrast changed by at most %.2f dB, integrated within %.2f LU", worstContrast, worstLu));
+        }
+
+        // Input gain drives the compressor; autogain matches the loudness of what came in, before Input.
+        {
+            auto s = compressing (dlc::Mode::parallel);
+            s.autoGain = true;
+            s.inputDb = 12.0f;
+            dlc::DualLoudnessCore core;
+            core.setSettings (s);
+            core.prepare (fs, 2);
+            Run r;
+            r.l = in.l;
+            r.r = in.r;
+            for (size_t start = 0; start < in.size(); start += 256)
+            {
+                const int len = (int) std::min ((size_t) 256, in.size() - start);
+                float* ch[2] = { r.l.data() + start, r.r.data() + start };
+                core.applyInputGain (ch, 2, len);
+                core.process (ch, 2, len);
+            }
+            const int lat = core.latencySamples();
+            const double d = integratedLufs (r.l, r.r, from, to) - integratedLufs (in.l, in.r, from - (size_t) lat, to - (size_t) lat);
+            check (std::abs (d) < 0.5, "autogain with +12 dB Input: output matches the loudness before Input", fmt ("%.2f LU", d));
+        }
+
+        // Nothing compressed: autogain on leaves the output a bit-exact delayed input.
+        {
+            auto s = quiet();
+            s.autoGain = true;
+            const auto in2 = noise ((size_t) fs * 3, -20.0, 3);
+            const auto r = run (in2, s);
+            double maxErr = 0.0;
+            for (size_t i = (size_t) r.latency; i < in2.size(); ++i)
+                maxErr = std::max (maxErr, (double) std::abs (r.l[i] - in2.l[i - (size_t) r.latency]));
+            check (maxErr == 0.0, "autogain on, nothing compressed: output is still a bit-exact delayed input", fmt ("max error %.3g", maxErr));
+        }
+
+        // Pauses and breaks: the measurement is gated, so autogain holds instead of swelling in the silence.
+        {
+            auto s = compressing (dlc::Mode::parallel);
+            s.autoGain = true;
+            auto withGap = noise ((size_t) fs * 20, -12.0, 9);
+            for (size_t i = (size_t) (10 * fs); i < (size_t) (15 * fs); ++i)
+                withGap.l[i] = withGap.r[i] = 0.0f;
+            std::vector<float> agDb;
+            dlc::DualLoudnessCore core;
+            core.setSettings (s);
+            core.prepare (fs, 2);
+            auto copy = withGap;
+            for (size_t start = 0; start < copy.size(); start += 480)
+            {
+                float* ch[2] = { copy.l.data() + start, copy.r.data() + start };
+                core.process (ch, 2, (int) std::min ((size_t) 480, copy.size() - start));
+                agDb.push_back (core.meterAutoGainDb);
+            }
+            auto at = [&] (double t) { return agDb[(size_t) (t * fs / 480.0)]; };
+            const float before = at (9.9), inGap = at (14.9), after = at (16.0);
+            check (before > 3.0f && std::abs (inGap - before) < 0.1f && std::abs (after - before) < 0.5f,
+                   "autogain holds through a 5 s pause (no swell in the silence)", fmt ("%.2f dB before, %.2f in the gap, %.2f after", before, inGap, after));
+        }
+
+        // A threshold move is followed within seconds, although the average otherwise spans 10 s: 6 s after the move
+        // (the leveller is still letting go, release 2.5 s) the make-up is within 1 dB of the reduction applied then.
+        {
+            auto s = compressing (dlc::Mode::parallel);
+            s.autoGain = true;
+            const auto steady = noise ((size_t) fs * 30, -12.0, 11);
+            float before = 0.0f, after = 0.0f;
+            const auto r = run (steady, s, 480, [&] (dlc::DualLoudnessCore& core, size_t start)
+            {
+                if (start == (size_t) (20 * fs))
+                {
+                    before = core.meterAutoGainDb;
+                    auto t = s;
+                    t.thresholdDb = -20.0f;
+                    core.setSettings (t);
+                }
+                if (start == (size_t) (26 * fs))
+                    after = core.meterAutoGainDb;
+            });
+            auto reduction = [&] (double t)   // mean reduction over the 0.5 s before t
+            {
+                double sum = 0.0;
+                const size_t a0 = (size_t) ((t - 0.5) * fs), a1 = (size_t) (t * fs);
+                for (size_t i = a0; i < a1; ++i)
+                    sum += r.gS[i] + r.gF[i];
+                return -sum / (double) (a1 - a0);
+            };
+            const double was = reduction (20.0), now = reduction (26.0);
+            check (std::abs (before - was) < 1.0 && was - now > 2.0 && std::abs (after - now) < 1.0,
+                   "autogain follows a threshold change: within 1 dB of the reduction 6 s later",
+                   fmt ("reduction %.2f -> %.2f dB, make-up %.2f -> ", was, now, before) + fmt ("%.2f dB", after));
+        }
+
+        // Delta: what the compression takes away. Compressed + delta nulls against the delayed input; below
+        // threshold delta is exact silence; Output and Autogain do not leak into it.
+        {
+            auto s = compressing (dlc::Mode::parallel);
+            s.mix = 0.7f;
+            const auto wet = run (in, s);
+            s.delta = true;
+            const auto delta = run (in, s);
+            s.outputDb = 6.0f;
+            s.autoGain = true;
+            const auto deltaTrimmed = run (in, s);
+            const auto lat = (size_t) wet.latency;
+            double nullErr = 0.0, trimErr = 0.0, deltaPeak = 0.0;
+            for (size_t i = lat + (size_t) fs; i < in.size(); ++i)
+            {
+                nullErr = std::max (nullErr, (double) std::abs (wet.l[i] + delta.l[i] - in.l[i - lat]));
+                trimErr = std::max (trimErr, (double) std::abs (deltaTrimmed.l[i] - delta.l[i]));
+                deltaPeak = std::max (deltaPeak, (double) std::abs (delta.l[i]));
+            }
+            auto q = quiet();
+            q.delta = true;
+            const auto silent = run (noise ((size_t) fs, -20.0, 5), q);
+            double silentPeak = 0.0;
+            for (float v : silent.l)
+                silentPeak = std::max (silentPeak, (double) std::abs (v));
+            check (nullErr < 1.0e-6 && deltaPeak > 0.05 && trimErr < 1.0e-6 && silentPeak == 0.0,
+                   "delta: compressed + delta = delayed input; silent when nothing is compressed; Output and Autogain stay out",
+                   fmt ("null %.2g, peak %.3f, trim leak %.2g", nullErr, deltaPeak, trimErr));
+        }
+
+        // Toggling Delta and Autogain mid-stream glides (no click).
+        {
+            auto s = compressing (dlc::Mode::parallel);
+            const auto tone = sine ((size_t) fs * 6, 100.0, -12.0);
+            const auto r = run (tone, s, 256, [&] (dlc::DualLoudnessCore& core, size_t start)
+            {
+                auto t = s;
+                t.autoGain = start >= (size_t) (2 * fs);
+                t.delta = start >= (size_t) (4 * fs) && start < (size_t) (5 * fs);
+                core.setSettings (t);
+            });
+            float maxStep = 0.0f;
+            for (size_t i = (size_t) fs; i < r.l.size(); ++i)
+                maxStep = std::max (maxStep, std::abs (r.l[i] - r.l[i - 1]));
+            // A 100 Hz sine at -12 dBFS moves at most 0.25 * 2 pi 100 / 48000 = 0.0033 per sample before make-up.
+            check (maxStep < 0.012f, "switching Autogain and Delta mid-stream glides without a click", fmt ("largest sample step %.4f", maxStep));
         }
     }
 

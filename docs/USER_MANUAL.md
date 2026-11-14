@@ -13,7 +13,7 @@ DualSone is a dual-engine loudness compressor by OpenGrid. One engine levels the
 3. Set **Threshold** to about the loudness you want to keep (the LOUDNESS readout in the header shows what is playing now). Everything louder than the threshold is brought down.
 4. Leave **Mode** on **Parallel** to begin with: the slow engine levels the loudness and the fast engine tames peaks.
 5. Watch the **GAIN REDUCTION** meter: the cyan row is the slow engine, the magenta row is the fast engine. A few dB on each is a gentle, natural setting.
-6. Use **Output** to match the level when you compare with bypass.
+6. Switch on **Autogain** to compare with bypass at the same loudness, or use **Output** to match the level by hand. Switch on **Delta** to hear only what the compression takes away.
 
 > **Tip.** DualSone has a constant latency of 45 ms, reported to the host. Hosts with delay compensation keep everything in time, and bypass keeps the same delay, so switching it never moves the track.
 
@@ -71,7 +71,9 @@ The window has three rows: the header, the meters, and the controls in three sec
 - **Detector**: **LUFS** (K-weighted, how loud it sounds, the default) or **RMS** (flat, every frequency counts the same).
 - **Threshold** (LUFS): the slow engine's threshold, and the floor for the fast engine: transients that stay below it are left alone.
 - **Mix**: blends the compressed and the dry signal. The dry signal is delayed by the same 45 ms, so parallel compression is phase-coherent and never combs.
-- **Output**: output gain after compression.
+- **Output**: output gain after compression (and after Autogain, so it stays a trim).
+- **Autogain**: makes the output as loud as the input (before Input), measured in loudness units (LU) the way BS.1770 measures loudness, so you compare the compression at equal loudness. The make-up it applies shows under its caption. It learns within a second of playback, holds through pauses, follows a knob move within a few seconds, and averages over up to 10 s, so it makes up the average reduction without undoing the leveller's work between quiet and loud sections. With Autogain on, **Input** sets how hard you drive the compressor without changing the output loudness.
+- **Delta**: plays only what the compression removes (the dry signal minus the compressed one), before Output and Autogain. Below the threshold it is silent. Use it to hear which transients the fast engine takes and how much level the leveller takes; switch it off before you render.
 
 Threshold, Input, Output, Crest and both Ratios move in whole steps (1 dB, 1:1). Times show at most three digits: they switch to seconds from 1000 ms and to microseconds below 1 ms. You can type values with units, for example `2.5 s` or `500 us`.
 

@@ -59,7 +59,7 @@ private:
     ArcWell inWell { "INPUT", -40.0f, 4.0f, false, "PEAK", { -40, -30, -20, -12, -6, 0, 4 } };
     ArcWell grWell { "GAIN REDUCTION", -24.0f, 0.0f, true, "GR", { -24, -18, -12, -9, -6, -3, 0 } };
     ArcWell outWell { "OUTPUT", -40.0f, 4.0f, false, "PEAK", { -40, -30, -20, -12, -6, 0, 4 } };
-    juce::Rectangle<int> header, readoutArea;   // only the readouts repaint at 30 Hz
+    juce::Rectangle<int> header, readoutArea, autoGainArea;   // only the readouts repaint at 30 Hz
 
     WaterfallPanel waterfall;                          // declared before the window, destroyed after it
     std::unique_ptr<WaterfallWindow> waterfallWindow;
@@ -74,7 +74,8 @@ private:
     // display state (message thread only)
     float shownSlow = 0.0f, shownFast = 0.0f, deepSlow = 0.0f, deepFast = 0.0f;
     int deepSlowAge = 0, deepFastAge = 0;
-    float loudness = -200.0f, crest = 0.0f;
+    float loudness = -200.0f, crest = 0.0f, autoGain = 0.0f;
+    bool autoGainShownOn = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DualLoudnessEditor)
 };

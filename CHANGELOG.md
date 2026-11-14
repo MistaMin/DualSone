@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- New **Autogain**: matches the output's loudness to the input's (before Input gain), measured in LU on
+  K-weighted, gated audio; the make-up shows under the switch. Steady compressed material comes out within
+  0.5 LU of the input in every mode (measured 0.02 LU), and the leveller's contrast between sections is kept.
+- New **Delta**: plays only what the compression removes (dry minus compressed, before Output and Autogain).
+  Compressed + Delta nulls against the delayed input.
+- Both are crossfades of the gain, so the audio path stays delay times gain; host bypass glides them out.
+  Sessions from 1.1.0 load with both off.
+
 ## 1.1.0 (2026-11-01)
 
 - New **Input** gain (-24 to +24 dB) at the start of the signal path, before the meters and detectors.

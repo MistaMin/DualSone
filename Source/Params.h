@@ -46,6 +46,10 @@ inline const std::vector<Def>& all()
 
         // Added in 1.0.1, at the end so existing parameter order and sessions are unchanged.
         { "input",         "Input",           "Main", Kind::Float,  -24, 24, 0, 0, "dB" },
+
+        // Added in 1.2.0, at the end for the same reason.
+        { "autoGain",      "Autogain",        "Main", Kind::Bool,   0, 1, 0, 0, "" },
+        { "delta",         "Delta",           "Main", Kind::Bool,   0, 1, 0, 0, "" },
     };
     return defs;
 }
@@ -156,6 +160,8 @@ dlc::Settings toSettings (Getter&& v)
     s.fastAttackMs    = v ("fastAttack");
     s.fastReleaseMs   = v ("fastRelease");
     s.lookahead       = v ("fastLookahead") * 0.01f;
+    s.autoGain        = v ("autoGain") > 0.5f;
+    s.delta           = v ("delta") > 0.5f;
     return s;
 }
 

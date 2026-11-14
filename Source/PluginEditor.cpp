@@ -23,6 +23,8 @@ juce::Rectangle<int> controlBounds (const juce::String& id)
     if (id == "slowOn")     return { 232, 6, 80, 26 };
     if (id == "slowWindow") return { 98, 240, 214, 28 };
     if (id == "fastOn")     return { 236, 6, 80, 26 };
+    if (id == "autoGain")   return { 92, 293, 70, 26 };
+    if (id == "delta")      return { 222, 293, 70, 26 };
     return {};
 }
 
@@ -64,7 +66,9 @@ DualLoudnessEditor::DualLoudnessEditor (DualLoudnessProcessor& p)
         { "Slow engine (loudness)", "SLOW", "LOUDNESS LEVELLER", { 328, 288, 320, 336 } },
         { "Fast engine (crest)", "FAST", "CREST // TRANSIENTS", { 660, 288, 324, 336 } },
     };
-    captions = { { "DETECTOR", { 16 + 12, 288 + 86, 96, 28 } }, { "WINDOW", { 328 + 12, 288 + 240, 86, 28 } } };
+    captions = { { "DETECTOR", { 16 + 12, 288 + 86, 96, 28 } }, { "WINDOW", { 328 + 12, 288 + 240, 86, 28 } },
+                 { "AUTOGAIN", { 16 + 12, 288 + 289, 80, 18 } }, { "DELTA", { 16 + 176, 288 + 292, 46, 28 } } };
+    autoGainArea = { 16 + 12, 288 + 305, 80, 14 };
 
     for (auto* well : { &inWell, &grWell, &outWell })
         addAndMakeVisible (*well);
@@ -376,6 +380,12 @@ void DualLoudnessEditor::paint (juce::Graphics& g)
         }
         x += 150.0f;
     }
+
+    // the make-up autogain is applying now, under its caption
+    g.setColour (paramOn ("autoGain") ? l.main : l.textDim);
+    g.setFont (l.terminal() ? theme::mono (10.0f) : theme::uiFont (l, 9.5f));
+    g.drawText ((autoGain >= 0.05f ? "+" : "") + juce::String (std::abs (autoGain) < 0.05f ? 0.0f : autoGain, 1) + " dB",
+                autoGainArea, juce::Justification::centredLeft, false);
 }
 
 void DualLoudnessEditor::timerCallback()
@@ -418,6 +428,14 @@ void DualLoudnessEditor::timerCallback()
         loudness = newLoudness;
         crest = newCrest;
         repaint (readoutArea);
+    }
+    const float newAutoGain = owner.autoGainDb.load();
+    const bool autoGainOn = paramOn ("autoGain");
+    if (std::abs (newAutoGain - autoGain) >= 0.05f || autoGainOn != autoGainShownOn)
+    {
+        autoGain = newAutoGain;
+        autoGainShownOn = autoGainOn;
+        repaint (autoGainArea);
     }
 
     updateWaterfall();
