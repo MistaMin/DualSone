@@ -1,0 +1,47 @@
+PASS     loads DualSone, 20 parameters
+PASS     finite output peak -5.6 dBFS
+PASS     not silent rms -16.6 dBFS
+PASS     deterministic render repeat differs by -240.0 dB
+SKIPPED  editor opens visual checks disabled
+  Detector                         audio=ok       visual=-
+  Mode                             audio=ok       visual=-
+  Threshold                        audio=ok       visual=-
+  Mix                              audio=ok       visual=-
+  Output                           audio=ok       visual=-
+  Slow On                          audio=ok       visual=-
+  Slow Ratio                       audio=ok       visual=-
+  Slow Attack                      audio=ok       visual=-
+  Slow Release                     audio=ok       visual=-
+  Slow Window                      audio=ok       visual=-
+  Fast On                          audio=ok       visual=-
+  Fast Crest                       audio=ok       visual=-
+  Fast Ratio                       audio=ok       visual=-
+  Fast Attack                      audio=ok       visual=-
+  Fast Release                     audio=ok       visual=-
+  Fast Lookahead                   audio=ok       visual=-
+  Input                            audio=ok       visual=-
+  Autogain                         audio=ok       visual=-
+  Delta                            audio=ok       visual=-
+  Bypass                           audio=ok       visual=-
+PASS     every parameter changes the sound 
+Traceback (most recent call last):
+  File "/Volumes/Developer/Dev Projects/plugin-qa-skills/skills/plugin-daw-test/scripts/og9_qa.py", line 227, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/Volumes/Developer/Dev Projects/plugin-qa-skills/skills/plugin-daw-test/scripts/og9_qa.py", line 223, in main
+    return suite(args)
+  File "/Volumes/Developer/Dev Projects/plugin-qa-skills/skills/plugin-daw-test/scripts/og9_qa.py", line 176, in suite
+    code = rq.suite(args)
+  File "/Volumes/Developer/Dev Projects/plugin-qa-skills/skills/plugin-daw-test/scripts/reaper_qa.py", line 647, in suite
+    b.call("render", seconds=0.01, name="flush")
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Volumes/Developer/Dev Projects/plugin-qa-skills/skills/plugin-daw-test/scripts/og9_qa.py", line 157, in call
+    return {"file": merge_stereo(r["left"], r["right"], os.path.join(self.dir, args["name"] + ".wav"))}
+                    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Volumes/Developer/Dev Projects/plugin-qa-skills/skills/plugin-daw-test/scripts/og9_qa.py", line 135, in merge_stereo
+    sr, (l,) = rq.read_wav(left)
+               ~~~~~~~~~~~^^^^^^
+  File "/Volumes/Developer/Dev Projects/plugin-qa-skills/skills/plugin-daw-test/scripts/reaper_qa.py", line 306, in read_wav
+    with open(path, "rb") as f:
+         ~~~~^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/marcosdeida/orca/workspaces/DualLoudnessComp/Autogain-for-DualSone-and-Delta-mode/qa/2026-11-14-autogain-og9/opengrid9-vst3/session/interchange/session/audiofiles/flush%L.wav'

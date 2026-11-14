@@ -1,0 +1,8 @@
+    Start 1: core
+1/2 Test #1: core .............................   Passed   19.83 sec
+    Start 2: plugin
+2/2 Test #2: plugin ...........................   Passed    5.46 sec
+
+100% tests passed out of 2
+
+Total Test time (real) =  25.30 sec

@@ -1,0 +1,29 @@
+PASS     loads DualSone, 20 parameters
+PASS     finite output peak -5.6 dBFS
+PASS     not silent rms -16.6 dBFS
+FAIL     deterministic render repeat differs by -2.6 dB
+SKIPPED  editor opens visual checks disabled
+  Detector                         audio=skipped (render not deterministic) visual=-
+  Mode                             audio=skipped (render not deterministic) visual=-
+  Threshold                        audio=skipped (render not deterministic) visual=-
+  Mix                              audio=skipped (render not deterministic) visual=-
+  Output                           audio=skipped (render not deterministic) visual=-
+  Slow On                          audio=skipped (render not deterministic) visual=-
+  Slow Ratio                       audio=skipped (render not deterministic) visual=-
+  Slow Attack                      audio=skipped (render not deterministic) visual=-
+  Slow Release                     audio=skipped (render not deterministic) visual=-
+  Slow Window                      audio=skipped (render not deterministic) visual=-
+  Fast On                          audio=skipped (render not deterministic) visual=-
+  Fast Crest                       audio=skipped (render not deterministic) visual=-
+  Fast Ratio                       audio=skipped (render not deterministic) visual=-
+  Fast Attack                      audio=skipped (render not deterministic) visual=-
+  Fast Release                     audio=skipped (render not deterministic) visual=-
+  Fast Lookahead                   audio=skipped (render not deterministic) visual=-
+  Input                            audio=skipped (render not deterministic) visual=-
+  Autogain                         audio=skipped (render not deterministic) visual=-
+  Delta                            audio=skipped (render not deterministic) visual=-
+  Bypass                           audio=skipped (render not deterministic) visual=-
+PASS     every parameter changes the sound 
+FAIL     state survives save and reopen Threshold (0.87 -> 0.875), Output (0.61 -> 0.604167), Slow Ratio (0.35 -> 0.427414), Fast Crest (0.2 -> 0.208333), Fast Ratio (0.57 -> 0.557041), Input (0.05 -> 0.0416667)
+PASS     editor reopens 5 close/open cycles
+report: /Users/marcosdeida/orca/workspaces/DualLoudnessComp/Autogain-for-DualSone-and-Delta-mode/qa/2026-11-14-autogain-og9/opengrid9-vst3/report.md

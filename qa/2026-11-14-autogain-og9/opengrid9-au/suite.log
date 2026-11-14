@@ -1,0 +1,28 @@
+PASS     loads DualSone, 19 parameters
+PASS     finite output peak -5.6 dBFS
+PASS     not silent rms -16.6 dBFS
+PASS     deterministic render repeat differs by -240.0 dB
+SKIPPED  editor opens visual checks disabled
+  Mix                              audio=ok       visual=-
+  Mode                             audio=ok       visual=-
+  Delta                            audio=ok       visual=-
+  Slow Window                      audio=ok       visual=-
+  Input                            audio=ok       visual=-
+  Fast Attack                      audio=ok       visual=-
+  Threshold                        audio=ok       visual=-
+  Slow Release                     audio=ok       visual=-
+  Slow Ratio                       audio=ok       visual=-
+  Fast On                          audio=ok       visual=-
+  Fast Release                     audio=ok       visual=-
+  Detector                         audio=ok       visual=-
+  Fast Lookahead                   audio=ok       visual=-
+  Output                           audio=ok       visual=-
+  Slow On                          audio=ok       visual=-
+  Autogain                         audio=ok       visual=-
+  Slow Attack                      audio=ok       visual=-
+  Fast Crest                       audio=ok       visual=-
+  Fast Ratio                       audio=ok       visual=-
+PASS     every parameter changes the sound 
+PASS     state survives save and reopen 
+PASS     editor reopens 5 close/open cycles
+report: /Users/marcosdeida/orca/workspaces/DualLoudnessComp/Autogain-for-DualSone-and-Delta-mode/qa/2026-11-14-autogain-og9/opengrid9-au/report.md

@@ -1,0 +1,22 @@
+param                  set   reopen1   reopen2  reopen1==reopen2
+Detector           0.00000   0.00000   0.00000  True
+Mode               0.33333   0.33333   0.33333  True
+Threshold          0.87000   0.87500   0.87500  True
+Mix                0.24000   0.24000   0.24000  True
+Output             0.61000   0.60417   0.60417  True
+Slow On            1.00000   1.00000   1.00000  True
+Slow Ratio         0.35000   0.42741   0.42741  True
+Slow Attack        0.72000   0.72000   0.72000  True
+Slow Release       0.09000   0.09000   0.09000  True
+Slow Window        0.50000   0.50000   0.50000  True
+Fast On            1.00000   1.00000   1.00000  True
+Fast Crest         0.20000   0.20833   0.20833  True
+Fast Ratio         0.57000   0.55704   0.55704  True
+Fast Attack        0.94000   0.94000   0.94000  True
+Fast Release       0.31000   0.31000   0.31000  True
+Fast Lookahead     0.68000   0.68000   0.68000  True
+Input              0.05000   0.04167   0.04167  True
+Autogain           0.00000   0.00000   0.00000  True
+Delta              1.00000   1.00000   1.00000  True
+Bypass             0.00000   0.00000   0.00000  True
+STABLE: True
