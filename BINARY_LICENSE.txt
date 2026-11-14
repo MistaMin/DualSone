@@ -3,7 +3,7 @@ Copyright (c) 2026 Marcos Quirino Deida
 
 Scope
 This license applies to the official compiled DualSone plug-ins, standalone
-application, and installers distributed by Marcos Deida / OpenGrid.
+application, and installers distributed by Marcos Quirino Deida / OpenGrid.
 DualSone source code is separately available under the MIT License.
 
 Permission to use
