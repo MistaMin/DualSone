@@ -32,3 +32,13 @@ qa/**/reaper.pid
 qa/**/*.reapeaks
 qa/**/*.pid
 qa/**/stage/
+
+# Host bridge files written at the root of a QA run folder
+qa/*/cmd.txt
+qa/*/resp.txt
+qa/*/seq.txt
+qa/*/ready.txt
+qa/*/startup_backup.txt
+
+# A local clone of a third-party agent plugin (its own git repository), never part of DualSone
+/ponytail/
