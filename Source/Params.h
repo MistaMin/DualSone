@@ -44,10 +44,10 @@ inline const std::vector<Def>& all()
         { "fastRelease",   "Fast Release",    "Fast engine (crest)", Kind::Float, 5, 1000, 100, 100, "ms" },
         { "fastLookahead", "Fast Lookahead",  "Fast engine (crest)", Kind::Float, 0, 100, 100, 0, "%" },
 
-        // Added in 1.0.1, at the end so existing parameter order and sessions are unchanged.
+        // Added in 1.1.0, at the end so existing parameter order and sessions are unchanged.
         { "input",         "Input",           "Main", Kind::Float,  -24, 24, 0, 0, "dB" },
 
-        // Added in 1.2.0, at the end for the same reason.
+        // Added in 1.1.1, at the end for the same reason.
         { "autoGain",      "Autogain",        "Main", Kind::Bool,   0, 1, 0, 0, "" },
         { "delta",         "Delta",           "Main", Kind::Bool,   0, 1, 0, 0, "" },
     };
@@ -82,7 +82,7 @@ inline juce::String formatValue (float value, const juce::String& unit)
     if (unit == ":1")
         return juce::String (std::lround (value)) + ":1";
     if (unit == "%" || wholeSteps (unit))
-        return juce::String ((int) std::lround (value) == 0 ? 0 : (int) std::lround (value)) + " " + unit;
+        return juce::String ((int) std::lround (value)) + " " + unit;   // an int has no "-0"
     return threeDigits (value) + " " + unit;
 }
 

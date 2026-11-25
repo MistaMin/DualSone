@@ -1,28 +1,54 @@
-PASS  every registry entry is a host parameter  -- 17 parameters
+plugin tests: starting
+plugin tests: JUCE initialised
+PASS  every registry entry is a host parameter  -- 19 parameters
 PASS  latency is reported to the host  -- 1983 samples
 PASS  processBlock output is finite
 PASS  meters report gain reduction  -- slow -12.63 dB
 PASS  state round trip restores every parameter
 PASS  host bypass keeps the latency and crossfades click-free  -- bypassed output is the input delayed by 2160 samples; largest step 0.767 vs signal 0.793
+PASS  Autogain and Delta: bypass is the exact delayed input, and leaves the autogain measurement where it was  -- make-up 13.88 dB before bypass, 14.08 dB after; delta peak 0.321; bypass exact
 PASS  no allocation or free in the audio callback (400 blocks, parameter changes, bypass)  -- worst block: 0 allocations/frees
 PASS  hostile block sizes (0, 1, odd, > scratch) give bit-identical output  -- 0 of 144000 samples differ
 PASS  malformed, truncated or foreign state is rejected; the current state stays  -- threshold after three bad loads: -27.00
-PASS  parameter registry round-trips at ends, interior, defaults and choice steps  -- 17 parameters
+PASS  parameter registry round-trips at ends, interior, defaults and choice steps  -- 19 parameters
 PASS  every control shows at most three digits, whole steps for dB/LUFS/ratios, no 0.x, and parses back  -- threshold: -40 LUFS / -20 LUFS / 0 LUFS; mix: 0 % / 50 % / 100 %; output: -24 dB / 0 dB / 24 dB; slowRatio: 1:1 / 3:1 / 10:1; slowAttack: 50.0 ms / 500 ms / 5.00 s; slowRelease: 100 ms / 1.50 s / 10.0 s; fastCrest: 0 dB / 12 dB / 24 dB; fastRatio: 1:1 / 4:1 / 20:1; fastAttack: 500 µs / 6.00 ms / 30.0 ms; fastRelease: 5.00 ms / 100 ms / 1.00 s; fastLookahead: 0 % / 50 % / 100 %; input: -24 dB / 0 dB / 24 dB
 PASS  Input gain: +6 dB is exactly x2 once settled, glides without a click, and bypass ignores it  -- level error 0.00000 dB, largest sample step 0.00131, bypass vs untouched 0.0000000
+PASS  leaving bypass with Input at +12 dB finds the leveller settled  -- slow GR -5.69 dB before bypass, -5.69 dB after
+PASS  bypass and Input moves with Output/Autogain: no gain blast or drop (within 0.05 dB of the intended 0 dB)  -- bypass in/out, Input +24 Output -24 0.000 dB at 48000; bypass in/out, Input -24 Output +24 0.000 dB at 48000; bypass in/out, Input +12 Autogain 0.000 dB at 48000; Input +12 -> 0 dB with Autogain 0.000 dB at 48000; Input 0 -> +12 dB with Autogain 0.000 dB at 48000; Input -24 -> +24 dB with Autogain 0.000 dB at 48000
 PASS  a 1.0.0 session loads with Input at 0 dB and Threshold -17.6 snapped to -18  -- input 0.00 dB, threshold -18.00
+PASS  a 1.1.0 session loads with Autogain and Delta off
 PASS  40 random parameter states set mid-stream: output stays finite and audible
-PASS  editor has a visible, non-overlapping control for every parameter  -- 17 controls
+PASS  editor has a visible, non-overlapping control for every parameter  -- 19 controls
+PASS  key banks: arrow keys step the parameter and the accessible value is the key's name  -- mode 0 -> 1 -> 0, spoken "SERIES"
 PASS  design file has a knob for every float parameter and nothing else  -- 12 knobs
-PASS  meter refresh paints well inside a 30 Hz frame  -- meters 0.44 ms per frame (1.3 % of one core at 30 Hz), full editor 6.0 ms
+PASS  meter refresh paints well inside a 30 Hz frame  -- meters 0.38 ms per frame (1.1 % of one core at 30 Hz), full editor 5.6 ms
 PASS  the chosen look is restored with the session and adds no host parameter
-PASS  the cyber look paints the whole editor  -- 56.7 ms at 2x (first frame, caches built)
-PASS  the modern look paints the whole editor  -- 52.8 ms at 2x (first frame, caches built)
-PASS  the dark look paints the whole editor  -- 45.1 ms at 2x (first frame, caches built)
-PASS  the matrix look paints the whole editor  -- 43.1 ms at 2x (first frame, caches built)
-PASS  every parameter visibly changes the editor in all four looks  -- 17 parameters x 4 looks
+PASS  look: state calls on another thread, a state loaded while open, and older sessions without a look  -- 7379 host save/load rounds; recorded at open yes, follows a load yes, older session keeps the look yes
+PASS  readouts: unit follows the detector, crest in silence is not measured, latency shown before audio; unknown accessible name ignored  -- latency 45.0 ms, crest -100.0, units LUFS / dB, mode by name 2, after an unknown name 2
+PASS  boundaries: empty and channel-less blocks keep the meters, extra channels silenced, reset() equals a fresh instance  -- GR -10.00 dB kept yes; extra channels silent; after reset audio identical, readings identical (loudness -8.68 vs -8.68)
+PASS  mono: delayed exactly, compresses, meters both rows, feeds the waterfall, Autogain, Delta, bypass and reset  -- GR -10.9 dB, in VU -11.2, out VU (row 2) -22.0, 800 points, make-up 11.0 dB, delta peak 0.360
+PASS  the cyber look paints the whole editor  -- 54.9 ms at 2x (first frame, caches built)
+PASS  the modern look paints the whole editor  -- 45.3 ms at 2x (first frame, caches built)
+PASS  the dark look paints the whole editor  -- 43.1 ms at 2x (first frame, caches built)
+PASS  the matrix look paints the whole editor  -- 40.2 ms at 2x (first frame, caches built)
+PASS  every parameter visibly changes the editor in all four looks  -- 19 parameters x 4 looks
 PASS  waterfall: input and output of a point are the same audio (latency aligned)  -- 1805 of 1805 points within 0.5 dB
 PASS  3D waterfall: a slice's input and output spectra are the same audio (latency aligned)  -- 80 slices; 62 of 62 audible columns within 0.5 dB
 PASS  3D waterfall slices carry the slow and the total gain reduction  -- 80 slices with slow GR, 40 with fast GR beyond it
+PASS  3D waterfall: the first slice after the window was closed has no stale gain reduction  -- slow -0.00 dB, total -0.00 dB
+waterfall frame times:
+  960x520 3D 1x: CYBER 16.8 MODERN 15.0 DARK 14.5 MATRIX 16.8 ms
+  960x520 3D 2x: CYBER 36.6 MODERN 34.0 DARK 31.7 MATRIX 36.5 ms
+  960x520 2D 1x: CYBER 6.2 MODERN 3.7 DARK 3.8 MATRIX 6.2 ms
+  960x520 2D 2x: CYBER 15.5 MODERN 12.2 DARK 12.4 MATRIX 15.2 ms
+  560x300 3D 1x: CYBER 15.6 MODERN 10.5 DARK 13.1 MATRIX 14.5 ms
+  560x300 3D 2x: CYBER 22.3 MODERN 20.3 DARK 18.7 MATRIX 22.2 ms
+  560x300 2D 1x: CYBER 2.9 MODERN 1.5 DARK 1.4 MATRIX 2.9 ms
+  560x300 2D 2x: CYBER 6.1 MODERN 4.0 DARK 4.1 MATRIX 6.3 ms
+  1600x900 3D 1x: CYBER 30.1 MODERN 28.0 DARK 28.2 MATRIX 32.1 ms
+  1600x900 3D 2x: CYBER 87.2 MODERN 77.5 DARK 75.5 MATRIX 84.8 ms
+  1600x900 2D 1x: CYBER 13.8 MODERN 10.4 DARK 10.4 MATRIX 14.4 ms
+  1600x900 2D 2x: CYBER 41.5 MODERN 35.6 DARK 36.0 MATRIX 42.4 ms
+PASS  waterfall at 960 x 520, every look: 3D and 2D at 1x and 2D at 2x inside a 30 Hz frame; 3D at 2x about 35 ms (accepted)  -- worst in budget 16.8 ms; 3D at 2x 36.6 ms (before 124)
 
 ALL PASSED (0 failed)

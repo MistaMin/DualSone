@@ -11,7 +11,9 @@ PASS  Fast Attack sets the ramp time, latency unchanged  -- ramp 3.58 ms at 2 ms
 PASS  Lookahead 0% lets the transient through before the gain falls  -- shift 1200 samples (expected 1200), gain at burst onset 0.000 dB
 PASS  Fast Release sets the recovery time  -- 90% recovery 76.4 ms at 20 ms, 490.9 ms at 200 ms
 PASS  attack/lookahead automation does not jump the gain  -- max step 0.014 dB/sample (static settings 0.006)
+PASS  reset(): the next render is bit-identical to a fresh core's  -- 0 samples differ
 PASS  slow windows: 200 ms reacts before 400 ms, 400 ms before 3 s  -- 50% of the GR after 75 / 92 / 184 ms
+PASS  slow window switched 400 ms -> 3 s mid-stream: steady loudness does not jump  -- largest move 0.03 LU
 PASS  Slow Attack sets how fast the leveller pulls down  -- 50% at 140 ms (attack 100 ms), 1450 ms (attack 2 s); GR -12.9 dB
 PASS  leveller holds through a pause, then releases  -- GR -15.06 before, -15.06 end of pause, -5.09 after
 PASS  level step moves only the slow engine  -- slow -3.02 dB, fast -0.00 dB
@@ -38,5 +40,19 @@ PASS  peak lamp: holds 3 s, then falls with a 1.6 s time constant (8.7 dB in 1.6
 PASS  PEAK number holds the highest sample 5 s, then drops to the live value  -- 6.02 dB at 4.95 s, -200.0 dB at 5.05 s
 PASS  over-full-scale input (+6 dBFS) reads above 0 dB without wrapping  -- 6.02 dB
 PASS  silence reads the floor (never NaN); channels are metered independently (loud L, silent R)  -- L -9.0 dB, R -180 dB
+PASS  autogain: steady compressed output is as loud as the input (BS.1770 integrated), every mode  -- parallel -0.02 series -0.02 fast-led +0.01 mix -0.00 LU (without autogain up to 18.2 dB quieter)
+PASS  autogain on 4 s loud/quiet sections: keeps the leveller's contrast, matches integrated loudness  -- contrast changed by at most 0.43 dB, integrated within 0.18 LU
+PASS  autogain with +12 dB Input: output matches the loudness before Input  -- -0.16 LU
+PASS  autogain on, nothing compressed: output is still a bit-exact delayed input  -- max error 0
+PASS  autogain holds through a 5 s pause (no swell in the silence)  -- 18.15 dB before, 18.15 in the gap, 18.15 after
+PASS  autogain follows a threshold change: within 1 dB of the reduction 6 s later  -- reduction 18.17 -> 11.41 dB, make-up 18.15 -> 12.17 dB
+PASS  autogain follows an Input move: no frozen leveller, matched again within 3 s (1-10 s curves)  -- +24->+0 dB: -9.2 -4.2 -0.9 +0.2 +0.1 +0.1 +0.1 LU; +18->+0 dB: -5.3 -1.6 +0.3 +0.2 +0.1 +0.0 +0.1 LU; +0->+24 dB: -1.3 -0.4 -0.1 -0.0 -0.0 -0.0 -0.0 LU; 
+PASS  host bypass while compressing (Input/Output, Autogain, Mix, Delta): a crossfade between processed and dry  -- 16 combinations; largest step outside the processed..dry interval 0.000 dB
+PASS  delta: compressed + delta = delayed input; silent when nothing is compressed; Output and Autogain stay out  -- null 1.2e-07, peak 0.752, trim leak 0
+PASS  delta with Autogain gives back the Input gain  -- error 1e-07 against delta x -10 dB (peak 3.678)
+PASS  switching Autogain and Delta mid-stream glides without a click  -- largest sample step 0.0033
+PASS  CREST after silence: no reading before the detector has context; hits still read  -- largest crest 23.6 dB (190 before the fix), smallest hit 19.9 dB
+PASS  running means recover exactly from an extreme passage (setLength / select every block)  -- error after 1e16: 7.3e-17, 7.3e-17 (was 1e-3, the whole mean, before the fix)
+PASS  readouts: loudness is a steady 2 s energy mean that skips silence; crest holds the hit for 2 s  -- loudness -13.08..-12.86 LUFS, crest after 2.2 s 2.0 dB
 
 ALL PASSED (0 failed)

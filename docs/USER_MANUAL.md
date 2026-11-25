@@ -1,4 +1,4 @@
-# DualSone 1.1 User Manual
+# DualSone User Manual
 
 DualSone is a dual-engine loudness compressor by OpenGrid. One engine levels the loudness you hear over time, the other controls transients that jump out of it. The audio path is only a delay and a gain, so DualSone adds no phase shift and no colour: below the threshold the output is an exact, delayed copy of the input.
 
@@ -38,8 +38,8 @@ The window has three rows: the header, the meters, and the controls in three sec
 
 - **Look switch** (CYBER, MODERN, DARK, MATRIX): the four looks share one layout. The choice is saved with the session, and new instances open in the look you chose last.
 - **WATERFALL** opens the waterfall window (below).
-- **LOUDNESS**: the current loudness as the slow engine measures it, in LUFS (or dB RMS with the RMS detector).
-- **CREST**: how far the current short-term peaks stand above the loudness, in dB.
+- **LOUDNESS**: the current loudness as the slow engine measures it, in LUFS, or in dB with the RMS detector (the same measurement without K-weighting).
+- **CREST**: how far the current short-term peaks stand above the loudness, in dB. It shows dashes until there is audio to measure, and after 2 s of silence.
 - **LATENCY**: the plugin's delay, 45 ms.
 
 ### Meters
@@ -72,7 +72,7 @@ The window has three rows: the header, the meters, and the controls in three sec
 - **Threshold** (LUFS): the slow engine's threshold, and the floor for the fast engine: transients that stay below it are left alone.
 - **Mix**: blends the compressed and the dry signal. The dry signal is delayed by the same 45 ms, so parallel compression is phase-coherent and never combs.
 - **Output**: output gain after compression (and after Autogain, so it stays a trim).
-- **Autogain**: makes the output as loud as the input (before Input), measured in loudness units (LU) the way BS.1770 measures loudness, so you compare the compression at equal loudness. The make-up it applies shows under its caption. It learns within a second of playback, holds through pauses, follows a knob move within a few seconds, and averages over up to 10 s, so it makes up the average reduction without undoing the leveller's work between quiet and loud sections. With Autogain on, **Input** sets how hard you drive the compressor without changing the output loudness.
+- **Autogain**: makes the output as loud as the input (before Input), measured in loudness units (LU) the way BS.1770 measures loudness, so you compare the compression at equal loudness. The make-up it applies shows under its caption. It learns within a second of playback, holds through pauses, follows a knob move within a few seconds, and averages over up to 10 s, so it makes up the average reduction without undoing the leveller's work between quiet and loud sections. Right after you move **Input** it follows closely for a few seconds (three times the longer of Slow Attack and Release), so the level stays matched while you set the drive; during those seconds it also evens out the leveller's work between sections. With Autogain on, **Input** sets how hard you drive the compressor without changing the output loudness.
 - **Delta**: plays only what the compression removes (the dry signal minus the compressed one), before Output and Autogain. With Autogain on it also gives back the Input gain, so it stays at the level of the source however hard you drive Input. Below the threshold it is silent. Use it to hear which transients the fast engine takes and how much level the leveller takes; switch it off before you render.
 
 Threshold, Input, Output, Crest and both Ratios move in whole steps (1 dB, 1:1). Times show at most three digits: they switch to seconds from 1000 ms and to microseconds below 1 ms. You can type values with units, for example `2.5 s` or `500 us`.
@@ -119,7 +119,7 @@ The input is delayed by the plugin's latency before it is shown, so input and ou
 
 ## Tips
 
-- **Mastering and mix bus:** Parallel, LUFS, slow window 3 s, slow ratio 1.5 to 2, crest 6 to 9 dB. Gentle and transparent.
+- **Mastering and mix bus:** Parallel, LUFS, slow window 3 s, slow ratio 2:1 (ratios move in whole steps), crest 6 to 9 dB. Gentle and transparent.
 - **Vocals and dialogue:** Series, 400 ms window, slow attack 300 to 800 ms, crest 4 to 6 dB.
 - **Drums:** Fast-led, fast attack 2 to 5 ms, lookahead 50 to 100 %, then use **Mix** for parallel compression.
 - **Keep the punch:** lower **Lookahead** toward 0 % to let the start of each hit through.

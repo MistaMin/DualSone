@@ -6,7 +6,8 @@
 Usage: collect_licenses.py <build dir> <destination dir> <mac|win|linux>
 
 Reads the JUCE and clap-juce-extensions locations from the build's CMakeCache.txt (falling back to the
-FetchContent default paths), copies the license texts from those exact revisions, and writes INDEX.txt.
+FetchContent default paths), copies the license texts from those exact revisions, and writes INDEX.txt. Run again on its own output, it removes
+exactly the files its INDEX.txt lists; it refuses any other non-empty destination and deletes no folder wholesale.
 The Audio Unit SDK notices are included on macOS only. The AAX SDK is an external proprietary
 dependency under the Avid AAX Developer Agreement; official AAX binaries are digitally signed with
 PACE Eden and distributed as freeware.
@@ -14,6 +15,35 @@ PACE Eden and distributed as freeware.
 import shutil
 import sys
 from pathlib import Path
+
+
+HEADER = "# DualSone license bundle written by tools/collect_licenses.py: exactly the files below"
+
+
+def clear_previous(dest: Path):
+    """Remove a bundle this script wrote earlier, file by file; refuse anything else."""
+    if not dest.exists():
+        return
+    if not dest.is_dir() or dest.is_symlink():
+        sys.exit(f"{dest} is not a folder; refusing to write into it")
+    entries = list(dest.rglob("*"))
+    if any(e.is_symlink() for e in entries):
+        sys.exit(f"{dest} contains symbolic links; refusing to change it")
+    present = sorted(e.relative_to(dest).as_posix() for e in entries if e.is_file())
+    if not present:
+        return
+    index = dest / "INDEX.txt"
+    lines = index.read_text(errors="replace").splitlines() if index.is_file() else []
+    if not lines or lines[0] != HEADER:
+        sys.exit(f"{dest} is not empty and is not a license bundle this script wrote; refusing to change it")
+    extra = [rel for rel in present if rel not in set(lines[1:]) | {"INDEX.txt"}]
+    if extra:
+        sys.exit(f"{dest} holds files this script did not write ({', '.join(extra[:3])}); refusing to change it")
+    for rel in present:
+        (dest / rel).unlink()
+    for d in sorted((e for e in entries if e.is_dir()), key=lambda e: len(e.parts), reverse=True):
+        if not any(d.iterdir()):
+            d.rmdir()
 
 
 def cache(build: Path):
@@ -31,8 +61,7 @@ def main():
     c = cache(build)
     juce = Path(c.get("FETCHCONTENT_SOURCE_DIR_JUCE") or c.get("JUCE_ROOT") or build / "_deps/juce-src")
     clap = Path(c.get("FETCHCONTENT_SOURCE_DIR_CLAP-JUCE-EXTENSIONS") or c.get("DUALSONE_CLAP_EXT_SOURCE") or build / "_deps/clap-juce-extensions-src")
-    if dest.exists():
-        shutil.rmtree(dest)
+    clear_previous(dest)
 
     def put(src: Path, rel: str):
         out = dest / rel
@@ -103,7 +132,7 @@ def main():
         out.write_text("\n\n".join("Files: " + ", ".join(names) + "\n" + notice
                                     for notice, names in notices.items()) + "\n")
     files = sorted(p.relative_to(dest).as_posix() for p in dest.rglob("*") if p.is_file())
-    (dest / "INDEX.txt").write_text("\n".join(files) + "\n")
+    (dest / "INDEX.txt").write_text("\n".join([HEADER] + files) + "\n")
     print(f"collected {len(files)} license files into {dest}")
 
 

@@ -30,6 +30,13 @@ public:
     WaterfallPanel& getWaterfall() { return waterfall; }
     void updateWaterfall (bool force = false);
 
+    // The LOUDNESS readout's unit: LUFS with the K-weighted detector, dB with the flat one (the same BS.1770
+    // formula without K-weighting, so not LUFS, and not dBFS RMS either: channels are summed).
+    const char* loudnessUnit() const { return paramOn ("detector") ? "dB" : "LUFS"; }
+    // What the CREST and LATENCY readouts show now (crest below -99: not measured, drawn as dashes).
+    float shownCrest() const { return crest; }
+    float shownLatencyMs() const { return latency; }
+
 private:
     struct Section
     {
@@ -64,7 +71,7 @@ private:
     WaterfallPanel waterfall;                          // declared before the window, destroyed after it
     std::unique_ptr<WaterfallWindow> waterfallWindow;
     goodlookinui::spectrum::Analyser inAnalyser, outAnalyser;
-    std::vector<float> inColumns, outColumns, smoothScratch;
+    std::vector<float> inColumns, outColumns, smoothScratch, rawColumns;
     std::vector<double> smoothPrefix;
     float sliceSlow = 0.0f, sliceTotal = 0.0f;
 
@@ -74,8 +81,8 @@ private:
     // display state (message thread only)
     float shownSlow = 0.0f, shownFast = 0.0f, deepSlow = 0.0f, deepFast = 0.0f;
     int deepSlowAge = 0, deepFastAge = 0;
-    float loudness = -200.0f, crest = 0.0f, autoGain = 0.0f;
-    bool autoGainShownOn = false;
+    float loudness = -200.0f, crest = -100.0f, latency = 0.0f, autoGain = 0.0f;
+    bool autoGainShownOn = false, rmsShown = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DualLoudnessEditor)
 };

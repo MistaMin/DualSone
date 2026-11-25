@@ -1,0 +1,31 @@
+ThreadSanitizer, dlc_plugin_tests (RelWithDebInfo, -fsanitize=thread), same test file on both trees
+base: 30 data races, then SUMMARY: ThreadSanitizer: data race juce_ArrayBase.h:298 in void juce::ArrayBase<juce::NamedValue, juce::DummyCriticalSection>::addArray<juce::NamedValue>(juce::NamedValue const*, int)
+race sites in DualSone code (base):
+   1 #1 DualLoudnessEditor::setSkin(theme::Skin, bool) PluginEditor.cpp:224
+   1 #1 DualLoudnessEditor::timerCallback() PluginEditor.cpp:449
+   3 #11 DualLoudnessProcessor::DualLoudnessProcessor() PluginProcessor.cpp:8
+   3 #12 DualLoudnessProcessor::DualLoudnessProcessor() PluginProcessor.cpp:9
+   1 #2 DualLoudnessEditor::setSkin(theme::Skin, bool) PluginEditor.cpp:224
+   4 #2 DualLoudnessEditor::timerCallback() PluginEditor.cpp:449
+  19 #2 DualLoudnessProcessor::setStateInformation(void const*, int) PluginProcessor.cpp:169
+   1 #2 non-virtual thunk to DualLoudnessEditor::timerCallback() PluginEditor.cpp
+  11 #3 DualLoudnessEditor::setSkin(theme::Skin, bool) PluginEditor.cpp:224
+   1 #3 DualLoudnessProcessor::getStateInformation(juce::MemoryBlock&) PluginProcessor.cpp:161
+   7 #3 DualLoudnessProcessor::setStateInformation(void const*, int) PluginProcessor.cpp:169
+   4 #3 non-virtual thunk to DualLoudnessEditor::timerCallback() PluginEditor.cpp
+   3 #4 DualLoudnessEditor::setSkin(theme::Skin, bool) PluginEditor.cpp:224
+  13 #4 DualLoudnessProcessor::DualLoudnessProcessor() PluginProcessor.cpp:8
+   4 #4 DualLoudnessProcessor::getStateInformation(juce::MemoryBlock&) PluginProcessor.cpp:161
+   6 #4 DualLoudnessProcessor::setStateInformation(void const*, int) PluginProcessor.cpp:169
+  11 #5 DualLoudnessEditor::setSkin(theme::Skin, bool) PluginEditor.cpp:224
+  13 #5 DualLoudnessProcessor::DualLoudnessProcessor() PluginProcessor.cpp:9
+   3 #5 DualLoudnessProcessor::getStateInformation(juce::MemoryBlock&) PluginProcessor.cpp:161
+   1 #5 DualLoudnessProcessor::setStateInformation(void const*, int) PluginProcessor.cpp:169
+   3 #6 DualLoudnessEditor::timerCallback() PluginEditor.cpp:451
+   6 #6 DualLoudnessProcessor::DualLoudnessProcessor() PluginProcessor.cpp:8
+   1 #6 DualLoudnessProcessor::getStateInformation(juce::MemoryBlock&) PluginProcessor.cpp:161
+   6 #7 DualLoudnessProcessor::DualLoudnessProcessor() PluginProcessor.cpp:9
+   3 #7 non-virtual thunk to DualLoudnessEditor::timerCallback() PluginEditor.cpp
+base run ended with: SUMMARY: ThreadSanitizer: SEGV juce_ValueTree.cpp:133 in juce::ValueTree::SharedObject::sendParentChangeMessage()
+new (final tree, 2026-11-25): 0 ThreadSanitizer reports, ALL PASSED (0 failed)
+new (final tree incl. the short autogain memory, 2026-11-25 11:05): 0 ThreadSanitizer reports; the one failing check under TSan is the waterfall frame-time budget (instrumented painting is ~10x slower), not a race

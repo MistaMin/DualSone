@@ -2,11 +2,15 @@
 //
 //   dlc_render <input> <output.flac|.wav|-> [--stats file.json] [--trace file.csv] [id=value ...]
 //
-// Parameter IDs and defaults come from the plugin's registry (Source/Params.h). The output is
-// latency-compensated so it lines up with the input sample for sample. "-" skips writing audio.
+// Parameter IDs, ranges and defaults come from the plugin's registry (Source/Params.h); a value outside it is an
+// error, and whole-step values snap as the host's parameter does. The output is latency-compensated so it lines up
+// with the input sample for sample. "-" skips writing audio. Everything is checked before any file is written, the
+// audio is written to a temporary sibling and replaces the output only once it reads back complete, and any file
+// that cannot be written makes the exit status nonzero.
 
 #include <JuceHeader.h>
 #include "Params.h"
+#include <optional>
 
 namespace
 {
@@ -142,6 +146,20 @@ int fail (const juce::String& msg)
     return 1;
 }
 
+// A command-line value for registry entry d, as the host's parameter would hold it; empty when invalid.
+std::optional<float> parseParameter (const params::Def& d, const juce::String& text)
+{
+    const auto t = text.trim();
+    char* end = nullptr;
+    const double v = std::strtod (t.toRawUTF8(), &end);
+    if (t.isEmpty() || end == nullptr || *end != '\0' || ! std::isfinite (v) || v < d.min || v > d.max)
+        return std::nullopt;
+    if (d.kind != params::Kind::Float)   // a switch or a choice: an index, nothing between
+        return std::abs (v - std::round (v)) < 1.0e-9 ? std::optional<float> ((float) std::round (v)) : std::nullopt;
+    const juce::NormalisableRange<float> range (d.min, d.max, params::wholeSteps (d.unit) ? 1.0f : 0.0f);
+    return range.snapToLegalValue ((float) v);
+}
+
 } // namespace
 
 int main (int argc, char* argv[])
@@ -166,25 +184,61 @@ int main (int argc, char* argv[])
             statsFile = juce::File::getCurrentWorkingDirectory().getChildFile (argv[++i]);
         else if (a == "--trace" && i + 1 < argc)
             traceFile = juce::File::getCurrentWorkingDirectory().getChildFile (argv[++i]);
-        else if (a.contains ("=") && values.count (a.upToFirstOccurrenceOf ("=", false, false)))
-            values[a.upToFirstOccurrenceOf ("=", false, false)] = a.fromFirstOccurrenceOf ("=", false, false).getFloatValue();
+        else if (a.contains ("="))
+        {
+            const auto id = a.upToFirstOccurrenceOf ("=", false, false);
+            const auto def = std::find_if (params::all().begin(), params::all().end(), [&] (const params::Def& d) { return id == d.id; });
+            if (def == params::all().end())
+                return fail ("unknown parameter: " + id);
+            const auto v = parseParameter (*def, a.fromFirstOccurrenceOf ("=", false, false));
+            if (! v)
+                return fail ("invalid value for " + id + ": " + a.fromFirstOccurrenceOf ("=", false, false) + " (allowed " + juce::String (def->min)
+                             + " to " + juce::String (def->max) + (def->kind == params::Kind::Float ? juce::String() : juce::String (", whole numbers")) + ")");
+            values[id] = *v;
+        }
         else
             return fail ("unknown argument: " + a);
     }
 
     juce::AudioFormatManager formats;
     formats.registerBasicFormats();
+
+    // The output format is known before anything is read or written.
+    const juce::File outFile = outputArg == "-" ? juce::File() : juce::File::getCurrentWorkingDirectory().getChildFile (outputArg);
+    auto* format = outputArg == "-" ? nullptr : formats.findFormatForFileExtension (outFile.getFileExtension());
+    if (outputArg != "-" && format == nullptr)
+        return fail ("no writer for " + outFile.getFileName() + " (use .wav or .flac); nothing written");
+
     std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (input));
     if (reader == nullptr)
         return fail ("cannot read " + input.getFullPathName());
 
     const double fs = reader->sampleRate;
-    const int numChannels = (int) juce::jlimit (1u, 2u, reader->numChannels);
+    if (! std::isfinite (fs) || fs < 8000.0 || fs > 768000.0)
+        return fail ("unsupported sample rate " + juce::String (fs) + " Hz in " + input.getFileName() + " (8 kHz to 768 kHz)");
+    if (reader->numChannels == 0)
+        return fail (input.getFileName() + " has no audio channels");
+    const int numChannels = (int) juce::jmin (2u, reader->numChannels);
+    // AudioBuffer counts samples in int, and the render appends the latency (at most 0.1 s) to flush the delay.
+    if (reader->lengthInSamples <= 0)
+        return fail (input.getFileName() + " has no samples");
+    if (reader->lengthInSamples > std::numeric_limits<int>::max() - (juce::int64) (0.1 * fs) - 1)
+        return fail (input.getFileName() + " is too long to render in one piece (" + juce::String (reader->lengthInSamples) + " samples)");
     const int length = (int) reader->lengthInSamples;
 
-    juce::AudioBuffer<float> audio (numChannels, length);
-    reader->read (&audio, 0, length, 0, true, numChannels > 1);
-    const juce::AudioBuffer<float> dry (audio);
+    juce::AudioBuffer<float> audio, dry, work;
+    try
+    {
+        audio.setSize (numChannels, length);
+        work.setSize (numChannels, length + (int) (0.1 * fs) + 1);
+    }
+    catch (const std::bad_alloc&)
+    {
+        return fail ("not enough memory to render " + input.getFileName());
+    }
+    if (! reader->read (&audio, 0, length, 0, true, numChannels > 1))
+        return fail ("cannot read the audio of " + input.getFullPathName());
+    dry.makeCopyOf (audio);
 
     const auto settings = params::toSettings ([&] (const char* id) { return values.at (id); });
     dlc::DualLoudnessCore core;
@@ -193,7 +247,7 @@ int main (int argc, char* argv[])
     const int latency = core.latencySamples();
 
     // Process with the latency flushed at the end, in host-sized blocks.
-    juce::AudioBuffer<float> work (numChannels, length + latency);
+    work.setSize (numChannels, length + latency, false, true, true);
     work.clear();
     for (int c = 0; c < numChannels; ++c)
         work.copyFrom (c, 0, audio, c, 0, length);
@@ -208,7 +262,6 @@ int main (int argc, char* argv[])
         const int n = std::min (blockSize, work.getNumSamples() - start);
         float* ptrs[2] = { work.getWritePointer (0, start), work.getWritePointer (numChannels > 1 ? 1 : 0, start) };
         dlc::Trace t { slowGr.data() + start, fastGr.data() + start, lSlow.data() + start, lFast.data() + start, ref.data() + start };
-        core.applyInputGain (ptrs, numChannels, n);
         core.process (ptrs, numChannels, n, &t);
     }
     const double seconds = (juce::Time::getMillisecondCounterHiRes() - t0) * 0.001;
@@ -217,23 +270,31 @@ int main (int argc, char* argv[])
     for (int c = 0; c < numChannels; ++c)
         out.copyFrom (c, 0, work, c, latency, length);
 
-    if (outputArg != "-")
+    if (format != nullptr)
     {
-        const juce::File outFile (juce::File::getCurrentWorkingDirectory().getChildFile (outputArg));
-        outFile.deleteFile();
-        auto* format = formats.findFormatForFileExtension (outFile.getFileExtension());
-        if (format == nullptr)
-            return fail ("no writer for " + outFile.getFileName());
-        std::unique_ptr<juce::OutputStream> stream (outFile.createOutputStream());
-        const int bits = outFile.hasFileExtension ("wav") ? 32 : 24;
-        auto writer = format->createWriterFor (stream, juce::AudioFormatWriterOptions()
-                                                           .withSampleRate (fs)
-                                                           .withNumChannels (numChannels)
-                                                           .withBitsPerSample (bits)
-                                                           .withSampleFormat (bits == 32 ? juce::AudioFormatWriterOptions::SampleFormat::floatingPoint
-                                                                                         : juce::AudioFormatWriterOptions::SampleFormat::integral));
-        if (writer == nullptr || ! writer->writeFromAudioSampleBuffer (out, 0, length))
-            return fail ("cannot write " + outFile.getFullPathName());
+        // Into a uniquely named sibling; the existing output is replaced only once that file reads back complete.
+        // TemporaryFile deletes the sibling on every early return.
+        juce::TemporaryFile temp (outFile);
+        {
+            std::unique_ptr<juce::OutputStream> stream (temp.getFile().createOutputStream());
+            if (stream == nullptr)
+                return fail ("cannot create " + temp.getFile().getFullPathName() + "; " + outFile.getFileName() + " left as it was");
+            const int bits = outFile.hasFileExtension ("wav") ? 32 : 24;
+            auto writer = format->createWriterFor (stream, juce::AudioFormatWriterOptions()
+                                                               .withSampleRate (fs)
+                                                               .withNumChannels (numChannels)
+                                                               .withBitsPerSample (bits)
+                                                               .withSampleFormat (bits == 32 ? juce::AudioFormatWriterOptions::SampleFormat::floatingPoint
+                                                                                             : juce::AudioFormatWriterOptions::SampleFormat::integral));
+            if (writer == nullptr || ! writer->writeFromAudioSampleBuffer (out, 0, length))
+                return fail ("cannot write " + outFile.getFullPathName() + "; left as it was");
+        }   // the writer finishes the file here
+        std::unique_ptr<juce::AudioFormatReader> check (formats.createReaderFor (temp.getFile()));
+        if (check == nullptr || check->lengthInSamples != length || (int) check->numChannels != numChannels)
+            return fail ("the written audio does not read back complete; " + outFile.getFileName() + " left as it was");
+        check.reset();
+        if (! temp.overwriteTargetFileWithTemporary())
+            return fail ("cannot replace " + outFile.getFullPathName() + "; left as it was");
     }
 
 
@@ -278,7 +339,8 @@ int main (int argc, char* argv[])
                 << juce::String (ref[d], 2) << "," << juce::String (at (slowGr, n), 3) << "," << juce::String (fMin, 3) << ","
                 << juce::String (im, 2) << "," << juce::String (om, 2) << "\n";
         }
-        traceFile.replaceWithText (csv);
+        if (! traceFile.replaceWithText (csv))
+            return fail ("cannot write the trace " + traceFile.getFullPathName());
     }
 
     // Median PSR: sample peak in each 3 s window minus its short-term loudness (hop 100 ms, gated at -70 LUFS).
@@ -337,8 +399,8 @@ int main (int argc, char* argv[])
     s->setProperty ("params", p.get());
 
     const auto json = juce::JSON::toString (juce::var (s.get()), true);
-    if (statsFile != juce::File())
-        statsFile.replaceWithText (json);
+    if (statsFile != juce::File() && ! statsFile.replaceWithText (json))
+        return fail ("cannot write the statistics " + statsFile.getFullPathName());
     std::cout << json << std::endl;
     return 0;
 }

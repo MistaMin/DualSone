@@ -9,6 +9,54 @@
 #include "../dsp/History.h"
 #include <goodlookinui/Spectrum.h>
 
+// The backdrop and frame change only with the look, the size and the display scale: drawn once into an image at the
+// physical resolution (as the editor does with its background) instead of on every frame. Freed while hidden.
+class FrameCache
+{
+public:
+    template <typename PaintFrame>
+    void draw (juce::Graphics& g, const theme::Look& l, juce::Rectangle<int> bounds, PaintFrame&& paintFrame)
+    {
+        const float s = g.getInternalContext().getPhysicalPixelScaleFactor();
+        if (image.isNull() || look != &l || size != bounds || ! juce::approximatelyEqual (scale, s))
+        {
+            image = juce::Image (juce::Image::ARGB, juce::roundToInt ((float) bounds.getWidth() * s), juce::roundToInt ((float) bounds.getHeight() * s), true);
+            juce::Graphics ig (image);
+            ig.addTransform (juce::AffineTransform::scale (s));
+            paintFrame (ig);
+            look = &l;
+            size = bounds;
+            scale = s;
+        }
+        g.drawImageTransformed (image, juce::AffineTransform::scale (1.0f / s));
+    }
+
+    void clear() { image = {}; }
+
+private:
+    juce::Image image;
+    const theme::Look* look = nullptr;
+    juce::Rectangle<int> size;
+    float scale = 0.0f;
+};
+
+// The legend row of both views: a colour swatch and a name per key.
+inline void drawLegend (juce::Graphics& g, const theme::Look& l, juce::Rectangle<float> legend,
+                        std::initializer_list<std::pair<const char*, juce::Colour>> keys)
+{
+    float x = legend.getX() + 34.0f;
+    g.setFont (theme::uiFont (l, 10.0f));
+    for (const auto& [name, colour] : keys)
+    {
+        g.setColour (colour);
+        g.fillRect (juce::Rectangle<float> (x, legend.getCentreY() - 4.0f, 14.0f, 8.0f));
+        g.setColour (l.text);
+        const float w = (float) juce::GlyphArrangement::getStringWidthInt (g.getCurrentFont(), name);
+        g.drawText (name, juce::Rectangle<float> (x + 20.0f, legend.getY(), w + 4.0f, legend.getHeight()), juce::Justification::centredLeft, false);
+        x += w + 44.0f;
+    }
+}
+
 class WaterfallView : public juce::Component
 {
 public:
@@ -18,8 +66,7 @@ public:
     WaterfallView() { setOpaque (true); points.resize ((size_t) capacity); }
 
     void setLook (const theme::Look& l) { look = &l; repaint(); }
-    void setThreshold (float db) { threshold = db; }
-    void setSeconds (float s) { seconds = juce::jlimit (2.0f, 30.0f, s); repaint(); }
+    void setThreshold (float db) { if (! juce::exactlyEqual (db, threshold)) { threshold = db; repaint(); } }   // also while paused
 
     void add (const dlc::HistoryPoint& p)
     {
@@ -32,15 +79,17 @@ public:
     {
         const auto& l = *look;
         auto r = getLocalBounds().toFloat();
-        theme::backdrop (g, l, r);
-
         auto frame = r.reduced (10.0f);
-        if (l.terminal())
-            theme::terminalFrame (g, l, frame, l.slow, "[ WATERFALL ]");
-        else if (l.neon())
-            theme::sectionPlate (g, l, frame, l.slow);
-        else
-            theme::card (g, l, frame);
+        frameCache.draw (g, l, getLocalBounds(), [&] (juce::Graphics& fg)
+        {
+            theme::backdrop (fg, l, r);
+            if (l.terminal())
+                theme::terminalFrame (fg, l, frame, l.slow, "[ WATERFALL ]");
+            else if (l.neon())
+                theme::sectionPlate (fg, l, frame, l.slow);
+            else
+                theme::card (fg, l, frame);
+        });
 
         auto inner = frame.reduced (14.0f, 10.0f);
         auto legend = inner.removeFromTop (22.0f);
@@ -154,20 +203,7 @@ public:
             g.drawText ("THRESHOLD", juce::Rectangle<float> (plot.getX() + 6.0f, y - 14.0f, 120.0f, 12.0f), juce::Justification::centredLeft, false);
         }
 
-        // legend
-        struct Key { const char* name; juce::Colour colour; };
-        const Key keys[] = { { "INPUT", l.textDim }, { "OUTPUT", l.main }, { "SLOW GR", l.slow }, { "TOTAL GR (SLOW + FAST)", l.fast } };
-        float x = legend.getX() + 34.0f;
-        g.setFont (theme::uiFont (l, 10.0f));
-        for (const auto& k : keys)
-        {
-            g.setColour (k.colour);
-            g.fillRect (juce::Rectangle<float> (x, legend.getCentreY() - 4.0f, 14.0f, 8.0f));
-            g.setColour (l.text);
-            const float w = (float) juce::GlyphArrangement::getStringWidthInt (g.getCurrentFont(), k.name);
-            g.drawText (k.name, juce::Rectangle<float> (x + 20.0f, legend.getY(), w + 4.0f, legend.getHeight()), juce::Justification::centredLeft, false);
-            x += w + 44.0f;
-        }
+        drawLegend (g, l, legend, { { "INPUT", l.textDim }, { "OUTPUT", l.main }, { "SLOW GR", l.slow }, { "TOTAL GR (SLOW + FAST)", l.fast } });
     }
 
 private:
@@ -176,7 +212,10 @@ private:
         return plot.getY() + juce::jlimit (0.0f, 1.0f, -db / rangeDb) * plot.getHeight();
     }
 
+    void visibilityChanged() override { if (! isVisible()) frameCache.clear(); }
+
     const theme::Look* look = &theme::look (theme::Skin::cyber);
+    FrameCache frameCache;
     std::vector<dlc::HistoryPoint> points;
     int head = 0, count = 0;
     float seconds = 10.0f, threshold = -18.0f;
@@ -205,7 +244,6 @@ public:
     Waterfall3D() { setOpaque (true); slices.resize ((size_t) depth); }
 
     void setLook (const theme::Look& l) { look = &l; repaint(); }
-    void setSliceSeconds (float s) { sliceSeconds = s; }
 
     void addSlice (const float* in, const float* out, float slowGr, float totalGr)
     {
@@ -226,14 +264,17 @@ public:
     {
         const auto& l = *look;
         auto r = getLocalBounds().toFloat();
-        theme::backdrop (g, l, r);
         auto frame = r.reduced (10.0f);
-        if (l.terminal())
-            theme::terminalFrame (g, l, frame, l.slow, "[ WATERFALL 3D ]");
-        else if (l.neon())
-            theme::sectionPlate (g, l, frame, l.slow);
-        else
-            theme::card (g, l, frame);
+        frameCache.draw (g, l, getLocalBounds(), [&] (juce::Graphics& fg)
+        {
+            theme::backdrop (fg, l, r);
+            if (l.terminal())
+                theme::terminalFrame (fg, l, frame, l.slow, "[ WATERFALL 3D ]");
+            else if (l.neon())
+                theme::sectionPlate (fg, l, frame, l.slow);
+            else
+                theme::card (fg, l, frame);
+        });
         const auto occlude = l.flat() ? l.panelTop : l.panelBottom;
 
         auto inner = frame.reduced (14.0f, 10.0f);
@@ -263,100 +304,115 @@ public:
             return l.slow.interpolatedWith (l.fast, juce::jlimit (0.0f, 1.0f, -totalGr / 12.0f));
         };
 
-        struct WallPoint { float x, top, slow, total; };
-        std::vector<WallPoint> wall;   // back to front
-        wall.reserve ((size_t) count);
-        for (int age = count - 1; age >= 0; --age)
+        // The slices and the wall are many thin, overlapping paths: JUCE's software rasteriser draws them about twice
+        // as fast as CoreGraphics at Retina scale (2026-11-25: ~35 ms instead of ~60 at 2x, accepted by the owner), so
+        // they go into a transparent layer at the physical resolution. Frame, axes and text stay on the native renderer.
+        const float scale = g.getInternalContext().getPhysicalPixelScaleFactor();
+        const int layerW = juce::roundToInt ((float) getWidth() * scale), layerH = juce::roundToInt ((float) getHeight() * scale);
+        if (layer.getWidth() != layerW || layer.getHeight() != layerH)
+            layer = juce::Image (juce::Image::ARGB, layerW, layerH, true, juce::SoftwareImageType());
+        else
+            layer.clear (layer.getBounds());
         {
-            const auto& sl = slice (age);
-            float left, width, base, height;
-            geometry (age, left, width, base, height);
-            const float t = (float) age / (float) (depth - 1);
-            const float fade = 1.0f - 0.75f * t;
+            juce::Graphics lg (layer);
+            lg.addTransform (juce::AffineTransform::scale (scale));
 
-            juce::Path outFill, outLine, inLine;
-            outFill.startNewSubPath (left, base);
-            for (int i = 0; i < columns; ++i)
+            struct WallPoint { float x, top, slow, total; };
+            std::vector<WallPoint> wall;   // back to front
+            wall.reserve ((size_t) count);
+            for (int age = count - 1; age >= 0; --age)
             {
-                const float x = left + width * (float) i / (float) (columns - 1);
-                const float yo = yOf (sl.out[(size_t) i], base, height), yi = yOf (sl.in[(size_t) i], base, height);
-                outFill.lineTo (x, juce::jmin (yo, yi));   // the fill covers both curves
-                i == 0 ? outLine.startNewSubPath (x, yo) : outLine.lineTo (x, yo);
-                i == 0 ? inLine.startNewSubPath (x, yi) : inLine.lineTo (x, yi);
-            }
-            outFill.lineTo (left + width, base);
-            outFill.closeSubPath();
+                const auto& sl = slice (age);
+                float left, width, base, height;
+                geometry (age, left, width, base, height);
+                const float t = (float) age / (float) (depth - 1);
+                const float fade = 1.0f - 0.75f * t;
 
-            g.setColour (occlude);
-            g.fillPath (outFill);
-            const auto edge = grColour (sl.totalGr);
-            g.setColour (edge.withAlpha (0.10f * fade));
-            g.fillPath (outFill);
-            g.setColour (l.textDim.withAlpha (0.55f * fade));
-            g.strokePath (inLine, juce::PathStrokeType (0.8f));
-            if (age == 0 && l.glow())
-                gj::retro::glowStroke (g, outLine, edge, 1.6f, 0.7f);
-            else
-            {
-                g.setColour (edge.withAlpha (0.25f + 0.75f * fade));
-                g.strokePath (outLine, juce::PathStrokeType (age == 0 ? 1.8f : 1.0f));
-            }
-
-            // gain-reduction wall: slow and total hang from the slice's top edge on one dB scale
-            const float top = base - height;
-            auto depthOf = [&] (float gr) { return top + height * juce::jlimit (0.0f, 1.0f, -gr / grRangeDb); };
-            wall.push_back ({ left + width + 12.0f, top, depthOf (sl.slowGr), depthOf (juce::jmin (sl.totalGr, sl.slowGr)) });
-        }
-
-        if (wall.size() > 1)
-        {
-            // Two bands, as in the 2D view: the slow engine's reduction (slow colour) from the top, then the fast
-            // engine's extra reduction down to the total (fast colour), each with its edge line.
-            juce::Path topLine, slowBand, totalBand, slowLine, totalLine;
-            for (size_t i = 0; i < wall.size(); ++i)
-            {
-                const auto& w = wall[i];
-                if (i == 0)
+                juce::Path outFill, outLine, inLine;
+                outFill.startNewSubPath (left, base);
+                for (int i = 0; i < columns; ++i)
                 {
-                    topLine.startNewSubPath (w.x, w.top);
-                    slowBand.startNewSubPath (w.x, w.top);
-                    totalBand.startNewSubPath (w.x, w.slow);
-                    slowLine.startNewSubPath (w.x, w.slow);
-                    totalLine.startNewSubPath (w.x, w.total);
+                    const float x = left + width * (float) i / (float) (columns - 1);
+                    const float yo = yOf (sl.out[(size_t) i], base, height), yi = yOf (sl.in[(size_t) i], base, height);
+                    outFill.lineTo (x, juce::jmin (yo, yi));   // the fill covers both curves
+                    i == 0 ? outLine.startNewSubPath (x, yo) : outLine.lineTo (x, yo);
+                    i == 0 ? inLine.startNewSubPath (x, yi) : inLine.lineTo (x, yi);
                 }
+                outFill.lineTo (left + width, base);
+                outFill.closeSubPath();
+
+                // one fill: the opaque panel colour with the slice's tint already laid over it
+                const auto edge = grColour (sl.totalGr);
+                lg.setColour (occlude.overlaidWith (edge.withAlpha (0.10f * fade)));
+                lg.fillPath (outFill);
+                lg.setColour (l.textDim.withAlpha (0.55f * fade));
+                lg.strokePath (inLine, juce::PathStrokeType (0.8f));
+                if (age == 0 && l.glow())
+                    gj::retro::glowStroke (lg, outLine, edge, 1.6f, 0.7f);
                 else
                 {
-                    topLine.lineTo (w.x, w.top);
-                    slowBand.lineTo (w.x, w.top);
-                    totalBand.lineTo (w.x, w.slow);
-                    slowLine.lineTo (w.x, w.slow);
-                    totalLine.lineTo (w.x, w.total);
+                    lg.setColour (edge.withAlpha (0.25f + 0.75f * fade));
+                    lg.strokePath (outLine, juce::PathStrokeType (age == 0 ? 1.8f : 1.0f));
                 }
-            }
-            for (size_t i = wall.size(); i-- > 0;)
-            {
-                slowBand.lineTo (wall[i].x, wall[i].slow);
-                totalBand.lineTo (wall[i].x, wall[i].total);
-            }
-            slowBand.closeSubPath();
-            totalBand.closeSubPath();
 
-            g.setColour (l.slow.withAlpha (0.35f));
-            g.fillPath (slowBand);
-            g.setColour (l.fast.withAlpha (0.28f));
-            g.fillPath (totalBand);
-            g.setColour (l.slow.withAlpha (0.9f));
-            g.strokePath (slowLine, juce::PathStrokeType (1.2f));
-            if (l.glow())
-                gj::retro::glowStroke (g, totalLine, l.fast, 1.5f, 0.6f);
-            else
-            {
-                g.setColour (l.fast);
-                g.strokePath (totalLine, juce::PathStrokeType (1.6f));
+                // gain-reduction wall: slow and total hang from the slice's top edge on one dB scale
+                const float top = base - height;
+                auto depthOf = [&] (float gr) { return top + height * juce::jlimit (0.0f, 1.0f, -gr / grRangeDb); };
+                wall.push_back ({ left + width + 12.0f, top, depthOf (sl.slowGr), depthOf (juce::jmin (sl.totalGr, sl.slowGr)) });
             }
-            g.setColour (l.textDim.withAlpha (0.5f));
-            g.strokePath (topLine, juce::PathStrokeType (0.8f));
+
+            if (wall.size() > 1)
+            {
+                // Two bands, as in the 2D view: the slow engine's reduction (slow colour) from the top, then the fast
+                // engine's extra reduction down to the total (fast colour), each with its edge line.
+                juce::Path topLine, slowBand, totalBand, slowLine, totalLine;
+                for (size_t i = 0; i < wall.size(); ++i)
+                {
+                    const auto& w = wall[i];
+                    if (i == 0)
+                    {
+                        topLine.startNewSubPath (w.x, w.top);
+                        slowBand.startNewSubPath (w.x, w.top);
+                        totalBand.startNewSubPath (w.x, w.slow);
+                        slowLine.startNewSubPath (w.x, w.slow);
+                        totalLine.startNewSubPath (w.x, w.total);
+                    }
+                    else
+                    {
+                        topLine.lineTo (w.x, w.top);
+                        slowBand.lineTo (w.x, w.top);
+                        totalBand.lineTo (w.x, w.slow);
+                        slowLine.lineTo (w.x, w.slow);
+                        totalLine.lineTo (w.x, w.total);
+                    }
+                }
+                for (size_t i = wall.size(); i-- > 0;)
+                {
+                    slowBand.lineTo (wall[i].x, wall[i].slow);
+                    totalBand.lineTo (wall[i].x, wall[i].total);
+                }
+                slowBand.closeSubPath();
+                totalBand.closeSubPath();
+
+                lg.setColour (l.slow.withAlpha (0.35f));
+                lg.fillPath (slowBand);
+                lg.setColour (l.fast.withAlpha (0.28f));
+                lg.fillPath (totalBand);
+                lg.setColour (l.slow.withAlpha (0.9f));
+                lg.strokePath (slowLine, juce::PathStrokeType (1.2f));
+                if (l.glow())
+                    gj::retro::glowStroke (lg, totalLine, l.fast, 1.5f, 0.6f);
+                else
+                {
+                    lg.setColour (l.fast);
+                    lg.strokePath (totalLine, juce::PathStrokeType (1.6f));
+                }
+                lg.setColour (l.textDim.withAlpha (0.5f));
+                lg.strokePath (topLine, juce::PathStrokeType (0.8f));
+            }
+
         }
+        g.drawImageTransformed (layer, juce::AffineTransform::scale (1.0f / scale));
 
         // axes on the front slice: frequency underneath, level on the left; depth labels on the right
         float left, width, base, height;
@@ -384,21 +440,8 @@ public:
             g.drawText ("GR", juce::Rectangle<float> (bl + bw + 6.0f, bb - bh - 16.0f, 30.0f, 12.0f), juce::Justification::centred, false);
         }
 
-        // legend
-        struct Key { const char* name; juce::Colour colour; };
-        const Key keys[] = { { "OUTPUT (colour = total GR)", l.slow.interpolatedWith (l.fast, 0.5f) }, { "INPUT", l.textDim },
-                             { "SLOW GR", l.slow }, { "TOTAL GR (SLOW + FAST)", l.fast } };
-        float x = legend.getX() + 34.0f;
-        g.setFont (theme::uiFont (l, 10.0f));
-        for (const auto& k : keys)
-        {
-            g.setColour (k.colour);
-            g.fillRect (juce::Rectangle<float> (x, legend.getCentreY() - 4.0f, 14.0f, 8.0f));
-            g.setColour (l.text);
-            const float w = (float) juce::GlyphArrangement::getStringWidthInt (g.getCurrentFont(), k.name);
-            g.drawText (k.name, juce::Rectangle<float> (x + 20.0f, legend.getY(), w + 4.0f, legend.getHeight()), juce::Justification::centredLeft, false);
-            x += w + 44.0f;
-        }
+        drawLegend (g, l, legend, { { "OUTPUT (colour = total GR)", l.slow.interpolatedWith (l.fast, 0.5f) }, { "INPUT", l.textDim },
+                                    { "SLOW GR", l.slow }, { "TOTAL GR (SLOW + FAST)", l.fast } });
         if (count == 0)
         {
             g.setColour (l.textDim);
@@ -408,7 +451,11 @@ public:
     }
 
 private:
+    void visibilityChanged() override { if (! isVisible()) { frameCache.clear(); layer = {}; } }
+
     const theme::Look* look = &theme::look (theme::Skin::cyber);
+    FrameCache frameCache;
+    juce::Image layer;   // the slices and the wall, software-rendered
     std::vector<Slice> slices;
     int head = 0, count = 0;
     float sliceSeconds = 1.0f / 30.0f;

@@ -1,5 +1,42 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: switching Slow Window to a longer setting during playback made the loudness read up to 8.7 LU too
+  high, and the leveller over-compress, for a few seconds.
+- Fixed: leaving host bypass with Input gain set started from the wrong level (2.6 dB too loud for about a
+  second at Input +12 dB). The detectors now hear the Input gain through bypass; bypass is still the exact
+  delayed input.
+- Fixed: after a reset the next render was not always bit-identical (differences around -80 dB).
+- Fixed: the 2D waterfall showed old audio for a while after the editor was reopened.
+- The editor follows the look of a session or preset loaded while it is open.
+- Mode, Detector, Window, the look switch and the WATERFALL button work from the keyboard (Tab, arrow keys,
+  Return) and are announced to screen readers.
+- Fixed: entering or leaving host bypass, and moving Input with Autogain on, made a gain jump for 45 ms (up to
+  +23 dB with Input +24 / Output -24). Input now reaches the audio together with the gain it was heard with, and
+  bypass is one crossfade of the whole gain; the bypassed output is still the exact delayed input.
+- Fixed: after lowering Input with Autogain on, the leveller held for seconds (an Input move was taken for a quiet
+  passage) and the output then came out up to 4 LU too loud. Autogain weighs what it heard by the loudness before
+  Input, and right after an Input move it follows the leveller closely while it settles, so the level stays matched
+  (within 0.3 LU from 3 s after the move) while you set the drive.
+- Fixed: switching Slow Window cost up to 2 ms in one audio block at 192 kHz (missed deadlines at small buffers);
+  it is now immediate and free. Each instance uses 1.15 MB less memory at 48 kHz (4.6 MB at 192 kHz).
+- Fixed: CREST read about 190 dB for a moment when audio started after silence, and 0.0 dB in silence (it now
+  shows dashes). LOUDNESS shows dB, not LUFS, with the RMS detector. LATENCY is right when the editor opens before
+  playback.
+- Fixed: a host saving or loading the session on another thread while the editor was open could crash (data race
+  on the look). A session now keeps its look even when it was saved without touching the look switch.
+- Fixed: an empty audio block reset the gain-reduction meters; reset() now also clears the 2 s readouts; the first
+  3D waterfall slice after reopening showed old gain reduction; the 2D threshold line did not move while paused.
+- The 3D waterfall paints over three times as fast on a Retina display (about 35 ms instead of 124 ms per frame;
+  its slices are drawn by JUCE's own renderer, so line edges are antialiased very slightly differently) and about
+  twice as fast at 1x; the 2D waterfall paints about three times as fast and looks exactly the same.
+- Tools: dlc_render checks every value against the parameter registry, never deletes or half-writes an existing
+  output, and fails when statistics or traces cannot be written; collect_licenses.py removes only the files it
+  wrote; the manual keeps Input, Autogain and Delta in the Main table and takes its version from VERSION;
+  report.py charts any track it finds; dlc_bench reports the worst block; macOS builds default to the machine's
+  architecture and leave universal mode cleanly; build_win.bat finds Visual Studio with vswhere.
+
 ## 1.1.1 (2026-11-14)
 
 - New **Autogain**: matches the output's loudness to the input's (before Input gain), measured in LU on

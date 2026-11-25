@@ -1,0 +1,22 @@
+PASS  render: writes audio, stats and trace; whole-step values snap as the host's parameter does  -- exit 0, threshold -30.0
+PASS  render: no temporary file is left beside the output
+PASS  render: an unsupported format fails and leaves the existing file  -- no writer for keep.xyz (use .wav or .flac); nothing written
+PASS  render: unknown IDs, malformed, non-finite, out-of-range and between-step values are rejected, nothing written  -- 12 invalid arguments rejected
+PASS  render: an input with no samples is an error (no division by zero, nothing written)  -- empty.wav has no samples
+PASS  render: a folder that cannot be written fails and leaves the existing file  -- cannot create /var/folders/ws/dc4h6lrj7j18p3kv5ydd62040000gn/T/tmpsfissf2e/render/locked/out_temp7f320fd.wav; out.wav left as it was
+PASS  render: statistics that cannot be written fail the run  -- cannot write the statistics /var/folders/ws/dc4h6lrj7j18p3kv5ydd62040000gn/T/tmpsfissf2e/render/locked/s.json
+PASS  render: a trace that cannot be written fails the run  -- cannot write the trace /var/folders/ws/dc4h6lrj7j18p3kv5ydd62040000gn/T/tmpsfissf2e/render/locked/t.csv
+collected 9 license files into /private/var/folders/ws/dc4h6lrj7j18p3kv5ydd62040000gn/T/tmpsfissf2e/licenses/Licenses
+collected 9 license files into /private/var/folders/ws/dc4h6lrj7j18p3kv5ydd62040000gn/T/tmpsfissf2e/licenses/Licenses
+PASS  licenses: collects, and collects again over its own output  -- 9 files listed
+PASS  licenses: a folder with an INDEX.txt it did not write is refused and untouched  -- /private/var/folders/ws/dc4h6lrj7j18p3kv5ydd62040000gn/T/tmpsfissf2e/licenses/unrelated is not empty and is not a license bundle this script wrote; refusing to change it
+PASS  licenses: its own bundle with an extra file is refused and untouched  -- /private/var/folders/ws/dc4h6lrj7j18p3kv5ydd62040000gn/T/tmpsfissf2e/licenses/Licenses holds files this script did not write (JUCE/mine.txt); refusing to change it
+PASS  licenses: a bundle with a symbolic link is refused  -- /private/var/folders/ws/dc4h6lrj7j18p3kv5ydd62040000gn/T/tmpsfissf2e/licenses/Licenses contains symbolic links; refusing to change it
+PASS  manual: one Main table that holds Input, Autogain and Delta  -- Main, Slow engine (loudness), Fast engine (crest)
+PASS  manual: a table of separator lines only is reported, not an IndexError  -- USER_MANUAL.md line 3: a table with no rows (only separator lines)
+PASS  manual: a version written into the title is refused (VERSION gives it)  -- USER_MANUAL.md: the title must be "DualSone User Manual" without a version (VERSION gives it)
+/var/folders/ws/dc4h6lrj7j18p3kv5ydd62040000gn/T/tmpsfissf2e/manual/manual.pdf
+PASS  manual: the real manual builds
+PASS  report: a track it has no name for still gets its charts
+
+ALL PASSED (0 failed)

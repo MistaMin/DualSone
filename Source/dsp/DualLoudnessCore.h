@@ -2,9 +2,12 @@
 
 // Dual-engine loudness compressor with a phase-clean audio path.
 //
-// Audio path:  out[n] = x[n - latency] * (mix * g[n] + (1 - mix)) * output * autogain
-//   Delta:      out[n] = x[n - latency] * (1 - (mix * g[n] + (1 - mix))) * (autogain ? 1 / input : 1)
-//               (dry minus compressed; with Autogain on it gives back the Input gain like the output does)
+// Audio path:  out[n] = x[n - latency] * input[n - latency] * (mix * g[n] + (1 - mix)) * output * autogain
+//   Delta:      out[n] = x[n - latency] * input[n - latency] * (1 - (mix * g[n] + (1 - mix)))
+//   With Autogain on the input factor is left out: Input is drive at constant loudness.
+//   Host bypass crossfades the whole gain to exactly 1, the delayed input.
+// Input is heard by the detectors at once and reaches the audio, like the gain reduction, `latency` samples
+// later, so every gain lands on the audio it was computed for: no stage leads another by the latency.
 // Nothing in the audio path is a filter, so the only thing the plugin does to phase
 // is a pure delay. Everything else lives in the sidechain:
 //
@@ -157,6 +160,8 @@ public:
     void setLength (int newLength) noexcept
     {
         newLength = std::clamp (newLength, 1, maxLength());
+        if (newLength == len)
+            return;   // keeps the fresh accumulator, so the drift rebuild below completes
         while (len < newLength) { ++len; sum += at (len); }   // bring an older sample back in
         while (len > newLength) { sum -= at (len); --len; }   // drop the oldest sample
         fresh = 0.0;
@@ -196,6 +201,62 @@ private:
     std::vector<double> buf;
     int pos = 0, len = 1, freshCount = 0;
     double sum = 0.0, fresh = 0.0;
+};
+
+// Running means of one signal over the three Slow Window lengths at once, sharing one history: switching the
+// window is a choice of sum, O(1) and exact, and the new window already holds what was heard. Each sum is rebuilt
+// from a fresh accumulator every `len` samples, so rounding drift never builds up.
+class SlowMeans
+{
+public:
+    static constexpr int count = 3;
+
+    void prepare (const int (&lengths)[count])
+    {
+        std::copy (std::begin (lengths), std::end (lengths), len);
+        buf.assign ((size_t) *std::max_element (std::begin (len), std::end (len)) + 1, 0.0);
+        reset();
+    }
+
+    void reset() noexcept
+    {
+        std::fill (buf.begin(), buf.end(), 0.0);
+        pos = 0;
+        std::fill (std::begin (sum), std::end (sum), 0.0);
+        std::fill (std::begin (fresh), std::end (fresh), 0.0);
+        std::fill (std::begin (freshCount), std::end (freshCount), 0);
+    }
+
+    void select (int index) noexcept { sel = std::clamp (index, 0, count - 1); }
+    int length() const noexcept { return len[sel]; }
+    int maxLength() const noexcept { return (int) buf.size() - 1; }
+
+    double push (double x) noexcept
+    {
+        const int size = (int) buf.size();
+        buf[(size_t) pos] = x;
+        for (int k = 0; k < count; ++k)
+        {
+            int out = pos - len[k];
+            if (out < 0)
+                out += size;
+            sum[k] += x - buf[(size_t) out];
+            fresh[k] += x;
+            if (++freshCount[k] == len[k])
+            {
+                sum[k] = fresh[k];
+                fresh[k] = 0.0;
+                freshCount[k] = 0;
+            }
+        }
+        pos = pos + 1 == size ? 0 : pos + 1;
+        return sum[sel] / len[sel];
+    }
+
+private:
+    std::vector<double> buf;
+    int len[count] = { 1, 1, 1 }, freshCount[count] = {}, pos = 0, sel = 0;
+    double sum[count] = {}, fresh[count] = {};
 };
 
 // Minimum over the last `len` samples (monotonic deque in a fixed ring, O(1) amortised).
@@ -312,7 +373,8 @@ struct Settings
 
     float mix = 1.0f;
     float outputDb = 0.0f;
-    float inputDb = 0.0f;            // input gain, applied by applyInputGain() before metering and detection
+    float inputDb = 0.0f;            // input gain: the detectors hear it at once, the audio when it plays
+    bool bypass = false;             // host bypass: glides to the delayed input; the detectors keep running
 
     // Autogain: makes the output as loud as the input (before Input gain), measured in LU on K-weighted energy.
     // Output stays a trim after it. learnAutoGain false freezes the measurement (host bypass).
@@ -331,7 +393,7 @@ struct Trace
     float* fastLoudness = nullptr;
     float* reference = nullptr;
     float* fastTargetDb = nullptr;   // fast gain computer output, before hold and smoothing
-    float* slowEngineLoudness = nullptr;   // what the slow engine hears (input, or post-fast in series)
+    float* inputGain = nullptr;      // linear Input gain the detectors heard (the INPUT meter shows input x this)
 };
 
 class DualLoudnessCore
@@ -358,12 +420,16 @@ public:
     // the time heard so far) up to a 10 s memory: right within a second of playback, forgetting the start, and
     // slow enough to compensate the average reduction without undoing the leveller's moves between sections. A change to any setting that
     // alters the compression cuts the memory to 0.5 s, so knob moves are matched within a few seconds.
+    // An Input move holds it at 0.1 s while the leveller settles to the new drive (three times the longer of its
+    // attack and release), so the level stays matched while checking how hard to drive: Autogain is a checking aid.
     // Nothing is applied until 0.4 s of active programme has been heard.
     static constexpr double autoGainSeconds = 10.0;
     static constexpr double autoGainRelearnSeconds = 0.5;
+    static constexpr double autoGainInputSeconds = 0.1;   // memory time constant right after an Input move
     static constexpr double autoGainMinSeconds = 0.4;
     static constexpr int autoGainRamp = 4;   // averaging weight 4 / samples heard: weights ramp up as t^3, mean age t / 5
     static constexpr float autoGainMaxDb = 24.0f;
+    static constexpr float slowWindows[SlowMeans::count] = { 0.2f, 0.4f, 3.0f };   // seconds: the Slow Window choices
 
     void prepare (double sampleRate, int maxChannels)
     {
@@ -387,16 +453,20 @@ public:
         refHold.setLength (std::max (1, (int) std::lround (refHoldSeconds * fs / 32.0)));
         refDelay.prepare (2 * fastWindow);
         activeDelay.prepare (2 * fastWindow);
-        slowMean.prepare ((int) std::lround (3.0 * fs));
-        slowActive.prepare ((int) std::lround (3.0 * fs));
-        seriesMean.prepare ((int) std::lround (3.0 * fs));
-        ledMean.prepare ((int) std::lround (3.0 * fs));
+        int windows[SlowMeans::count];
+        for (int k = 0; k < SlowMeans::count; ++k)
+            windows[k] = (int) std::lround ((double) slowWindows[k] * fs);
+        slowMean.prepare (windows);
+        seriesMean.prepare (windows);
+        ledMean.prepare (windows);
+        inDelay.prepare (latency);
         postDelay.prepare (latency);
         postKDelay.prepare (latency);
         postActive.prepare (latency);
         autoGainWindow = std::max (1, (int) std::lround (autoGainSeconds * fs));
         autoGainRelearn = std::max (1, (int) std::lround (autoGainRamp * autoGainRelearnSeconds * fs));
         autoGainMin = std::max (1, (int) std::lround (autoGainMinSeconds * fs));
+        autoGainInput = std::max (autoGainMin, (int) std::lround (autoGainRamp * autoGainInputSeconds * fs));   // never below "heard enough"
         crestLane.prepare (hMax + fastWindow - 1 + rippleHold, (hMax + 1) / 2, latency);
         levelLane.prepare (hMax + fastWindow - 1 + rippleHold, (hMax + 1) / 2, latency);
 
@@ -424,19 +494,20 @@ public:
         postKDelay.reset();
         postActive.reset();
         agGainDb = agIn = 0.0;
-        agCount = 0;
+        agCount = agInputHold = 0;
         const auto wt = weightsFor (settings.mode);
         wPar = wt.parallel;
         wSer = wt.series;
         wLed = wt.fastLed;
         slowMean.reset();
-        slowActive.reset();
+        sinceActive = slowMean.maxLength();
         crestLane.reset();
         levelLane.reset();
 
         h = hTarget;
         applyAttackLength();
         gainDelaySamples = targetGainDelay();
+        glideCounter = 0;   // the 8/16/32-sample schedules restart, so a render after reset() repeats exactly
         gS = gSeries = gLed = 0.0;
         longTerm = -200.0;
         longTermKnown = false;
@@ -444,10 +515,13 @@ public:
         mixSmoothed = settings.mix;
         outSmoothed = dbToGain (settings.outputDb);
         inSmoothed = dbToGain (settings.inputDb);
+        inDb = 20.0 * std::log10 (inSmoothed);
+        inDelay.fill (inSmoothed);
         agSmoothed = autoGainTarget();
+        agBlend = settings.autoGain ? 1.0 : 0.0;
         deltaSmoothed = settings.delta ? 1.0 : 0.0;
-        deltaTrimSmoothed = deltaTrimTarget();
-        meterAutoGainDb = (float) (20.0 * std::log10 (agSmoothed));
+        bypassSmoothed = settings.bypass ? 1.0 : 0.0;
+        meterAutoGainDb = (float) (20.0 * std::log10 (appliedAutoGainFor (inSmoothed)));
         meterSlowGr = meterFastGr = 0.0f;
         meterLoudness = meterCrest = -100.0f;
     }
@@ -458,14 +532,17 @@ public:
         // (Entering or leaving host bypass is not an edit: the measurement is frozen there.)
         if (settings.learnAutoGain && s.learnAutoGain && ! sameCompression (settings, s))
             agCount = std::min (agCount, autoGainRelearn);
+        if (settings.learnAutoGain && s.learnAutoGain && std::abs (s.inputDb - settings.inputDb) > 0.0f)
+            agInputHold = (int) std::lround (3.0 * std::max (s.slowAttackMs, s.slowReleaseMs) * 0.001 * fs);
         settings = s;
         if (! prepared)
             return;
 
-        slowMean.setLength ((int) std::lround (std::clamp ((double) s.slowWindowSeconds, 0.05, 3.0) * fs));
-        slowActive.setLength (slowMean.length());
-        seriesMean.setLength (slowMean.length());
-        ledMean.setLength (slowMean.length());
+        // the nearest Slow Window choice (the parameter offers only these)
+        const int window = s.slowWindowSeconds < 0.3f ? 0 : s.slowWindowSeconds < 1.7f ? 1 : 2;
+        slowMean.select (window);
+        seriesMean.select (window);
+        ledMean.select (window);
         slowAttackCoeff = onePoleCoeff (s.slowAttackMs * 0.001, fs);
         slowReleaseCoeff = onePoleCoeff (s.slowReleaseMs * 0.001, fs);
         fastReleaseCoeff = onePoleCoeff (s.fastReleaseMs * 0.001, fs);
@@ -474,34 +551,20 @@ public:
     }
 
     int latencySamples() const noexcept { return latency; }
-    int maxAttackSamples() const noexcept { return hMax; }
     int fastWindowSamples() const noexcept { return fastWindow; }
-    int currentAttackSamples() const noexcept { return h; }
 
-    // Input gain, in place, gliding over ~20 ms like Output. Call before metering and process(). At 0 dB the
-    // audio is left untouched, so the below-threshold output stays bit-exact.
-    void applyInputGain (float* const* channels, int numChannels, int numSamples) noexcept
-    {
-        const double target = dbToGain (settings.inputDb);
-        if (std::abs (target - 1.0) < 1.0e-12 && std::abs (inSmoothed - 1.0) < 1.0e-12)
-            return;
-        for (int n = 0; n < numSamples; ++n)
-        {
-            inSmoothed = target + smoothCoeff * (inSmoothed - target);
-            if (std::abs (inSmoothed - target) < 1.0e-9)
-                inSmoothed = target;
-            for (int c = 0; c < numChannels; ++c)
-                channels[c][n] = (float) (channels[c][n] * inSmoothed);
-        }
-    }
-
-    // In place. numChannels must not exceed the prepared count.
+    // In place, on the audio before Input gain. Channels beyond the prepared count are left untouched.
     void process (float* const* channels, int numChannels, int numSamples, const Trace* trace = nullptr) noexcept
     {
+        if (numSamples <= 0)
+            return;   // an empty block leaves the meters as they were
+        numChannels = std::min (numChannels, (int) kw.size());
         const auto& s = settings;
         const float outTarget = dbToGain (s.outputDb);
         float blockSlowGr = 0.0f, blockFastGr = 0.0f, blockCrest = -100.0f;
         float lastLoudness = meterLoudness;
+        const double inTarget = dbToGain (s.inputDb);
+        double appliedAutoGain = 1.0;
 
         for (int n = 0; n < numSamples; ++n)
         {
@@ -523,12 +586,22 @@ public:
             wSer = wt.series + modeCoeff * (wSer - wt.series);
             wLed = wt.fastLed + modeCoeff * (wLed - wt.fastLed);
 
-            // ---- detector (linked: BS.1770 channel sum) ----
+            // ---- detector (linked: BS.1770 channel sum), after the Input gain (~20 ms glide) ----
             // The K-filter always runs: autogain measures K-weighted loudness whichever detector is chosen.
+            const double inBefore = inSmoothed;
+            inSmoothed = glide (inSmoothed, inTarget);
+            if (std::abs (inSmoothed - inBefore) > 0.0)
+            {
+                // An Input move is not a change in the programme: the long-term loudness the gates and the fast
+                // reference compare against moves with it, so lowering Input is not taken for a quiet passage.
+                const double db = 20.0 * std::log10 (inSmoothed);
+                longTerm += db - inDb;
+                inDb = db;
+            }
             double ms = 0.0, msK = 0.0;
             for (int c = 0; c < numChannels; ++c)
             {
-                const double x = channels[c][n];
+                const double x = (float) (channels[c][n] * inSmoothed);
                 double wK = kw[(size_t) c].process (x);
                 if (! std::isfinite (wK))
                 {
@@ -552,12 +625,15 @@ public:
             const double pastMs = refDelay.push (ms, 2 * fastWindow);
             const double pastActive = activeDelay.push (active ? 1.0 : 0.0, 2 * fastWindow);
             const double slowMs = std::max (0.0, slowMean.push (pastMs));
-            const bool anyActive = slowActive.push (pastActive) > 0.0;
+            sinceActive = pastActive > 0.0 ? 0 : std::min (sinceActive + 1, slowMean.maxLength());
+            const bool anyActive = sinceActive < slowMean.length();   // an active sample within the window
 
             // After the window has been silent (song start, playback from mid-song, a long break) average
             // only from the first active sample on, so the empty part of the window does not dilute it.
-            entryCount = anyActive ? std::min (entryCount + 1, slowMean.length()) : 0;
-            const float lSlow = anyActive ? loudnessOf (slowMs * slowMean.length() / entryCount) : -200.0f;
+            // Counted up to the longest window, so a window that grows mid-stream knows how much of it is filled.
+            entryCount = anyActive ? std::min (entryCount + 1, slowMean.maxLength()) : 0;
+            const int heard = std::min (entryCount, slowMean.length());
+            const float lSlow = anyActive ? loudnessOf (slowMs * slowMean.length() / heard) : -200.0f;
             const bool haveContext = entryCount >= fastWindow;   // at least one fast window heard
             const float lPlain = loudnessOf (slowMs);
 
@@ -566,7 +642,7 @@ public:
             if (! longTermKnown)
             {
                 longTerm = anyActive ? lSlow : -200.0f;
-                longTermKnown = entryCount == slowMean.length();
+                longTermKnown = heard == slowMean.length();
             }
             else if (lPlain > absoluteGate)
             {
@@ -580,11 +656,12 @@ public:
             // The reference holds the loudest slow reading of the last two seconds (updated every 32
             // samples), like the slow release of long-term loudness: a hit is judged against the loudness
             // of the bar it sits in, not against the quiet gap before it.
+            // The hold keeps loudness before Input (inDb taken off), so it moves with Input like the long-term loudness.
             if ((glideCounter & 31) == 0)
-                refHeld = haveContext ? -refHold.push (-lSlow) : -200.0f;
+                refHeld = haveContext ? -refHold.push (-(lSlow - (float) inDb)) : -200.0f;
             if (! haveContext)
                 refHold.reset();
-            float ref = haveContext ? std::max (refHeld, lSlow) : (longTermKnown ? -200.0f : lFast);
+            float ref = haveContext ? std::max (refHeld + (float) inDb, lSlow) : (longTermKnown ? -200.0f : lFast);
             if (longTermKnown)
                 ref = std::max (ref, (float) longTerm);
             // The threshold also floors the fast engine: transients that stay under it are left alone,
@@ -626,7 +703,6 @@ public:
             const float slowGr = (float) (wPar * gS + wSer * gSeries + wLed * gLed);
             const float gF = (float) ((wPar + wSer) * gCrest + wLed * gLevel);
             const float tF = (float) ((wPar + wSer) * tCrest + wLed * tLevel);
-            const float lEngine = (float) (wPar * lSlow + wSer * lSeries + wLed * lLed);
 
             // ---- audio path: delay x gain ----
             mixSmoothed = s.mix + smoothCoeff * (mixSmoothed - s.mix);
@@ -635,34 +711,39 @@ public:
             const double kc = mixSmoothed * g + (1.0 - mixSmoothed);   // the compression's gain, Mix included
 
             // ---- autogain: loudness-weighted mean of kc in dB, over the gated audio playing now ----
-            const double nowK = postKDelay.push (msK, latency);
+            // Weighted by the energy before Input, so audio heard at another Input setting counts as loud as the
+            // source was, not as loud as it was driven (after Input +24 -> 0 dB it would outweigh the present 250x).
+            const double nowK = postKDelay.push (msK / (inSmoothed * inSmoothed), latency);
             const bool nowActive = postActive.push (active ? 1.0 : 0.0, latency) > 0.5;
             if (s.learnAutoGain && nowActive)
             {
                 agCount = std::min (agCount + 1, autoGainRamp * autoGainWindow);
+                if (agInputHold > 0)
+                {
+                    --agInputHold;   // counted in heard audio, so a pause does not use it up
+                    agCount = std::min (agCount, autoGainInput);
+                }
                 const double a = std::min (1.0, (double) autoGainRamp / agCount);
                 agIn += a * (nowK - agIn);
                 agGainDb += a * ((kc == 1.0 ? 0.0 : nowK * 20.0 * std::log10 (std::max (kc, 1.0e-6))) - agGainDb);
             }
-            const double agTarget = autoGainTarget();
-            agSmoothed = agTarget + smoothCoeff * (agSmoothed - agTarget);   // glides like Output (~20 ms)
-            if (std::abs (agSmoothed - agTarget) < 1.0e-9)
-                agSmoothed = agTarget;   // lands exactly, so autogain off (or nothing to make up) is bit-exact
+            // glides like Output (~20 ms) and lands exactly, so autogain off (or nothing to make up) is bit-exact
+            agSmoothed = glide (agSmoothed, autoGainTarget());
 
             // ---- delta: dry minus compressed, crossfaded in the gain, so the audio path stays delay x gain ----
-            const double dTarget = s.delta ? 1.0 : 0.0;
-            deltaSmoothed = dTarget + smoothCoeff * (deltaSmoothed - dTarget);
-            if (std::abs (deltaSmoothed - dTarget) < 1.0e-9)
-                deltaSmoothed = dTarget;
-            // With Autogain on, Input is drive at constant loudness, so Delta also gives back the Input gain:
-            // it then plays at the level of the source, like the autogained output, however hard Input drives.
-            const double trimTarget = deltaTrimTarget();
-            deltaTrimSmoothed = trimTarget + smoothCoeff * (deltaTrimSmoothed - trimTarget);
-            if (std::abs (deltaTrimSmoothed - trimTarget) < 1.0e-9)
-                deltaTrimSmoothed = trimTarget;
-            double kOut = kc * outSmoothed * agSmoothed;
+            deltaSmoothed = glide (deltaSmoothed, s.delta ? 1.0 : 0.0);
+            // Input reaches the audio it was heard on (gIn); with Autogain on it is left out (constant loudness),
+            // so the output and Delta stay at the level of the source however hard Input drives.
+            const double gIn = inDelay.push (inSmoothed, latency);
+            agBlend = glide (agBlend, s.autoGain ? 1.0 : 0.0);
+            appliedAutoGain = appliedAutoGainFor (gIn);
+            double kOut = kc * outSmoothed * appliedAutoGain * gIn;
             if (deltaSmoothed > 0.0)
-                kOut += deltaSmoothed * ((1.0 - kc) * deltaTrimSmoothed - kOut);
+                kOut += deltaSmoothed * ((1.0 - kc) * inputFactor (gIn) - kOut);
+
+            // ---- host bypass: one crossfade of the whole gain to exactly 1, the delayed input ----
+            bypassSmoothed = glide (bypassSmoothed, s.bypass ? 1.0 : 0.0);
+            kOut += bypassSmoothed * (1.0 - kOut);
             const float k = (float) kOut;
 
             for (int c = 0; c < numChannels; ++c)
@@ -670,7 +751,9 @@ public:
 
             blockSlowGr = std::min (blockSlowGr, slowGr);
             blockFastGr = std::min (blockFastGr, gF);
-            blockCrest = std::max (blockCrest, lFast - lSlow);
+            // Crest needs a slow loudness to stand out from: none until a fast window of audio has been heard.
+            if (haveContext)
+                blockCrest = std::max (blockCrest, lFast - lSlow);
             lastLoudness = lSlow;
 
             if (trace != nullptr)
@@ -681,7 +764,7 @@ public:
                 if (trace->fastLoudness) trace->fastLoudness[n] = lFast;
                 if (trace->reference)    trace->reference[n] = ref;
                 if (trace->fastTargetDb) trace->fastTargetDb[n] = tF;
-                if (trace->slowEngineLoudness) trace->slowEngineLoudness[n] = lEngine;
+                if (trace->inputGain)    trace->inputGain[n] = (float) inSmoothed;
             }
         }
 
@@ -689,21 +772,22 @@ public:
         meterFastGr = blockFastGr;
         meterLoudness = lastLoudness;
         meterCrest = blockCrest;
-        meterAutoGainDb = (float) (20.0 * std::log10 (agSmoothed));
+        meterAutoGainDb = (float) (20.0 * std::log10 (appliedAutoGain) * (1.0 - bypassSmoothed));   // nothing applied in bypass
     }
 
     // Values of the last processed block (written on the audio thread; the plugin copies them to atomics).
     float meterSlowGr = 0.0f, meterFastGr = 0.0f, meterLoudness = -100.0f, meterCrest = -100.0f;
     float meterAutoGainDb = 0.0f;   // the autogain applied now (0 dB when off)
 
-    // What autogain would apply now, in dB (also while it is switched off), for tests and the render tool.
-    float autoGainMeasuredDb() const noexcept
-    {
-        return (float) (20.0 * std::log10 (std::max (1.0e-12, measuredAutoGain())));
-    }
-
 private:
     static int oddAtLeast1 (int n) noexcept { return std::max (1, n | 1); }
+
+    // One step of the ~20 ms gain glide, landing exactly on the target.
+    double glide (double state, double target) const noexcept
+    {
+        state = target + smoothCoeff * (state - target);
+        return std::abs (state - target) < 1.0e-9 ? target : state;
+    }
 
     // Exact comparison of the settings that shape the compression (a parameter that did not move is bit-identical).
     static bool sameCompression (const Settings& a, const Settings& b) noexcept
@@ -716,20 +800,25 @@ private:
             && std::equal (std::begin (fa), std::end (fa), std::begin (fb));
     }
 
-    // Linear make-up: undoes the loudness-weighted compression gain and the Input gain, clamped to +/-24 dB.
-    // With less than 0.4 s of active audio heard it only undoes Input; with nothing compressed it is exactly 1.
+    // Linear make-up for the loudness-weighted compression gain (Input is left out separately, see inputFactor).
+    // With less than 0.4 s of active audio heard, or nothing compressed, it is exactly 1.
     double measuredAutoGain() const noexcept
     {
         double compressionDb = 0.0;   // loudness-weighted mean gain of the compression (<= 0)
         if (agCount >= autoGainMin && agIn > 1.0e-20)
             compressionDb = agGainDb / agIn;
-        double gainDb = -compressionDb - settings.inputDb;
-        gainDb = std::clamp (gainDb, (double) -autoGainMaxDb, (double) autoGainMaxDb);
-        return gainDb == 0.0 ? 1.0 : std::pow (10.0, gainDb / 20.0);
+        return compressionDb == 0.0 ? 1.0 : std::pow (10.0, -compressionDb / 20.0);
     }
 
     double autoGainTarget() const noexcept { return settings.autoGain ? measuredAutoGain() : 1.0; }
-    double deltaTrimTarget() const noexcept { return settings.autoGain ? 1.0 / dbToGain (settings.inputDb) : 1.0; }
+    // The Input gain the audio gets: gIn with Autogain off, 1 with it on, gliding between them when it is switched.
+    double inputFactor (double gIn) const noexcept { return gIn + agBlend * (1.0 - gIn); }
+    // The make-up applied against the signal after Input (make-up minus Input), clamped to +/-24 dB; exactly 1 when off.
+    double appliedAutoGainFor (double gIn) const noexcept
+    {
+        const double maxGain = std::pow (10.0, autoGainMaxDb / 20.0);
+        return std::clamp (agSmoothed * inputFactor (gIn) / gIn, 1.0 / maxGain, maxGain);
+    }
 
     // Fast gain path: min-hold, release, two boxes and the alignment delay.
     struct FastLane
@@ -781,10 +870,10 @@ private:
     };
 
     // Entry-normalised loudness of a lane's post-fast signal (same window and gating as the input's).
-    float afterFast (MovingMean& mean, double ms, bool anyActive) const noexcept
+    float afterFast (SlowMeans& mean, double ms, bool anyActive) const noexcept
     {
         const double m = std::max (0.0, mean.push (ms));
-        return anyActive ? loudnessOf (m * mean.length() / entryCount) : -200.0f;
+        return anyActive ? loudnessOf (m * mean.length() / std::min (entryCount, mean.length())) : -200.0f;
     }
 
     void applyAttackLength() noexcept
@@ -812,10 +901,11 @@ private:
 
     std::vector<KWeighting> kw;
     std::vector<DelayLine<float>> audioDelay;
-    MovingMean fastMean, slowMean, slowActive, seriesMean, ledMean;
+    MovingMean fastMean;
+    SlowMeans slowMean, seriesMean, ledMean;
     SlidingMin refHold;
     FastLane crestLane, levelLane;   // crest: Parallel and Series; level: Fast-led
-    DelayLine<double> refDelay, activeDelay, postDelay, postKDelay, postActive;
+    DelayLine<double> refDelay, activeDelay, inDelay, postDelay, postKDelay, postActive;
 
     double slowAttackCoeff = 0, slowReleaseCoeff = 0, fastReleaseCoeff = 0, longTermCoeff = 0, smoothCoeff = 0, modeCoeff = 0;
     // Recursive state is double: with long time constants at high sample rates a float state's step
@@ -823,14 +913,17 @@ private:
     double wPar = 1.0, wSer = 0.0, wLed = 0.0;
     double longTerm = -200.0;   // slowly adapting programme loudness, the reference for the gates
     bool longTermKnown = false;
-    float refHeld = -200.0f;
+    float refHeld = -200.0f;   // loudest slow loudness of the last 2 s, before Input
     int entryCount = 0;
+    int sinceActive = 0;   // samples since the slow window last took in an active sample (saturates at its longest length)
     double gS = 0.0, gSeries = 0.0, gLed = 0.0;   // slow gain of the Parallel, Series and Fast-led lanes
-    double mixSmoothed = 1.0, outSmoothed = 1.0, inSmoothed = 1.0;
+    double mixSmoothed = 1.0, outSmoothed = 1.0, inSmoothed = 1.0, bypassSmoothed = 0.0;
+    double inDb = 0.0;   // inSmoothed in dB
 
     // autogain: running means of K-weighted energy and of energy x compression gain (dB) over active audio
-    double agIn = 0.0, agGainDb = 0.0, agSmoothed = 1.0, deltaSmoothed = 0.0, deltaTrimSmoothed = 1.0;
-    int agCount = 0, autoGainWindow = 1, autoGainRelearn = 1, autoGainMin = 1;
+    double agIn = 0.0, agGainDb = 0.0, agSmoothed = 1.0, agBlend = 0.0, deltaSmoothed = 0.0;
+    int agCount = 0, autoGainWindow = 1, autoGainRelearn = 1, autoGainMin = 1, autoGainInput = 1;
+    int agInputHold = 0;   // heard samples left with the short memory after an Input move
 };
 
 } // namespace dlc

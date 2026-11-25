@@ -44,8 +44,12 @@ def load(key, tag):
     return out
 
 # Each track gets a pair of charts: {title, unit, yMin, yMax (None = fit), series: [{name, color, dash, values}]}.
+# Every track with a trace is charted; the known reference tracks keep their full names and order.
+found = {os.path.basename(f)[:-4].rsplit("-", 1)[0] for f in glob.glob(os.path.join(root, "traces", "*-*.csv"))}
+keys = [k for k in names if k in found] + sorted(found - set(names))
 tracks = []
-for key, title in names.items():
+for key in keys:
+    title = names.get(key, key)
     if by_mode:
         runs = [(label, color, load(key, tag)) for tag, label, color in modes]
         runs = [r for r in runs if r[2] is not None]

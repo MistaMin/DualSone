@@ -28,9 +28,9 @@ All three gain lanes run all the time, and a mode is a blend of their gains, so 
 
 | Cyber | Matrix |
 |---|---|
-| ![Cyber](qa/2026-10-31-qa/editor.png) | ![Matrix](qa/2026-10-31-qa/editor-matrix.png) |
+| ![Cyber](docs/images/dualsone-cyber.png) | ![Matrix](docs/images/dualsone-matrix.png) |
 | **Modern** | **Dark** |
-| ![Modern](qa/2026-10-31-qa/editor-modern.png) | ![Dark](qa/2026-10-31-qa/editor-dark.png) |
+| ![Modern](docs/images/dualsone-modern.png) | ![Dark](docs/images/dualsone-dark.png) |
 
 Four looks over the same layout, chosen with CYBER / MODERN / DARK / MATRIX in the header. The choice is saved
 with the session (a state property, not a host parameter), and new instances open in the look last chosen on
@@ -55,9 +55,9 @@ analysis, so each slice compares the same audio. The FFTs run on the UI thread o
 screen. A **3D / 2D** switch in the window offers the 2D history instead (levels and gain reduction over the
 last 10 s on one dB scale).
 
-| Cyber | Modern |
+| 3D | 2D |
 |---|---|
-| ![3D waterfall, Cyber](qa/2026-10-31-qa/waterfall3d-cyber.png) | ![3D waterfall, Modern](qa/2026-10-31-qa/waterfall3d-modern.png) |
+| ![3D waterfall](docs/images/waterfall-3d.png) | ![2D waterfall](docs/images/waterfall-2d.png) |
 
 - **Meters** are ArcVu's arc lamp meter, ported from ArcVu's `well` (40 lamps on a shallow arc, lit/unlit
   pairs with a halo, a white peak lamp, seven-segment digits) with ArcVu's ballistics: a second-order VU
@@ -102,7 +102,9 @@ averaged in dB, weighted by that loudness. A power average would let a moment of
 one uncompressed second outweighs 25 seconds 14 dB down. The average favours recent audio (its mean age is a
 fifth of the programme heard so far, up to a 10 s memory), so it is right within a second of playback and slow enough to make up the average reduction
 without undoing the leveller's work between sections. Moving any setting that changes the compression cuts the
-memory to 0.5 s, so the make-up follows a knob within a few seconds. It applies up to ±24 dB and glides like
+memory to 0.5 s, so the make-up follows a knob within a few seconds. Moving Input holds the memory at 0.1 s while the
+leveller settles (three times its longer of attack and release), so the level stays matched while you set the drive;
+in those seconds Autogain also follows the leveller's moves between sections. It applies up to ±24 dB and glides like
 Output. The amount it applies shows under the AUTOGAIN caption. Measured: steady compressed noise comes out within
 0.02 LU of the input (BS.1770 integrated) in every mode; with 4 s loud and quiet sections the leveller's
 section contrast changes by at most 0.54 dB.

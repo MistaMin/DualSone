@@ -451,6 +451,36 @@ int main()
                fmt ("max step %.3f dB/sample (static settings %.3f)", maxStep, steadyStep));
     }
 
+    {
+        // reset() starts from scratch: a render after it is bit-identical to a fresh core's, whatever was
+        // processed before (here a sample count that is not a multiple of the 32-sample reference schedule).
+        auto in = noise ((size_t) fs * 3, -20.0);
+        for (size_t i = 0; i < in.size(); ++i)
+            if (i % 12000 < 800) { in.l[i] *= 3.0f; in.r[i] *= 3.0f; }
+        dlc::Settings s;
+        s.thresholdDb = -30.0f;
+        s.fastCrestDb = 3.0f;
+        auto render = [&] (int warmSamples)
+        {
+            dlc::DualLoudnessCore core;
+            core.setSettings (s);
+            core.prepare (fs, 2);
+            std::vector<float> wl ((size_t) warmSamples, 0.1f), wr (wl);
+            float* w[2] = { wl.data(), wr.data() };
+            core.process (w, 2, warmSamples);
+            core.reset();
+            auto l = in.l, r = in.r;
+            float* ch[2] = { l.data(), r.data() };
+            core.process (ch, 2, (int) l.size());
+            return l;
+        };
+        const auto fresh = render (0), used = render (4813);
+        size_t differ = 0;
+        for (size_t i = 0; i < fresh.size(); ++i)
+            differ += fresh[i] == used[i] ? 0 : 1;
+        check (differ == 0, "reset(): the next render is bit-identical to a fresh core's", fmt ("%.0f samples differ", (double) differ));
+    }
+
     // ---------------------------------------------------------------- slow engine
     {
         // The 200 ms window hears a level change sooner than 400 ms, and 400 ms sooner than 3 s.
@@ -475,6 +505,27 @@ int main()
         // the way, so the 50 ms attack dominates; the claim is the ordering, with a clear margin.
         check (w200 < w400 - 10.0 && w400 < w3 - 50.0, "slow windows: 200 ms reacts before 400 ms, 400 ms before 3 s",
                fmt ("50%% of the GR after %.0f / %.0f / %.0f ms", w200, w400, w3));
+    }
+    {
+        // Switching to a longer window mid-stream: the loudness of steady noise must not move (the longer window
+        // is already filled with the audio heard so far).
+        auto in = noise ((size_t) fs * 12, -30.0);
+        auto s = quiet();
+        s.slowWindowSeconds = 0.4f;
+        auto r = run (in, s, 256, [&] (dlc::DualLoudnessCore& core, size_t start)
+        {
+            if (start >= (size_t) fs * 8 && s.slowWindowSeconds < 3.0f)
+            {
+                s.slowWindowSeconds = 3.0f;
+                core.setSettings (s);
+            }
+        });
+        const float before = r.lSlow[(size_t) fs * 8 - 1];
+        float worst = 0.0f;
+        for (size_t i = (size_t) fs * 8; i < in.size(); ++i)
+            worst = std::max (worst, std::abs (r.lSlow[i] - before));
+        check (worst < 1.0f, "slow window switched 400 ms -> 3 s mid-stream: steady loudness does not jump",
+               fmt ("largest move %.2f LU", worst));
     }
     {
         // Level step: Slow Attack sets how fast the leveller pulls down.
@@ -1008,7 +1059,6 @@ int main()
             {
                 const int len = (int) std::min ((size_t) 256, in.size() - start);
                 float* ch[2] = { r.l.data() + start, r.r.data() + start };
-                core.applyInputGain (ch, 2, len);
                 core.process (ch, 2, len);
             }
             const int lat = core.latencySamples();
@@ -1085,6 +1135,96 @@ int main()
                    fmt ("reduction %.2f -> %.2f dB, make-up %.2f -> ", was, now, before) + fmt ("%.2f dB", after));
         }
 
+        // An Input move with Autogain on (Input is drive at constant loudness): the leveller is not frozen by it (an
+        // Input drop is not a quiet passage), and the make-up memory is held short while the leveller settles. From
+        // 3 s on the output stays within 1 LU of the input's loudness (before Input) and is within 0.5 LU at 10 s, both
+        // ways. Before 2026-11-25: -12.1 LU for 4 s after +24 -> 0 dB, then +4.2 LU at 10 s; with the long memory
+        // +2.4 LU at 6 s, and -5.9 LU 1 s after 0 -> +24. Left: the first ~2 s of +24 -> 0 hit the 24 dB make-up limit.
+        {
+            const auto steady = noise ((size_t) fs * 30, -12.0, 13);
+            std::string curves;
+            double worstLate = 0.0, worstEnd = 0.0;
+            for (auto [fromDb, toDb] : { std::pair { 24.0f, 0.0f }, std::pair { 18.0f, 0.0f }, std::pair { 0.0f, 24.0f } })
+            {
+                auto s = compressing (dlc::Mode::parallel);
+                s.autoGain = true;
+                s.inputDb = fromDb;
+                const auto r = run (steady, s, 480, [&] (dlc::DualLoudnessCore& core, size_t start)
+                {
+                    if (start == (size_t) (15 * fs))
+                    {
+                        auto t = s;
+                        t.inputDb = toDb;
+                        core.setSettings (t);
+                    }
+                });
+                const auto lat = (size_t) r.latency;
+                auto excess = [&] (double t)   // output minus input loudness over the second before t
+                {
+                    const size_t a = (size_t) ((t - 1.0) * fs), b = (size_t) (t * fs);
+                    return integratedLufs (r.l, r.r, a + lat, b + lat) - integratedLufs (steady.l, steady.r, a, b);
+                };
+                curves += fmt ("%+.0f->%+.0f dB:", fromDb, toDb);
+                for (double after : { 1.0, 2.0, 3.0, 4.0, 6.0, 8.0, 10.0 })
+                {
+                    curves += fmt (" %+.1f", excess (15.0 + after));
+                    if (after >= 3.0)
+                        worstLate = std::max (worstLate, std::abs (excess (15.0 + after)));
+                }
+                curves += " LU; ";
+                worstEnd = std::max (worstEnd, std::abs (excess (25.0)));
+            }
+            check (worstLate < 1.0 && worstEnd < 0.5, "autogain follows an Input move: no frozen leveller, matched again within 3 s (1-10 s curves)", curves);
+        }
+
+        // Host bypass while compressing, with Input/Output set, Autogain, Mix and Delta: every sample's gain (output
+        // over the delayed input) lies between the processed gain and 1 (the dry signal), so entering and leaving
+        // bypass is a crossfade and never a blast or a drop. Reported: how far outside that interval it strays.
+        {
+            const auto prog = noise ((size_t) fs * 6, -12.0, 17);
+            double worstDb = 0.0;
+            int combos = 0;
+            for (auto [inDb, outDb] : { std::pair { 12.0f, -6.0f }, std::pair { -12.0f, 6.0f } })
+                for (bool ag : { false, true })
+                    for (float mix : { 1.0f, 0.5f })
+                        for (bool delta : { false, true })
+                        {
+                            auto s = compressing (dlc::Mode::parallel);
+                            s.inputDb = inDb;
+                            s.outputDb = outDb;
+                            s.autoGain = ag;
+                            s.mix = mix;
+                            s.delta = delta;
+                            // The reference freezes the autogain measurement over the same second, as bypass does.
+                            auto script = [&] (bool bypass)
+                            {
+                                return [&, bypass] (dlc::DualLoudnessCore& core, size_t start)
+                                {
+                                    auto t = s;
+                                    t.learnAutoGain = ! (start >= (size_t) (3 * fs) && start < (size_t) (4 * fs));
+                                    t.bypass = bypass && ! t.learnAutoGain;
+                                    core.setSettings (t);
+                                };
+                            };
+                            const auto processed = run (prog, s, 256, script (false));
+                            const auto bypassed = run (prog, s, 256, script (true));
+                            const auto lat = (size_t) processed.latency;
+                            for (size_t i = (size_t) (2.5 * fs); i < (size_t) (5 * fs); ++i)
+                            {
+                                const double dry = prog.l[i - lat];
+                                if (std::abs (dry) < 1.0e-3)
+                                    continue;
+                                const double gp = processed.l[i] / dry, gb = bypassed.l[i] / dry;
+                                const double lo = std::min (gp, 1.0), hi = std::max (gp, 1.0);
+                                if (gb > hi * 1.0001 || gb < lo * 0.9999)
+                                    worstDb = std::max (worstDb, std::abs (20.0 * std::log10 (std::max (1.0e-9, gb > hi ? gb / hi : lo / gb))));
+                            }
+                            ++combos;
+                        }
+            check (worstDb < 0.1, "host bypass while compressing (Input/Output, Autogain, Mix, Delta): a crossfade between processed and dry",
+                   fmt ("%.0f combinations; largest step outside the processed..dry interval %.3f dB", combos, worstDb));
+        }
+
         // Delta: what the compression takes away. Compressed + delta nulls against the delayed input; below
         // threshold delta is exact silence; Output and Autogain do not leak into it.
         {
@@ -1150,6 +1290,80 @@ int main()
             // A 100 Hz sine at -12 dBFS moves at most 0.25 * 2 pi 100 / 48000 = 0.0033 per sample before make-up.
             check (maxStep < 0.012f, "switching Autogain and Delta mid-stream glides without a click", fmt ("largest sample step %.4f", maxStep));
         }
+    }
+
+    // CREST after silence: lFast - lSlow is only a crest once the slow detector has heard a fast window (before that
+    // lSlow is the -200 floor and the difference read ~190 dB). Silence -> noise with a hit, then a pause and again,
+    // through the readout as the plugin feeds it, at two rates, three windows and two block sizes.
+    {
+        float worst = -1000.0f, hit = 1000.0f;
+        for (double rate : { 44100.0, 96000.0 })
+            for (float window : { 0.2f, 0.4f, 3.0f })
+                for (int block : { 32, 512 })
+                {
+                    dlc::Settings s;
+                    s.slowWindowSeconds = window;
+                    dlc::DualLoudnessCore core;
+                    core.setSettings (s);
+                    core.prepare (rate, 2);
+                    dlc::ReadoutWindow readout;
+                    readout.prepare (rate);
+                    std::mt19937 rng (3);
+                    std::normal_distribution<float> d (0.0f, 0.05f);
+                    std::vector<float> l ((size_t) block), r ((size_t) block);
+                    float maxCrest = -1000.0f, hitCrest = -1000.0f;
+                    const size_t total = (size_t) (8.0 * rate);
+                    for (size_t start = 0; start < total; start += (size_t) block)
+                    {
+                        for (int i = 0; i < block; ++i)
+                        {
+                            const double t = (double) (start + (size_t) i) / rate;
+                            const bool sound = (t >= 1.0 && t < 4.0) || t >= 6.0;   // silence, sound, pause, sound
+                            const bool isHit = std::fmod (t, 1.0) > 0.5 && std::fmod (t, 1.0) < 0.505;
+                            l[(size_t) i] = r[(size_t) i] = sound ? d (rng) * (isHit ? 10.0f : 1.0f) : 0.0f;
+                        }
+                        float* ch[2] = { l.data(), r.data() };
+                        core.setSettings (s);   // every block, as the plugin does
+                        core.process (ch, 2, block);
+                        readout.add (core.meterLoudness, core.meterCrest, block);
+                        maxCrest = std::max (maxCrest, readout.crest());
+                        if ((double) start / rate > 3.0 && (double) start / rate < 3.6)
+                            hitCrest = std::max (hitCrest, readout.crest());
+                    }
+                    worst = std::max (worst, maxCrest);
+                    hit = std::min (hit, hitCrest);
+                }
+        check (worst < 40.0f && hit > 10.0f, "CREST after silence: no reading before the detector has context; hits still read",
+               fmt ("largest crest %.1f dB (190 before the fix), smallest hit %.1f dB", worst, hit));
+    }
+
+    // The running means rebuild their sums every window, so rounding left by an extreme passage does not stay. The
+    // plugin calls setSettings every block: an unchanged length must not restart the rebuild (it never finished).
+    {
+        auto residue = [] (auto& mean, auto&& keepLength)
+        {
+            for (int i = 0; i < 20000; ++i)
+            {
+                if (i % 512 == 0)
+                    keepLength();
+                mean.push (i < 1000 ? 1.0e16 : 1.0e-3);   // an extreme finite burst, then ordinary energy
+            }
+            double worstErr = 0.0;
+            for (int i = 0; i < 3000; ++i)
+                worstErr = std::max (worstErr, std::abs (mean.push (1.0e-3) - 1.0e-3));
+            return worstErr;
+        };
+        dlc::MovingMean box;
+        box.prepare (3000);
+        box.setLength (3000);
+        const double boxErr = residue (box, [&] { box.setLength (3000); });
+        dlc::SlowMeans slow;
+        const int lengths[] = { 1500, 3000, 6000 };
+        slow.prepare (lengths);
+        slow.select (1);
+        const double slowErr = residue (slow, [&] { slow.select (1); });
+        check (boxErr < 1.0e-12 && slowErr < 1.0e-12, "running means recover exactly from an extreme passage (setLength / select every block)",
+               fmt ("error after 1e16: %.2g, %.2g (was 1e-3, the whole mean, before the fix)", boxErr, slowErr));
     }
 
     // LOUDNESS and CREST readouts: 2 s window. Loudness alternating -10 / -30 LUFS every 100 ms reads their

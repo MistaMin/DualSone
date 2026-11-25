@@ -4,7 +4,6 @@
 namespace
 {
 constexpr int editorWidth = 1000, editorHeight = 636;
-const juce::Identifier skinProperty { "skin" };
 
 // Key names for the choice parameters (the registry keeps the host-facing names).
 juce::StringArray keyNames (const juce::String& id, const juce::StringArray& fallback)
@@ -126,9 +125,15 @@ DualLoudnessEditor::DualLoudnessEditor (DualLoudnessProcessor& p)
         addAndMakeVisible (*control);
     }
 
-    // look: the session's choice, else the one last chosen on this machine
-    const auto saved = owner.state.state.getProperty (skinProperty);
-    const int initial = saved.isVoid() ? machineSettings()->getIntValue ("skin", 0) : (int) saved;
+    // look: the session's choice, else the one last chosen on this machine, which the session then keeps
+    int initial = owner.sessionSkin.load();
+    if (initial < 0)
+    {
+        initial = (int) skinFromIndex (machineSettings()->getIntValue ("skin", 0));
+        int none = -1;
+        if (! owner.sessionSkin.compare_exchange_strong (none, initial))
+            initial = none;   // a state loaded meanwhile brought its own look
+    }
     look = &theme::look (skinFromIndex (initial));
     skinSwitch = std::make_unique<CallbackKeys> (juce::StringArray (theme::skinNames, theme::numSkins), (int) look->skin,
                                                   [this] (int i) { setSkin (skinFromIndex (i)); });
@@ -145,6 +150,7 @@ DualLoudnessEditor::DualLoudnessEditor (DualLoudnessProcessor& p)
 
     applyLook();
     setSize (editorWidth, editorHeight);
+    owner.history.drain ([] (const dlc::HistoryPoint&) {});   // the ring filled while no editor read it: that is old audio
     timerCallback();
     startTimerHz (30);
 }
@@ -166,7 +172,12 @@ void DualLoudnessEditor::updateWaterfall (bool force)
         waterfall.view2d().repaint();
 
     // 3D: one spectrum slice per tick while it is on screen
-    if (! (force || (open && waterfall.showing3d())) || ! added)
+    if (! (force || (open && waterfall.showing3d())))
+    {
+        sliceSlow = sliceTotal = 0.0f;   // no slice is being built: this gain reduction must not land in a later one
+        return;
+    }
+    if (! added)
         return;
     const double rate = owner.getSampleRate() > 0.0 ? owner.getSampleRate() : 48000.0;
     if (inAnalyser.fftSize() == 0 || ! juce::approximatelyEqual (inAnalyser.sampleRate(), rate))
@@ -180,6 +191,7 @@ void DualLoudnessEditor::updateWaterfall (bool force)
         outColumns.assign (Waterfall3D::columns, 0.0f);
         smoothScratch.assign (Waterfall3D::columns, 0.0f);
         smoothPrefix.assign (Waterfall3D::columns + 1, 0.0);
+        rawColumns.assign (Waterfall3D::columns, 0.0f);
     }
     inAnalyser.reset();
     outAnalyser.reset();
@@ -187,11 +199,10 @@ void DualLoudnessEditor::updateWaterfall (bool force)
         return;
     namespace sp = goodlookinui::spectrum;
     const float octaves = std::log2 (Waterfall3D::fMax / Waterfall3D::fMin);
-    std::vector<float> raw (Waterfall3D::columns);
     for (auto [an, cols] : { std::pair { &inAnalyser, &inColumns }, std::pair { &outAnalyser, &outColumns } })
     {
-        sp::toColumns (an->displayDb().data(), an->numBins(), rate, Waterfall3D::columns, Waterfall3D::fMin, Waterfall3D::fMax, raw.data());
-        sp::smoothColumns (raw.data(), cols->data(), Waterfall3D::columns, octaves, 6, smoothScratch.data(), smoothPrefix.data());
+        sp::toColumns (an->displayDb().data(), an->numBins(), rate, Waterfall3D::columns, Waterfall3D::fMin, Waterfall3D::fMax, rawColumns.data());
+        sp::smoothColumns (rawColumns.data(), cols->data(), Waterfall3D::columns, octaves, 6, smoothScratch.data(), smoothPrefix.data());
     }
     waterfall.view3d().addSlice (inColumns.data(), outColumns.data(), sliceSlow, sliceTotal);
     sliceSlow = sliceTotal = 0.0f;
@@ -220,7 +231,7 @@ void DualLoudnessEditor::setWaterfallOpen (bool open)
 void DualLoudnessEditor::setSkin (theme::Skin skin, bool rememberOnThisMachine)
 {
     look = &theme::look (skin);
-    owner.state.state.setProperty (skinProperty, (int) skin, nullptr);
+    owner.sessionSkin.store ((int) skin);
     if (rememberOnThisMachine)
     {
         auto settings = machineSettings();
@@ -337,11 +348,10 @@ void DualLoudnessEditor::paint (juce::Graphics& g)
 
     // LOUDNESS / CREST / LATENCY readouts
     struct Readout { const char* label; float value; juce::Colour colour; const char* unit; };
-    const double rate = owner.getSampleRate() > 0.0 ? owner.getSampleRate() : 48000.0;
     const Readout readouts[] = {
-        { "LOUDNESS", loudness, l.slow, "LUFS" },
+        { "LOUDNESS", loudness, l.slow, loudnessUnit() },
         { "CREST", crest, l.fast, "dB" },
-        { "LATENCY", (float) (owner.getLatencySamples() * 1000.0 / rate), l.flat() ? l.textDim : l.main, "ms" },
+        { "LATENCY", latency, l.flat() ? l.textDim : l.main, "ms" },
     };
     float x = (float) readoutArea.getX();
     for (const auto& r : readouts)
@@ -426,11 +436,19 @@ void DualLoudnessEditor::timerCallback()
     grWell.rows[1].number = shownFast;
     grWell.refresh();
 
-    const float newLoudness = owner.loudness.load(), newCrest = juce::jmax (0.0f, owner.crest.load());
-    if (std::abs (newLoudness - loudness) >= 0.05f || std::abs (newCrest - crest) >= 0.05f)
+    // crest below -99 is "not measured" (silence, no context yet) and shows dashes; a measured crest shows from 0 up
+    const float rawCrest = owner.crest.load(), newCrest = rawCrest < -99.0f ? rawCrest : juce::jmax (0.0f, rawCrest);
+    const float newLoudness = owner.loudness.load();
+    const double rate = owner.getSampleRate() > 0.0 ? owner.getSampleRate() : 48000.0;
+    const float newLatency = (float) (owner.getLatencySamples() * 1000.0 / rate);   // changes on prepareToPlay, also in silence
+    const bool newRms = paramOn ("detector");
+    if (std::abs (newLoudness - loudness) >= 0.05f || std::abs (newCrest - crest) >= 0.05f || std::abs (newLatency - latency) >= 0.05f
+        || newRms != rmsShown)
     {
         loudness = newLoudness;
         crest = newCrest;
+        latency = newLatency;
+        rmsShown = newRms;
         repaint (readoutArea);
     }
     const float newAutoGain = owner.autoGainDb.load();
@@ -443,6 +461,13 @@ void DualLoudnessEditor::timerCallback()
     }
 
     updateWaterfall();
+
+    // a state loaded while the editor is open (session, preset) brings its own look; one without a look keeps this one
+    int savedSkin = owner.sessionSkin.load();
+    if (savedSkin < 0)
+        owner.sessionSkin.compare_exchange_strong (savedSkin, (int) look->skin);
+    else if (skinFromIndex (savedSkin) != look->skin)
+        setSkin (skinFromIndex (savedSkin), false);
 
     // an engine switched off greys its knobs
     const bool slowOn = paramOn ("slowOn"), fastOn = paramOn ("fastOn");

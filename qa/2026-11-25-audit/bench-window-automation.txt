@@ -1,0 +1,37 @@
+dlc_bench <rate> <block> 4 0 25 (Slow Window stepped every 25 blocks: 200 ms -> 3 s -> 400 ms -> 3 s), Release, Apple M1 Max, macOS 15.7.5 (Darwin 24.6.0), load average 5-7 during the run
+base = HEAD 990050e + the uncommitted fixes found on 2026-11-25; new = this tree
+base = HEAD 990050e + the uncommitted fixes found on 2026-11-25; new = this tree
+base 44100/32 avg 0.025507 (3.515%) p99 0.4957 p99.9 0.5095 max 0.5295 ms (73.0%) deadline 0.7256 misses 0/5512
+base 44100/64 avg 0.031165 (2.147%) p99 0.5010 p99.9 0.5109 max 0.5589 ms (38.5%) deadline 1.4512 misses 0/2756
+base 44100/128 avg 0.042464 (1.463%) p99 0.5132 p99.9 0.5173 max 0.5323 ms (18.3%) deadline 2.9025 misses 0/1378
+base 44100/512 avg 0.111265 (0.958%) p99 0.5855 p99.9 0.6001 max 0.6572 ms (5.7%) deadline 11.6100 misses 0/344
+base 48000/32 avg 0.027048 (4.057%) p99 0.5388 p99.9 0.5515 max 0.6395 ms (95.9%) deadline 0.6667 misses 0/6000
+base 48000/64 avg 0.032564 (2.442%) p99 0.5430 p99.9 0.5622 max 0.5824 ms (43.7%) deadline 1.3333 misses 0/3000
+base 48000/128 avg 0.044271 (1.660%) p99 0.5564 p99.9 0.5624 max 0.6305 ms (23.6%) deadline 2.6667 misses 0/1500
+base 48000/512 avg 0.111820 (1.048%) p99 0.6274 p99.9 0.6303 max 0.6572 ms (6.2%) deadline 10.6667 misses 0/375
+base 96000/32 avg 0.047706 (14.312%) p99 1.0710 p99.9 1.0890 max 1.1400 ms (342.0%) deadline 0.3333 misses 480/12000
+base 96000/64 avg 0.053307 (7.996%) p99 1.0769 p99.9 1.1037 max 1.1303 ms (169.5%) deadline 0.6667 misses 240/6000
+base 96000/128 avg 0.064898 (4.867%) p99 1.0885 p99.9 1.1441 max 1.2173 ms (91.3%) deadline 1.3333 misses 0/3000
+base 96000/512 avg 0.141225 (2.648%) p99 1.1648 p99.9 1.1780 max 1.5413 ms (28.9%) deadline 5.3333 misses 0/750
+base 192000/32 avg 0.087194 (52.316%) p99 2.1125 p99.9 2.1475 max 2.2286 ms (1337.1%) deadline 0.1667 misses 960/24000
+base 192000/64 avg 0.094725 (28.418%) p99 2.1402 p99.9 2.1775 max 3.1116 ms (933.5%) deadline 0.3333 misses 480/12000
+base 192000/128 avg 0.105280 (15.792%) p99 2.1515 p99.9 2.2023 max 2.2350 ms (335.3%) deadline 0.6667 misses 240/6000
+base 192000/512 avg 0.173622 (6.511%) p99 2.2198 p99.9 2.2402 max 2.2467 ms (84.3%) deadline 2.6667 misses 0/1500
+new rows rerun 2026-11-25 11:04 on the final tree, load average 6.29 7.44 7.63
+new 44100/32 avg 0.006626 (0.913%) p99 0.0073 p99.9 0.0211 max 0.0216 ms (3.0%) deadline 0.7256 misses 0/5512
+new 44100/64 avg 0.012402 (0.855%) p99 0.0138 p99.9 0.0271 max 0.0293 ms (2.0%) deadline 1.4512 misses 0/2756
+new 44100/128 avg 0.023743 (0.818%) p99 0.0300 p99.9 0.0597 max 0.0676 ms (2.3%) deadline 2.9025 misses 0/1378
+new 44100/512 avg 0.092117 (0.793%) p99 0.1005 p99.9 0.1049 max 0.1090 ms (0.9%) deadline 11.6100 misses 0/344
+new 48000/32 avg 0.006606 (0.991%) p99 0.0073 p99.9 0.0218 max 0.0386 ms (5.8%) deadline 0.6667 misses 0/6000
+new 48000/64 avg 0.012313 (0.924%) p99 0.0158 p99.9 0.0390 max 0.0679 ms (5.1%) deadline 1.3333 misses 0/3000
+new 48000/128 avg 0.023873 (0.895%) p99 0.0304 p99.9 0.0387 max 0.0393 ms (1.5%) deadline 2.6667 misses 0/1500
+new 48000/512 avg 0.092572 (0.868%) p99 0.1266 p99.9 0.1297 max 0.1370 ms (1.3%) deadline 10.6667 misses 0/375
+new 96000/32 avg 0.006579 (1.974%) p99 0.0077 p99.9 0.0216 max 0.0535 ms (16.1%) deadline 0.3333 misses 0/12000
+new 96000/64 avg 0.012268 (1.840%) p99 0.0152 p99.9 0.0390 max 0.0495 ms (7.4%) deadline 0.6667 misses 0/6000
+new 96000/128 avg 0.024254 (1.819%) p99 0.0289 p99.9 0.0515 max 0.0609 ms (4.6%) deadline 1.3333 misses 0/3000
+new 96000/512 avg 0.097839 (1.834%) p99 0.1072 p99.9 0.1103 max 0.1125 ms (2.1%) deadline 5.3333 misses 0/750
+new 192000/32 avg 0.006626 (3.976%) p99 0.0075 p99.9 0.0259 max 0.0913 ms (54.8%) deadline 0.1667 misses 0/24000
+new 192000/64 avg 0.012354 (3.706%) p99 0.0141 p99.9 0.0351 max 0.0820 ms (24.6%) deadline 0.3333 misses 0/12000
+new 192000/128 avg 0.023854 (3.578%) p99 0.0320 p99.9 0.0396 max 0.0426 ms (6.4%) deadline 0.6667 misses 0/6000
+new 192000/512 avg 0.094051 (3.527%) p99 0.1017 p99.9 0.1121 max 0.1260 ms (4.7%) deadline 2.6667 misses 0/1500
+192000/32 rerun 3 times at load average 3.7-6: max 21.4 %, 30.2 %, 22.1 % of the deadline, 0/24000 misses each (the 54.8 % above was one block during another session's validator run; p99.9 0.026 ms)

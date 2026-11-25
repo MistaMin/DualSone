@@ -35,11 +35,8 @@ public:
         setScrollWheelEnabled (true);
     }
 
-    // The look's knob style replaces the design file's (Cyb) on modern; colour and label always come from here.
-    void setDesign (const glui::Item& d) { design = d; repaint(); }
     void lookChanged() override { repaint(); }
     void setActive (bool a) { if (active != a) { active = a; repaint(); } }
-    const glui::Item& getDesign() const { return design; }
 
     void paint (juce::Graphics& g) override
     {
@@ -162,10 +159,14 @@ public:
 class KeyBankBase : public juce::Component, public LookFollower
 {
 public:
-    explicit KeyBankBase (juce::StringArray keyNames) : names (std::move (keyNames)) {}
+    explicit KeyBankBase (juce::StringArray keyNames) : names (std::move (keyNames))
+    {
+        setWantsKeyboardFocus (true);                 // Tab reaches it; arrow keys step it
+        setMouseClickGrabsKeyboardFocus (false);      // a click still leaves the keyboard with the host
+        setHasFocusOutline (true);
+    }
 
     void lookChanged() override { repaint(); }
-    int getSelected() const { return selected; }
 
     void paint (juce::Graphics& g) override
     {
@@ -216,14 +217,48 @@ public:
 
     void mouseDown (const juce::MouseEvent& e) override
     {
-        const int n = names.size();
-        const int index = juce::jlimit (0, n - 1, (int) ((float) e.x / (float) getWidth() * (float) n));
-        if (index != selected)
-            choose (index);
+        pick ((int) ((float) e.x / (float) getWidth() * (float) names.size()));
+    }
+
+    bool keyPressed (const juce::KeyPress& k) override
+    {
+        const int step = k == juce::KeyPress::rightKey ? 1 : k == juce::KeyPress::leftKey ? -1 : 0;
+        pick (selected + step);
+        return step != 0;
+    }
+
+    // To assistive technology a key bank is a stepped value whose text is the selected key's name.
+    // shortcut: no valueChanged announcement when the selection changes from outside (automation, look), add if asked.
+    std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+    {
+        struct Value : juce::AccessibilityValueInterface
+        {
+            explicit Value (KeyBankBase& b) : bank (b) {}
+            bool isReadOnly() const override { return false; }
+            double getCurrentValue() const override { return bank.selected; }
+            juce::String getCurrentValueAsString() const override { return bank.names[bank.selected]; }
+            void setValue (double v) override { bank.pick (juce::roundToInt (v)); }
+            void setValueAsString (const juce::String& s) override
+            {
+                if (const int i = bank.names.indexOf (s, true); i >= 0)   // an unknown name changes nothing
+                    bank.pick (i);
+            }
+            AccessibleValueRange getRange() const override { return { { 0.0, juce::jmax (0.0, bank.names.size() - 1.0) }, 1.0 }; }
+            KeyBankBase& bank;
+        };
+        return std::make_unique<juce::AccessibilityHandler> (*this, juce::AccessibilityRole::slider, juce::AccessibilityActions(),
+                                                             juce::AccessibilityHandler::Interfaces { std::make_unique<Value> (*this) });
     }
 
 protected:
     virtual void choose (int index) = 0;
+
+    void pick (int index)
+    {
+        index = juce::jlimit (0, names.size() - 1, index);
+        if (index != selected)
+            choose (index);
+    }
 
     juce::StringArray names;
     int selected = 0;
@@ -281,6 +316,19 @@ public:
 
     void setOpen (bool open) { selected = open ? 0 : -1; repaint(); }
     void mouseDown (const juce::MouseEvent&) override { if (click) click(); }
+    bool keyPressed (const juce::KeyPress& k) override
+    {
+        const bool press = k == juce::KeyPress::returnKey || k == juce::KeyPress::spaceKey;
+        if (press && click)
+            click();
+        return press;
+    }
+
+    std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+    {
+        return std::make_unique<juce::AccessibilityHandler> (*this, juce::AccessibilityRole::button,
+            juce::AccessibilityActions().addAction (juce::AccessibilityActionType::press, [this] { if (click) click(); }));
+    }
 
 private:
     void choose (int) override {}

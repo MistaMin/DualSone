@@ -5,13 +5,16 @@ Convention: dBFS is **peak** for levels and peak meters; loudness is LUFS (BS.17
 audio path is `out = (x * input)[n - latency] * (mix * g + (1 - mix)) * output`.
 
 ```text
-internal  = host * 10^(inputDb / 20)                (Input, glides ~20 ms; skipped at exactly 0 dB)
+internal  = host * input[n],  input = 10^(inputDb / 20) gliding ~20 ms (exactly 1 at 0 dB)
 detector  = K-weighted (or flat) internal, channel power sum (BS.1770 link)
-host out  = internal[n - latency] * (mix * gain + 1 - mix) * 10^(outputDb / 20)
+host out  = host[n - latency] * input[n - latency] * (mix * gain + 1 - mix) * 10^(outputDb / 20) * autogain
+            (Autogain on: the input factor is left out; host bypass crossfades the whole factor to exactly 1)
 ```
 
-Applied once each: Input in `DualLoudnessCore::applyInputGain` (called by the processor and the render
-tool before metering), Output inside `DualLoudnessCore::process`.
+Applied once each, all inside `DualLoudnessCore::process` (since 2026-11-25): Input on the detector signal at once
+and, through a latency-long delay of the gain value, on the audio when it plays; Output, Autogain, Delta and the
+bypass crossfade in the same output gain. The processor's INPUT meter and waterfall input are host x input[n]
+(`Trace::inputGain`).
 
 | Point | Units | Stimulus | Expected | Measured | Overload policy | Evidence |
 |---|---|---|---|---|---|---|

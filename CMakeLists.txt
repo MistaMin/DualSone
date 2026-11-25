@@ -5,12 +5,18 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" DUALSONE_VERSION_STR)
 string(STRIP "${DUALSONE_VERSION_STR}" DUALSONE_VERSION_STR)
 
-# macOS release builds: -DDUALSONE_UNIVERSAL=ON builds arm64 + x86_64.
+# macOS release builds: -DDUALSONE_UNIVERSAL=ON builds arm64 + x86_64. Otherwise CMAKE_OSX_ARCHITECTURES is left
+# to the user (empty: this machine's architecture, so Intel Macs build x86_64). Switching universal off again
+# restores what was set before it, instead of staying universal in the cache.
 option(DUALSONE_UNIVERSAL "Build arm64 + x86_64 on macOS" OFF)
 if(APPLE AND DUALSONE_UNIVERSAL)
-    set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "" FORCE)
-else()
-    set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "Build architecture for macOS")
+    if(NOT DEFINED DUALSONE_ARCHS_BEFORE_UNIVERSAL)
+        set(DUALSONE_ARCHS_BEFORE_UNIVERSAL "${CMAKE_OSX_ARCHITECTURES}" CACHE INTERNAL "")
+    endif()
+    set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "Build architectures for macOS (empty: this machine's)" FORCE)
+elseif(APPLE AND DEFINED DUALSONE_ARCHS_BEFORE_UNIVERSAL)
+    set(CMAKE_OSX_ARCHITECTURES "${DUALSONE_ARCHS_BEFORE_UNIVERSAL}" CACHE STRING "Build architectures for macOS (empty: this machine's)" FORCE)
+    unset(DUALSONE_ARCHS_BEFORE_UNIVERSAL CACHE)
 endif()
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS deployment target")
 
@@ -21,10 +27,20 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 include(FetchContent)
 
+# A sibling checkout is only trusted when it sits on the pinned revision: warn when it does not.
+function(dualsone_check_pin name dir rev)
+    execute_process(COMMAND git -C "${dir}" rev-parse HEAD OUTPUT_VARIABLE head OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+    execute_process(COMMAND git -C "${dir}" rev-parse "${rev}^{commit}" OUTPUT_VARIABLE pin OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+    if(NOT head OR NOT head STREQUAL pin)
+        message(WARNING "${name} at ${dir} is not at the pinned revision ${rev} (HEAD ${head})")
+    endif()
+endfunction()
+
 # JUCE and GoodLookinUI are not vendored. Local builds use the sibling checkouts below; when they are not
 # there (CI), the same pinned revisions are fetched.
-set(JUCE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../Min Comp/HarmonicCompressor/JUCE" CACHE PATH "JUCE checkout")
+set(JUCE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../HarmonicCompressor/JUCE" CACHE PATH "JUCE checkout")
 if(EXISTS "${JUCE_ROOT}/CMakeLists.txt")
+    dualsone_check_pin(JUCE "${JUCE_ROOT}" 8.0.15)
     add_subdirectory("${JUCE_ROOT}" "${CMAKE_CURRENT_BINARY_DIR}/juce")
 else()
     FetchContent_Declare(juce GIT_REPOSITORY https://github.com/juce-framework/JUCE.git GIT_TAG 8.0.15 GIT_SHALLOW TRUE)
@@ -34,6 +50,7 @@ endif()
 
 set(GOODLOOKINUI_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../HybridEQ/third_party/GoodLookinUI" CACHE PATH "GoodLookinUI toolkit location")
 if(EXISTS "${GOODLOOKINUI_ROOT}/CMakeLists.txt")
+    dualsone_check_pin(GoodLookinUI "${GOODLOOKINUI_ROOT}" 54ad7984b63daf4008ddc9844cb7c21f0238005a)
     add_subdirectory("${GOODLOOKINUI_ROOT}" "${CMAKE_CURRENT_BINARY_DIR}/goodlookinui")
 else()
     FetchContent_Declare(goodlookinui GIT_REPOSITORY https://github.com/MistaMin/GoodLookinUI.git
@@ -159,7 +176,9 @@ juce_add_console_app(dlc_plugin_tests PRODUCT_NAME "dlc_plugin_tests")
 juce_generate_juce_header(dlc_plugin_tests)
 target_sources(dlc_plugin_tests PRIVATE tests/PluginTests.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
 target_include_directories(dlc_plugin_tests PRIVATE Source "${CMAKE_CURRENT_BINARY_DIR}/generated")
-target_compile_definitions(dlc_plugin_tests PRIVATE GOODLOOKINUI_ENABLE_EDITOR=0 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JucePlugin_Name="DualSone")
+# JUCE_MODAL_LOOPS_PERMITTED: the tests run the message loop (runDispatchLoopUntil) so the editor's timer runs as in a host.
+target_compile_definitions(dlc_plugin_tests PRIVATE GOODLOOKINUI_ENABLE_EDITOR=0 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JucePlugin_Name="DualSone"
+    JUCE_MODAL_LOOPS_PERMITTED=1)
 target_link_libraries(dlc_plugin_tests
     PRIVATE
         goodlookinui_juce
@@ -168,6 +187,12 @@ target_link_libraries(dlc_plugin_tests
         juce::juce_recommended_config_flags
         juce::juce_recommended_warning_flags)
 add_test(NAME plugin COMMAND dlc_plugin_tests)
+
+# Offline tools (render, license collection, manual, report), in a temporary folder.
+find_package(Python3 COMPONENTS Interpreter QUIET)
+if(Python3_FOUND)
+    add_test(NAME tools COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/tools_tests.py $<TARGET_FILE:dlc_render>)
+endif()
 
 # Benchmark harness for bench_matrix.py (the processor as hosts run it).
 juce_add_console_app(dlc_bench PRODUCT_NAME "dlc_bench")

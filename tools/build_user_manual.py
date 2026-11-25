@@ -26,11 +26,13 @@ PANEL = colors.HexColor('#eaf6f8')
 
 
 def read_parameters():
-    """[(group, [(name, range or choices, default)])] in registry order, read from Source/Params.h."""
+    """[(group, [(name, range or choices, default)])], groups in order of first appearance, rows in registry order.
+
+    Parameters added later sit at the end of the registry (so sessions keep their order) but belong to their group."""
     text = (ROOT / 'Source/Params.h').read_text()
     entry = re.compile(r'\{\s*"(\w+)",\s*"([^"]+)",\s*"([^"]+)",\s*Kind::(\w+),\s*([-\d.f]+),\s*([-\d.f]+),\s*([-\d.f]+),'
                        r'\s*[-\d.f]+,\s*"([^"]*)"(?:,\s*\{([^}]*)\})?\s*\}')
-    groups = []
+    groups = {}
     for pid, name, group, kind, lo, hi, default, unit, choices in entry.findall(text):
         num = lambda v: ('%g' % float(v.rstrip('f')))
         if kind == 'Choice':
@@ -41,12 +43,10 @@ def read_parameters():
         else:
             u = (' ' + unit) if unit and not unit.startswith(':') else unit
             row = (name, f'{num(lo)} to {num(hi)}{u}', f'{num(default)}{u}')
-        if not groups or groups[-1][0] != group:
-            groups.append((group, []))
-        groups[-1][1].append(row)
-    if sum(len(rows) for _, rows in groups) != len(re.findall(r'Kind::(?:Float|Bool|Choice),', text)):
+        groups.setdefault(group, []).append(row)
+    if sum(len(rows) for rows in groups.values()) != len(re.findall(r'Kind::(?:Float|Bool|Choice),', text)):
         raise SystemExit('Params.h: a registry entry was not parsed; fix the pattern before publishing the manual')
-    return groups
+    return list(groups.items())
 
 
 def parameter_section(styles):
@@ -112,8 +112,12 @@ def main():
     while i < len(lines):
         line = lines[i]
         if line.startswith('# '):
+            # The version comes from VERSION only: the Markdown title names the product, the PDF adds the version.
+            title = line[2:]
+            if re.search(r'\d+\.\d+', title) or not title.startswith(PRODUCT + ' '):
+                raise SystemExit(f'USER_MANUAL.md: the title must be "{PRODUCT} User Manual" without a version (VERSION gives it)')
             flow.append(Spacer(1, 6 * mm))
-            flow.append(Paragraph(inline(line[2:]), styles['title']))
+            flow.append(Paragraph(inline(f'{PRODUCT} {VERSION}' + title[len(PRODUCT):]), styles['title']))
             flow.append(HRFlowable(width='100%', thickness=2, color=ACCENT, spaceAfter=8))
             cover = True
         elif line.startswith('## '):
@@ -131,18 +135,21 @@ def main():
         elif line.startswith('!['):
             m = re.match(r'!\[(.*?)\]\((.*?)\)', line)
             path = DOC / m.group(2)
-            if path.exists():
-                w, h = PILImage.open(path).size
-                width = 170 * mm
-                width = min(width, 170 * mm * min(1.0, h and 1.0))
-                flow.append(KeepTogether([Image(str(path), width=width, height=width * h / w), Paragraph(inline(m.group(1)), styles['caption']), Spacer(1, 3 * mm)]))
+            if not path.exists():
+                raise SystemExit(f'USER_MANUAL.md: image not found: {path}')
+            w, h = PILImage.open(path).size
+            width = 170 * mm
+            flow.append(KeepTogether([Image(str(path), width=width, height=width * h / w), Paragraph(inline(m.group(1)), styles['caption']), Spacer(1, 3 * mm)]))
         elif line.startswith('|'):
+            first = i + 1
             rows = []
             while i < len(lines) and lines[i].startswith('|'):
                 cells = [c.strip() for c in lines[i].strip('|').split('|')]
                 if not all(set(c) <= set('-: ') for c in cells):
                     rows.append([Paragraph(inline(c), styles['cell']) for c in cells])
                 i += 1
+            if not rows:
+                raise SystemExit(f'USER_MANUAL.md line {first}: a table with no rows (only separator lines)')
             n = len(rows[0])
             widths = [35 * mm, 135 * mm] if n == 2 else [170 * mm / n] * n
             table = Table(rows, colWidths=widths, repeatRows=1)

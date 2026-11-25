@@ -1,0 +1,19 @@
+A/B null: baseline (HEAD 990050e + the uncommitted fixes found on 2026-11-25) vs the final tree; threshold -30 plus the setting shown
+mode=0                           44k:       0 differ, max    -inf dB re peak | 48k:       0 differ, max    -inf dB re peak | 96k:       0 differ, max    -inf dB re peak
+mode=1                           44k:       0 differ, max    -inf dB re peak | 48k:       0 differ, max    -inf dB re peak | 96k:       0 differ, max    -inf dB re peak
+mode=2                           44k:       0 differ, max    -inf dB re peak | 48k:       0 differ, max    -inf dB re peak | 96k:       0 differ, max    -inf dB re peak
+mode=3                           44k:       0 differ, max    -inf dB re peak | 48k:       0 differ, max    -inf dB re peak | 96k:       0 differ, max    -inf dB re peak
+detector=1                       44k:       0 differ, max    -inf dB re peak | 48k:       0 differ, max    -inf dB re peak | 96k:       0 differ, max    -inf dB re peak
+slowWindow=0                     44k:       0 differ, max    -inf dB re peak | 48k:       0 differ, max    -inf dB re peak | 96k:       0 differ, max    -inf dB re peak
+slowWindow=2                     44k:       0 differ, max    -inf dB re peak | 48k:       0 differ, max    -inf dB re peak | 96k:       0 differ, max    -inf dB re peak
+mix=50                           44k:       0 differ, max    -inf dB re peak | 48k:       0 differ, max    -inf dB re peak | 96k:       0 differ, max    -inf dB re peak
+delta=1                          44k:       0 differ, max    -inf dB re peak | 48k:       0 differ, max    -inf dB re peak | 96k:       0 differ, max    -inf dB re peak
+autoGain=1                       44k:       0 differ, max    -inf dB re peak | 48k:       0 differ, max    -inf dB re peak | 96k:       0 differ, max    -inf dB re peak
+autoGain=1 delta=1 mix=70        44k:       0 differ, max    -inf dB re peak | 48k:       0 differ, max    -inf dB re peak | 96k:       0 differ, max    -inf dB re peak
+output=6                         44k:       0 differ, max    -inf dB re peak | 48k:       0 differ, max    -inf dB re peak | 96k:       0 differ, max    -inf dB re peak
+input=6                          44k:  563564 differ, max  -144.1 dB re peak | 48k:  612406 differ, max  -144.1 dB re peak | 96k: 1225250 differ, max  -150.1 dB re peak
+input=-12 autoGain=1             44k:  784354 differ, max  -138.9 dB re peak | 48k:  854390 differ, max  -138.8 dB re peak | 96k: 1710411 differ, max  -144.9 dB re peak
+input=12 autoGain=1 delta=1      44k:  670389 differ, max  -142.2 dB re peak | 48k:  729802 differ, max  -142.2 dB re peak | 96k: 1455424 differ, max  -142.2 dB re peak
+fastAttack=0.5 fastLookahead=0   44k:       0 differ, max    -inf dB re peak | 48k:       0 differ, max    -inf dB re peak | 96k:       0 differ, max    -inf dB re peak
+slowOn=0                         44k:       0 differ, max    -inf dB re peak | 48k:       0 differ, max    -inf dB re peak | 96k:       0 differ, max    -inf dB re peak
+fastOn=0                         44k:       0 differ, max    -inf dB re peak | 48k:       0 differ, max    -inf dB re peak | 96k:       0 differ, max    -inf dB re peak

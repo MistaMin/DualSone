@@ -8,6 +8,7 @@
 #include <atomic>
 #include <cstdlib>
 #include <new>
+#include <thread>
 
 // Allocation counter for the audio callback: armed only around processBlock on this thread.
 static thread_local bool countAllocations = false;
@@ -413,6 +414,96 @@ int main (int argc, char* argv[])
                    + ", bypass vs untouched " + juce::String (bypDiff, 7));
     }
 
+    // Leaving host bypass with Input gain set: the detectors heard the Input gain all along, so the leveller is
+    // where it was before bypass (not released towards the quieter, ungained signal).
+    {
+        auto ubOwner = std::make_unique<DualLoudnessProcessor>();   // on the heap, as in a host (265 KB each)
+        auto& ub = *ubOwner;
+        ub.setPlayConfigDetails (2, 2, 48000.0, 480);
+        ub.prepareToPlay (48000.0, 480);
+        auto* in = ub.state.getParameter ("input");
+        in->setValueNotifyingHost (in->convertTo0to1 (12.0f));
+        juce::Random noise (13);
+        juce::AudioBuffer<float> b (2, 480);
+        juce::MidiBuffer m;
+        float before = 0.0f;
+        for (int i = 0; i <= 1600; ++i)
+        {
+            for (int n = 0; n < 480; ++n)
+            {
+                const float v = (noise.nextFloat() * 2.0f - 1.0f) * 0.1f;
+                b.setSample (0, n, v);
+                b.setSample (1, n, v);
+            }
+            if (i >= 1000 && i < 1600)
+                ub.processBlockBypassed (b, m);
+            else
+                ub.processBlock (b, m);
+            if (i == 999)
+                before = ub.slowGr.load();
+        }
+        const float after = ub.slowGr.load();   // the first block after 6 s of bypass
+        check (before < -2.0f && std::abs (after - before) < 0.5f, "leaving bypass with Input at +12 dB finds the leveller settled",
+               "slow GR " + juce::String (before, 2) + " dB before bypass, " + juce::String (after, 2) + " dB after");
+    }
+
+    // Gain staging across bypass and Input moves: with nothing compressed (threshold 0, a DC input the K-weighted
+    // detector does not hear) every scenario below should leave the output at exactly the delayed input, so the
+    // gain out/in of each sample, in dB, is the transient error. Input is applied before the latency delay and
+    // Output, Autogain and bypass after it: they must still line up with the audio they act on.
+    {
+        struct Scenario { const char* name; float inputDb, outputDb; bool autoGain; float inputAfterDb; bool bypass; };
+        const Scenario scenarios[] = {
+            { "bypass in/out, Input +24 Output -24",  24.0f, -24.0f, false, 24.0f, true },
+            { "bypass in/out, Input -24 Output +24", -24.0f,  24.0f, false, -24.0f, true },
+            { "bypass in/out, Input +12 Autogain",    12.0f,   0.0f, true,  12.0f, true },
+            { "Input +12 -> 0 dB with Autogain",      12.0f,   0.0f, true,   0.0f, false },
+            { "Input 0 -> +12 dB with Autogain",       0.0f,   0.0f, true,  12.0f, false },
+            { "Input -24 -> +24 dB with Autogain",   -24.0f,   0.0f, true,  24.0f, false },
+        };
+        juce::StringArray bad, report;
+        for (const auto& sc : scenarios)
+        {
+            auto gsOwner = std::make_unique<DualLoudnessProcessor>();   // on the heap, as in a host
+            auto& gs = *gsOwner;
+            gs.setPlayConfigDetails (2, 2, 48000.0, 480);
+            gs.prepareToPlay (48000.0, 480);
+            auto setParam = [&gs] (const char* id, float v) { auto* prm = gs.state.getParameter (id); prm->setValueNotifyingHost (prm->convertTo0to1 (v)); };
+            setParam ("threshold", 0.0f);
+            setParam ("input", sc.inputDb);
+            setParam ("output", sc.outputDb);
+            setParam ("autoGain", sc.autoGain ? 1.0f : 0.0f);
+            juce::AudioBuffer<float> b (2, 480);
+            juce::MidiBuffer m;
+            double worst = 0.0;
+            int worstAt = 0;
+            for (int i = 0; i < 400; ++i)
+            {
+                if (i == 200)
+                    setParam ("input", sc.inputAfterDb);
+                b.clear();
+                for (int c = 0; c < 2; ++c)
+                    for (int n = 0; n < 480; ++n)
+                        b.setSample (c, n, 0.01f);
+                if (sc.bypass && i >= 150 && i < 250)
+                    gs.processBlockBypassed (b, m);
+                else
+                    gs.processBlock (b, m);
+                if (i >= 100)   // after the start-up glides from the defaults (the first event is at 1.5 s)
+                    for (int n = 0; n < 480; ++n)
+                    {
+                        const double e = std::abs (20.0 * std::log10 (std::abs (b.getSample (0, n)) / 0.01 + 1.0e-30));
+                        if (e > worst) { worst = e; worstAt = i * 480 + n; }
+                    }
+            }
+            report.add (juce::String (sc.name) + " " + juce::String (worst, 3) + " dB at " + juce::String (worstAt));
+            if (worst > 0.05)
+                bad.add (juce::String (sc.name) + " " + juce::String (worst, 2) + " dB");
+        }
+        check (bad.isEmpty(), "bypass and Input moves with Output/Autogain: no gain blast or drop (within 0.05 dB of the intended 0 dB)",
+               bad.isEmpty() ? report.joinIntoString ("; ") : "transient: " + bad.joinIntoString ("; "));
+    }
+
     // Sessions saved by 1.0.0 (no "input" parameter, values between whole steps) load with Input at 0 dB and
     // each whole-step value snapped to the nearest step.
     {
@@ -536,6 +627,21 @@ int main (int argc, char* argv[])
     check (missing.isEmpty(), "editor has a visible, non-overlapping control for every parameter",
            missing.isEmpty() ? juce::String (boxes.size()) + " controls" : "missing: " + missing.joinIntoString (", "));
 
+    // Key banks work without a mouse: arrow keys step the parameter, and assistive technology reads the key's name.
+    {
+        auto* modeKeys = editor->findChildWithID ("mode");
+        const auto mode = [&] { return (int) p.state.getRawParameterValue ("mode")->load(); };
+        const int start = mode();
+        const bool handled = modeKeys->keyPressed (juce::KeyPress (juce::KeyPress::rightKey));
+        const int stepped = mode();
+        const auto handler = modeKeys->createAccessibilityHandler();   // made directly: no native window in this test
+        const auto spoken = handler->getValueInterface()->getCurrentValueAsString();
+        modeKeys->keyPressed (juce::KeyPress (juce::KeyPress::leftKey));
+        check (handled && stepped == start + 1 && mode() == start && spoken == "SERIES" && modeKeys->getWantsKeyboardFocus(),
+               "key banks: arrow keys step the parameter and the accessible value is the key's name",
+               "mode " + juce::String (start) + " -> " + juce::String (stepped) + " -> " + juce::String (mode()) + ", spoken \"" + spoken + "\"");
+    }
+
     // The GoodLookinUI design file has a knob row for exactly the float parameters.
     {
         const auto design = DualLoudnessEditor::designItems();
@@ -607,6 +713,236 @@ int main (int argc, char* argv[])
         e2.reset();
         check (kept && reopened.getParameters().size() == p.getParameters().size(),
                "the chosen look is restored with the session and adds no host parameter");
+    }
+
+    // The look and the host's state calls on another thread: the editor only touches the processor's atomic, the
+    // saved tree carries it. A state loaded while the editor is open brings its look; one without a look (older
+    // sessions) keeps the current one, and the next save records it. Run under ThreadSanitizer for the race itself.
+    {
+        auto cOwner = std::make_unique<DualLoudnessProcessor>();
+        auto& cp = *cOwner;
+        cp.setPlayConfigDetails (2, 2, 48000.0, 512);
+        cp.prepareToPlay (48000.0, 512);
+        std::unique_ptr<juce::AudioProcessorEditor> ce (cp.createEditorAndMakeActive());
+        auto* ced = dynamic_cast<DualLoudnessEditor*> (ce.get());
+        auto run = [] (int ms) { juce::MessageManager::getInstance()->runDispatchLoopUntil (ms); };
+        auto savedLook = [&cp]
+        {
+            juce::MemoryBlock mb;
+            cp.getStateInformation (mb);
+            const auto xml = juce::AudioProcessor::getXmlFromBinary (mb.getData(), (int) mb.getSize());
+            return xml != nullptr && xml->hasAttribute ("skin") ? xml->getIntAttribute ("skin") : -1;
+        };
+        const bool recordedAtOpen = savedLook() == (int) ced->getSkin();   // a session saved without touching the switch
+        ced->setSkin (theme::Skin::matrix, false);
+        juce::MemoryBlock matrixState, darkState;
+        cp.getStateInformation (matrixState);
+        ced->setSkin (theme::Skin::dark, false);
+        cp.getStateInformation (darkState);
+
+        std::atomic<bool> stop { false };
+        std::atomic<int> rounds { 0 };
+        std::thread host ([&]
+        {
+            while (! stop.load())
+            {
+                juce::MemoryBlock mb;
+                cp.getStateInformation (mb);
+                const auto& next = rounds.load() % 2 == 0 ? matrixState : darkState;
+                cp.setStateInformation (next.getData(), (int) next.getSize());
+                ++rounds;
+            }
+        });
+        for (int i = 0; i < 100; ++i)
+        {
+            ced->setSkin ((theme::Skin) (i % theme::numSkins), false);
+            run (2);
+        }
+        stop = true;
+        host.join();
+
+        cp.setStateInformation (matrixState.getData(), (int) matrixState.getSize());
+        run (100);
+        const bool follows = ced->getSkin() == theme::Skin::matrix;
+        auto older = juce::AudioProcessor::getXmlFromBinary (darkState.getData(), (int) darkState.getSize());
+        older->removeAttribute ("skin");
+        juce::MemoryBlock olderState;
+        juce::AudioProcessor::copyXmlToBinary (*older, olderState);
+        cp.setStateInformation (olderState.getData(), (int) olderState.getSize());
+        run (100);
+        const bool keeps = ced->getSkin() == theme::Skin::matrix && savedLook() == (int) theme::Skin::matrix;
+        cp.editorBeingDeleted (ce.get());
+        ce.reset();
+        check (rounds.load() > 10 && recordedAtOpen && follows && keeps,
+               "look: state calls on another thread, a state loaded while open, and older sessions without a look",
+               juce::String (rounds.load()) + " host save/load rounds; recorded at open " + (recordedAtOpen ? "yes" : "NO") + ", follows a load "
+                   + (follows ? "yes" : "NO") + ", older session keeps the look " + (keeps ? "yes" : "NO"));
+    }
+
+    // Readouts: the LOUDNESS unit follows the detector; CREST after silence is "not measured" (dashes), not 0.0;
+    // LATENCY is right when the editor was opened before prepareToPlay, also in silence; a key bank ignores an
+    // unknown accessible name instead of jumping to the first key.
+    {
+        auto rOwner = std::make_unique<DualLoudnessProcessor>();
+        auto& rp = *rOwner;
+        rp.setPlayConfigDetails (2, 2, 48000.0, 512);
+        std::unique_ptr<juce::AudioProcessorEditor> re (rp.createEditorAndMakeActive());   // before prepareToPlay
+        auto* red = dynamic_cast<DualLoudnessEditor*> (re.get());
+        auto run = [] (int ms) { juce::MessageManager::getInstance()->runDispatchLoopUntil (ms); };
+        rp.prepareToPlay (48000.0, 512);
+        juce::AudioBuffer<float> b (2, 512);
+        juce::MidiBuffer m;
+        for (int i = 0; i < 300; ++i)   // 3.2 s of silence
+        {
+            b.clear();
+            rp.processBlock (b, m);
+        }
+        run (100);
+        const float latencyMs = red->shownLatencyMs(), shownCrest = red->shownCrest();
+        const juce::String lufs = red->loudnessUnit();
+        auto* det = rp.state.getParameter ("detector");
+        det->setValueNotifyingHost (1.0f);
+        const juce::String rms = red->loudnessUnit();
+        auto* modeKeys = red->findChildWithID ("mode");
+        const auto handler = modeKeys->createAccessibilityHandler();
+        const auto mode = [&] { return (int) rp.state.getRawParameterValue ("mode")->load(); };
+        handler->getValueInterface()->setValueAsString ("FAST-LED");
+        const int named = mode();
+        handler->getValueInterface()->setValueAsString ("no such key");
+        const int unknown = mode();
+        rp.editorBeingDeleted (re.get());
+        re.reset();
+        check (std::abs (latencyMs - 45.0f) < 0.05f && shownCrest < -99.0f && lufs == "LUFS" && rms == "dB" && named == 2 && unknown == 2,
+               "readouts: unit follows the detector, crest in silence is not measured, latency shown before audio; unknown accessible name ignored",
+               "latency " + juce::String (latencyMs, 1) + " ms, crest " + juce::String (shownCrest, 1) + ", units " + lufs + " / " + rms
+                   + ", mode by name " + juce::String (named) + ", after an unknown name " + juce::String (unknown));
+    }
+
+    // Processor boundaries: an empty block changes no meter; a buffer with no channels is not touched; channels beyond
+    // the layout are silenced; reset() makes the published readings and the audio those of a fresh instance.
+    {
+        auto make = []
+        {
+            auto o = std::make_unique<DualLoudnessProcessor>();
+            o->setPlayConfigDetails (2, 2, 48000.0, 512);
+            o->prepareToPlay (48000.0, 512);
+            auto* t = o->state.getParameter ("threshold");
+            t->setValueNotifyingHost (t->convertTo0to1 (-30.0f));
+            return o;
+        };
+        auto feed = [] (DualLoudnessProcessor& proc, int blocks, int seed, std::vector<float>* out)
+        {
+            juce::Random rnd (seed);
+            juce::AudioBuffer<float> b (2, 512);
+            juce::MidiBuffer m;
+            for (int i = 0; i < blocks; ++i)
+            {
+                for (int c = 0; c < 2; ++c)
+                    for (int n = 0; n < 512; ++n)
+                        b.setSample (c, n, (rnd.nextFloat() * 2.0f - 1.0f) * ((i / 25) % 2 ? 0.5f : 0.05f));
+                proc.processBlock (b, m);
+                if (out != nullptr)
+                    for (int n = 0; n < 512; ++n)
+                        out->push_back (b.getSample (0, n));
+            }
+        };
+        auto a = make();
+        feed (*a, 200, 1, nullptr);
+        const float grBefore = a->slowGr.load(), crestBefore = a->crest.load(), loudBefore = a->loudness.load();
+        juce::AudioBuffer<float> empty (2, 0), none (0, 512);
+        juce::MidiBuffer m;
+        a->processBlock (empty, m);
+        a->processBlock (none, m);
+        const bool emptyKeeps = juce::exactlyEqual (a->slowGr.load(), grBefore) && juce::exactlyEqual (a->crest.load(), crestBefore)
+                             && juce::exactlyEqual (a->loudness.load(), loudBefore) && grBefore < -1.0f;
+        juce::AudioBuffer<float> wide (4, 512);
+        for (int c = 0; c < 4; ++c)
+            for (int n = 0; n < 512; ++n)
+                wide.setSample (c, n, 0.3f);
+        a->processBlock (wide, m);
+        const bool extraSilenced = wide.getMagnitude (2, 0, 512) == 0.0f && wide.getMagnitude (3, 0, 512) == 0.0f;
+
+        a->reset();
+        auto fresh = make();
+        std::vector<float> afterReset, fromFresh;
+        feed (*a, 150, 2, &afterReset);
+        feed (*fresh, 150, 2, &fromFresh);
+        const bool sameAudio = afterReset == fromFresh;
+        const bool sameReadings = juce::exactlyEqual (a->loudness.load(), fresh->loudness.load()) && juce::exactlyEqual (a->crest.load(), fresh->crest.load())
+                               && juce::exactlyEqual (a->slowGr.load(), fresh->slowGr.load()) && juce::exactlyEqual (a->inputLevels.value[0].load(), fresh->inputLevels.value[0].load());
+        check (emptyKeeps && extraSilenced && sameAudio && sameReadings,
+               "boundaries: empty and channel-less blocks keep the meters, extra channels silenced, reset() equals a fresh instance",
+               "GR " + juce::String (grBefore, 2) + " dB kept " + (emptyKeeps ? "yes" : "NO") + "; extra channels " + (extraSilenced ? "silent" : "NOT silent")
+                   + "; after reset audio " + (sameAudio ? "identical" : "DIFFERS") + ", readings " + (sameReadings ? "identical" : "DIFFER")
+                   + " (loudness " + juce::String (a->loudness.load(), 2) + " vs " + juce::String (fresh->loudness.load(), 2) + ")");
+    }
+
+    // Mono: the processor's mono path (layout 1 in / 1 out) delays exactly, compresses, meters, feeds the waterfall
+    // and the spectrum, and Autogain, Delta, bypass and reset work as in stereo.
+    {
+        auto mOwner = std::make_unique<DualLoudnessProcessor>();
+        auto& mp = *mOwner;
+        juce::AudioProcessor::BusesLayout mono;
+        mono.inputBuses.add (juce::AudioChannelSet::mono());
+        mono.outputBuses.add (juce::AudioChannelSet::mono());
+        const bool accepted = mp.setBusesLayout (mono);
+        mp.prepareToPlay (48000.0, 480);
+        const int lat = mp.getLatencySamples();
+        auto setParam = [&mp] (const char* id, float v) { auto* prm = mp.state.getParameter (id); prm->setValueNotifyingHost (prm->convertTo0to1 (v)); };
+        juce::AudioBuffer<float> b (1, 480);
+        juce::MidiBuffer m;
+        std::vector<float> in, out;
+        auto feed = [&] (int blocks, float level, bool bypassed)
+        {
+            juce::Random rnd (4);
+            for (int i = 0; i < blocks; ++i)
+            {
+                for (int n = 0; n < 480; ++n)
+                {
+                    const float v = (rnd.nextFloat() * 2.0f - 1.0f) * level;
+                    b.setSample (0, n, v);
+                    in.push_back (v);
+                }
+                bypassed ? mp.processBlockBypassed (b, m) : mp.processBlock (b, m);
+                for (int n = 0; n < 480; ++n)
+                    out.push_back (b.getSample (0, n));
+            }
+        };
+        setParam ("threshold", 0.0f);
+        feed (100, 0.05f, false);   // below threshold: exactly the delayed input
+        bool delayed = true;
+        for (size_t n = 200 * 48; n < out.size(); ++n)
+            delayed = delayed && juce::exactlyEqual (out[n], in[n - (size_t) lat]);
+        setParam ("threshold", -30.0f);
+        feed (300, 0.5f, false);
+        const float gr = mp.slowGr.load(), inVu = mp.inputLevels.vu[0].load(), outVu = mp.outputLevels.vu[1].load();
+        bool allFinite = true;
+        for (float v : out)
+            allFinite = allFinite && std::isfinite (v);
+        int points = 0;
+        float pointGr = 0.0f;
+        mp.history.drain ([&] (const dlc::HistoryPoint& pt) { ++points; pointGr = juce::jmin (pointGr, pt.slowGr); });
+        setParam ("autoGain", 1.0f);
+        feed (300, 0.5f, false);
+        const float madeUp = mp.autoGainDb.load();
+        setParam ("delta", 1.0f);
+        feed (100, 0.5f, false);
+        const float deltaPeak = b.getMagnitude (0, 0, 480);
+        setParam ("delta", 0.0f);
+        in.clear();
+        out.clear();
+        feed (200, 0.5f, true);
+        bool bypassExact = true;
+        for (size_t n = 100 * 480; n < out.size(); ++n)
+            bypassExact = bypassExact && juce::exactlyEqual (out[n], in[n - (size_t) lat]);
+        mp.reset();
+        const bool resetMeters = juce::exactlyEqual (mp.slowGr.load(), 0.0f) && mp.loudness.load() < -99.0f;
+        check (accepted && delayed && gr < -3.0f && allFinite && inVu > -40.0f && outVu > -60.0f && points > 400 && pointGr < -3.0f
+                   && madeUp > 3.0f && deltaPeak > 0.01f && bypassExact && resetMeters,
+               "mono: delayed exactly, compresses, meters both rows, feeds the waterfall, Autogain, Delta, bypass and reset",
+               "GR " + juce::String (gr, 1) + " dB, in VU " + juce::String (inVu, 1) + ", out VU (row 2) " + juce::String (outVu, 1) + ", "
+                   + juce::String (points) + " points, make-up " + juce::String (madeUp, 1) + " dB, delta peak " + juce::String (deltaPeak, 3)
+                   + (delayed ? "" : ", NOT delayed exactly") + (bypassExact ? "" : ", bypass NOT exact") + (resetMeters ? "" : ", reset meters stale"));
     }
 
     // Every look paints; snapshots of each (editor.png, editor-modern.png, editor-dark.png, editor-matrix.png).
@@ -763,6 +1099,72 @@ int main (int argc, char* argv[])
         }
         check (slowSlices > 40 && fastBeyondSlow > 5, "3D waterfall slices carry the slow and the total gain reduction",
                juce::String (slowSlices) + " slices with slow GR, " + juce::String (fastBeyondSlow) + " with fast GR beyond it");
+
+        // Gain reduction heard while no 3D slice is being built (window closed, or the 2D view) stays out of the next
+        // slice: compress with the window closed, let both engines go, then build a slice.
+        {
+            auto* slowOn = w.state.getParameter ("slowOn");
+            auto* fastOn = w.state.getParameter ("fastOn");
+            auto plain = [&] (int blocks) { for (int i = 0; i < blocks; ++i) { b.clear(); for (int n = 0; n < 512; ++n) b.setSample (0, n, 0.3f * (float) std::sin (n * 0.05)); b.copyFrom (1, 0, b, 0, 0, 512); w.processBlock (b, m); } };
+            plain (100);                 // compressing, the waterfall closed
+            wed->updateWaterfall();      // the editor's timer: drains the history, builds no slice
+            slowOn->setValueNotifyingHost (0.0f);
+            fastOn->setValueNotifyingHost (0.0f);
+            plain (30);                  // the engines let go (20 ms time constant)
+            wed->updateWaterfall();
+            plain (15);
+            wed->updateWaterfall (true); // the first slice after that
+            const auto& first = panel.view3d().slice (0);
+            check (first.slowGr > -0.05f && first.totalGr > -0.05f, "3D waterfall: the first slice after the window was closed has no stale gain reduction",
+                   "slow " + juce::String (first.slowGr, 2) + " dB, total " + juce::String (first.totalGr, 2) + " dB");
+            slowOn->setValueNotifyingHost (1.0f);
+            fastOn->setValueNotifyingHost (1.0f);
+        }
+
+        // Frame time of both views, full slices, every look, 1x and 2x (Retina), three window sizes, against the 30 Hz
+        // refresh (33 ms) at the default 960 x 520. The 3D view at 2x paints in ~35 ms (124 ms before the frame cache, the
+        // single slice fill and the software-rendered slice layer); the owner accepted that on 2026-11-25. It is guarded
+        // at 45 ms, with room for a loaded machine, so it cannot slip back unnoticed.
+        {
+            juce::StringArray rows;
+            double worstInBudget = 0.0, retina3d = 0.0;
+            for (auto [pw, ph] : { std::pair { 960, 520 }, std::pair { 560, 300 }, std::pair { 1600, 900 } })
+            {
+                panel.setSize (pw, ph);
+                for (int view = 0; view < 2; ++view)
+                {
+                    panel.view3d().setVisible (view == 0);
+                    panel.view2d().setVisible (view == 1);
+                    for (float scale : { 1.0f, 2.0f })
+                    {
+                        juce::String row = juce::String (pw) + "x" + juce::String (ph) + (view == 0 ? " 3D " : " 2D ") + juce::String (scale, 0) + "x:";
+                        for (int i = 0; i < theme::numSkins; ++i)
+                        {
+                            panel.setLook (theme::look ((theme::Skin) i));
+                            juce::Component& v = view == 0 ? (juce::Component&) panel.view3d() : (juce::Component&) panel.view2d();
+                            v.createComponentSnapshot (v.getLocalBounds(), true, scale);   // warm caches
+                            const double t0 = juce::Time::getMillisecondCounterHiRes();
+                            for (int k = 0; k < 5; ++k)
+                                v.createComponentSnapshot (v.getLocalBounds(), true, scale);
+                            const double ms = (juce::Time::getMillisecondCounterHiRes() - t0) / 5.0;
+                            row << " " << theme::skinNames[i] << " " << juce::String (ms, 1);
+                            if (pw == 960)
+                            {
+                                auto& worst = view == 0 && scale > 1.5f ? retina3d : worstInBudget;
+                                worst = juce::jmax (worst, ms);
+                            }
+                        }
+                        rows.add (row + " ms");
+                    }
+                }
+            }
+            panel.view3d().setVisible (true);
+            panel.view2d().setVisible (false);
+            std::cout << "waterfall frame times:\n  " << rows.joinIntoString ("\n  ") << std::endl;
+            check (worstInBudget < 33.0 && retina3d < 45.0,
+                   "waterfall at 960 x 520, every look: 3D and 2D at 1x and 2D at 2x inside a 30 Hz frame; 3D at 2x about 35 ms (accepted)",
+                   "worst in budget " + juce::String (worstInBudget, 1) + " ms; 3D at 2x " + juce::String (retina3d, 1) + " ms (before 124)");
+        }
 
         panel.setSize (960, 520);
         for (int i : { 0, 3, 1 })   // cyber, matrix, modern
