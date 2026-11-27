@@ -41,7 +41,7 @@ jobs:
           $version = (Select-String -Path OpenGrid\DualSone\Cargo.toml -Pattern '^version = "(.*)"').Matches[0].Groups[1].Value
           & Dependencies\OpenPluginSDK\scripts\windows\build_plugin.ps1 -ManifestPath OpenGrid\DualSone\Cargo.toml `
             -Name DualSone -Version $version -Manufacturer OpenGrid -BundleId com.opengrid.dualsone `
-            -TtlBin lv2_ttl -Editor -Tail -Formats clap,lv2,vst3 -Vst3Sdk "$env:GITHUB_WORKSPACE\vst3sdk" `
+            -TtlBin lv2_ttl -Editor -Tail -Formats 'clap,lv2,vst3' -Vst3Sdk "$env:GITHUB_WORKSPACE\vst3sdk" `
             -Out "$env:GITHUB_WORKSPACE\out" -WorkDir "$env:GITHUB_WORKSPACE\work"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Fetch validators
