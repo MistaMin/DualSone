@@ -30,9 +30,11 @@ jobs:
       - uses: actions/checkout@v4
         with: { repository: steinbergmedia/vst3sdk, ref: "${{ env.VST3_SDK_REF }}", submodules: recursive, path: vst3sdk }
       - uses: dtolnay/rust-toolchain@stable
+      # The 2x paint-time test compares with the JUCE build's budget on the Mac it was measured on; on a shared
+      # runner it measures the runner (57.8 ms on windows-2022, 79.6 ms on ubuntu-22.04), so it runs on the Mac only.
       - name: Tests
         working-directory: OpenGrid/DualSone
-        run: cargo test --release
+        run: cargo test --release -- --skip painting_at_2x_stays_inside_the_juce_builds_budget
       - name: Build VST3, CLAP and LV2
         shell: pwsh
         run: |
@@ -88,9 +90,9 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends xvfb libxcb1-dev lv2-dev sordi
-      - name: Tests
+      - name: Tests (the 2x paint-time test runs on the Mac only, see the Windows job)
         working-directory: OpenGrid/DualSone
-        run: xvfb-run -a cargo test --release
+        run: xvfb-run -a cargo test --release -- --skip painting_at_2x_stays_inside_the_juce_builds_budget
       - name: Build VST3, CLAP and LV2
         run: |
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' OpenGrid/DualSone/Cargo.toml | head -1)

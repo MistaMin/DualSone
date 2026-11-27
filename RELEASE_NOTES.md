@@ -37,15 +37,16 @@ Windows and Linux.
   survives save and reopen, editor reopens); a headless host suite in OpenGrid9 (VST3, AU, LV2); Pro Tools
   2025.10 (scan and PACE check, insert, editor, levels, bypass, save and reopen). That build did not apply editor
   changes made in Pro Tools during playback; the SDK update fixes this and an SDK test proves the fix.
-- **Windows and Linux** (built on GitHub Actions): the same unit and conformance tests, pluginval at strictness 10
-  (VST3), clap-validator (CLAP) and, on Linux, lv2_validate (LV2).
+- **Windows and Linux** (built on GitHub Actions): the same unit and conformance tests (all but the editor's
+  paint-time test, whose budget is set on the Mac), pluginval at strictness 10 (VST3), clap-validator (CLAP) and,
+  on Linux, lv2_validate (LV2).
 
 ## Known limits
 
 - No Standalone app, and no AAX for Windows.
 - Live control in Pro Tools (a knob moved during playback) has not been re-tested on 1.2.0 itself.
-- The Windows and Linux builds pass their tests and validators but have not been tried in a host. The Windows
-  installer is not code-signed.
+- The Windows and Linux builds pass their tests and validators but have not been tried in a host, and the editor's
+  drawing speed has not been measured on those systems. The Windows installer is not code-signed.
 - No listening test was made on this build; its sound was checked by measurement against the previous engine.
 - Automation drawn exactly half-way between two choices (Detector, Mode, Slow Window) picks the upper choice;
   1.1.1 picked the even one. Hosts send exact choice values, so normal use is not affected.
