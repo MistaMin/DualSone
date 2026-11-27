@@ -1,0 +1,304 @@
+
+    AU Validation Tool
+    Version: 1.10.0 
+    Copyright 2003-2019, Apple Inc. All Rights Reserved.
+    Specify -h (-help) for command options
+
+--------------------------------------------------
+VALIDATING AUDIO UNIT: 'aufx' - 'Dsne' - 'OpGr'
+--------------------------------------------------
+Manufacturer String: OpenGrid
+AudioUnit Name: DualSone
+Component Version: 1.2.0 (0x10200)
+
+* * PASS
+--------------------------------------------------
+TESTING OPEN TIMES:
+COLD:
+Time to open AudioUnit:         213.532 ms
+WARM:
+Time to open AudioUnit:         0.294  ms
+This AudioUnit is a version 2 implementation.
+FIRST TIME:
+Time for initialization:        0.458 ms
+
+* * PASS
+--------------------------------------------------
+VERIFYING DEFAULT SCOPE FORMATS:
+Input Scope Bus Configuration:
+ Default Bus Count:1
+    Default Format: AudioStreamBasicDescription:  2 ch,  44100 Hz, Float32, deinterleaved
+    Has Channel Layouts: 0x650002 
+    Default Layout:
+	Tag=0x650002, Num Chan Descs=0
+
+Output Scope Bus Configuration:
+ Default Bus Count:1
+    Default Format: AudioStreamBasicDescription:  2 ch,  44100 Hz, Float32, deinterleaved
+    Has Channel Layouts: 0x650002 
+    Default Layout:
+	Tag=0x650002, Num Chan Descs=0
+
+* * PASS
+--------------------------------------------------
+VERIFYING REQUIRED PROPERTIES:
+
+* * PASS
+--------------------------------------------------
+VERIFYING RECOMMENDED PROPERTIES:
+  VERIFYING PROPERTY: Latency
+    PASS
+  VERIFYING PROPERTY: Tail Time
+    PASS
+  VERIFYING PROPERTY: Bypass Effect
+    PASS
+
+* * PASS
+--------------------------------------------------
+VERIFYING OPTIONAL PROPERTIES:
+
+* * PASS
+--------------------------------------------------
+VERIFYING SPECIAL PROPERTIES:
+
+VERIFYING CUSTOM UI
+Cocoa Views Available: 1
+  OpenPluginAUViewFactory_DualSone_1_2_0
+    PASS
+
+VERIFYING CLASS INFO
+    PASS
+
+TESTING HOST CALLBACKS
+    PASS
+
+* * PASS
+--------------------------------------------------
+PUBLISHED PARAMETER INFO:
+
+# # # 19 Global Scope Parameters:
+Parameter ID:1048254406
+Name: Detector
+Parameter Type: Boolean
+Values: Minimum = LUFS (K), Default = LUFS (K), Maximum = RMS (flat)
+Flags: Values Have Strings, Readable, Writable 
+  -parameter PASS
+
+Parameter ID:3357091
+Name: Mode
+Parameter Type: Indexed
+Values: Minimum = Parallel, Default = Parallel, Maximum = Mix
+Flags: Values Have Strings, Readable, Writable 
+Parameter has Value Strings
+Num Strings = 4
+Value: 0,  String: Parallel
+Value: 1,  String: Series
+Value: 2,  String: Fast-led
+Value: 3,  String: Mix
+  -parameter PASS
+
+Parameter ID:602006635
+Name: Threshold
+Parameter Type: Generic
+Values: Minimum = -40 LUFS, Default = -18 LUFS, Maximum = 0 LUFS
+Flags: Values Have Strings, Readable, Writable 
+  -parameter PASS
+
+Parameter ID:108124
+Name: Mix
+Parameter Type: Generic
+Values: Minimum = 0 %, Default = 100 %, Maximum = 100 %
+Flags: Values Have Strings, Readable, Writable 
+  -parameter PASS
+
+Parameter ID:1141971201
+Name: Output
+Parameter Type: Generic
+Values: Minimum = -24 dB, Default = 0 dB, Maximum = 24 dB
+Flags: Values Have Strings, Readable, Writable 
+  -parameter PASS
+
+Parameter ID:1248032704
+Name: Slow On
+Parameter Type: Boolean
+Values: Minimum = Off, Default = On, Maximum = On
+Flags: Values Have Strings, Readable, Writable 
+  -parameter PASS
+
+Parameter ID:760385162
+Name: Slow Ratio
+Parameter Type: Generic
+Values: Minimum = 1:1, Default = 2:1, Maximum = 10:1
+Flags: Values Have Strings, Readable, Writable 
+  -parameter PASS
+
+Parameter ID:1627946921
+Name: Slow Attack
+Parameter Type: Generic
+Values: Minimum = 50.0 ms, Default = 800 ms, Maximum = 5.00 s
+Flags: Values Have Strings, Readable, Writable 
+  -parameter PASS
+
+Parameter ID:692699846
+Name: Slow Release
+Parameter Type: Generic
+Values: Minimum = 100 ms, Default = 2.50 s, Maximum = 10.0 s
+Flags: Values Have Strings, Readable, Writable 
+  -parameter PASS
+
+Parameter ID:99970385
+Name: Slow Window
+Parameter Type: Indexed
+Values: Minimum = 200 ms, Default = 400 ms, Maximum = 3 s
+Flags: Values Have Strings, Readable, Writable 
+Parameter has Value Strings
+Num Strings = 3
+Value: 0,  String: 200 ms
+Value: 1,  String: 400 ms
+Value: 2,  String: 3 s
+  -parameter PASS
+
+Parameter ID:865811291
+Name: Fast On
+Parameter Type: Boolean
+Values: Minimum = Off, Default = On, Maximum = On
+Flags: Values Have Strings, Readable, Writable 
+  -parameter PASS
+
+Parameter ID:2094695355
+Name: Fast Crest
+Parameter Type: Generic
+Values: Minimum = 0 dB, Default = 6 dB, Maximum = 24 dB
+Flags: Values Have Strings, Readable, Writable 
+  -parameter PASS
+
+Parameter ID:2108055823
+Name: Fast Ratio
+Parameter Type: Generic
+Values: Minimum = 1:1, Default = 3:1, Maximum = 20:1
+Flags: Values Have Strings, Readable, Writable 
+  -parameter PASS
+
+Parameter ID:456064452
+Name: Fast Attack
+Parameter Type: Generic
+Values: Minimum = 500 µs, Default = 10.0 ms, Maximum = 30.0 ms
+Flags: Values Have Strings, Readable, Writable 
+  -parameter PASS
+
+Parameter ID:871565323
+Name: Fast Release
+Parameter Type: Generic
+Values: Minimum = 5.00 ms, Default = 100 ms, Maximum = 1.00 s
+Flags: Values Have Strings, Readable, Writable 
+  -parameter PASS
+
+Parameter ID:1097673094
+Name: Fast Lookahead
+Parameter Type: Generic
+Values: Minimum = 0 %, Default = 100 %, Maximum = 100 %
+Flags: Values Have Strings, Readable, Writable 
+  -parameter PASS
+
+Parameter ID:100358090
+Name: Input
+Parameter Type: Generic
+Values: Minimum = -24 dB, Default = 0 dB, Maximum = 24 dB
+Flags: Values Have Strings, Readable, Writable 
+  -parameter PASS
+
+Parameter ID:1438330318
+Name: Autogain
+Parameter Type: Boolean
+Values: Minimum = Off, Default = Off, Maximum = On
+Flags: Values Have Strings, Readable, Writable 
+  -parameter PASS
+
+Parameter ID:95468472
+Name: Delta
+Parameter Type: Boolean
+Values: Minimum = Off, Default = Off, Maximum = On
+Flags: Values Have Strings, Readable, Writable 
+  -parameter PASS
+
+Testing that parameters retain value across reset and initialization
+  PASS
+
+* * PASS
+--------------------------------------------------
+FORMAT TESTS:
+
+Reported Channel Capabilities (explicit):
+      [2, 2]  [1, 1]  
+
+Input/Output Channel Handling:
+1-1   1-2   1-4   1-5   1-6   1-7   1-8   2-2   2-4   2-5   2-6   2-7   2-8   4-4   4-5   5-5   6-6   7-7   8-8
+X                                         X                                                                       
+
+# # AudioChannelLayouts (1), Input Scope:
+ChannelLayout is Writable: T
+The Unit publishes the following Channel Layouts:
+  0x650002, 
+
+Is Audio Channel Layout Available:
+Mono    Stereo  Binau.  AU_4    Ambi.   AU_5    AU_5_0  AU_6    AU_6_0  AU_7_0  AU_7_0F AU_8    AU_5_1  AU_6_1  AU_7_1  AU_7_1F 
+        X                                                                                                                       
+
+Current Format:AudioStreamBasicDescription:  2 ch,  44100 Hz, Float32, deinterleaved
+Current Format Tag = 0x650002, New Format Tag = 0x650002, Successsful
+
+# # AudioChannelLayouts (1), Output Scope:
+ChannelLayout is Writable: T
+The Unit publishes the following Channel Layouts:
+  0x650002, 
+
+Is Audio Channel Layout Available:
+Mono    Stereo  Binau.  AU_4    Ambi.   AU_5    AU_5_0  AU_6    AU_6_0  AU_7_0  AU_7_0F AU_8    AU_5_1  AU_6_1  AU_7_1  AU_7_1F 
+        X                                                                                                                       
+
+Current Format:AudioStreamBasicDescription:  2 ch,  44100 Hz, Float32, deinterleaved
+Current Format Tag = 0x650002, New Format Tag = 0x650002, Successsful
+
+* * PASS
+--------------------------------------------------
+RENDER TESTS:
+
+Input Format: AudioStreamBasicDescription:  2 ch,  44100 Hz, Float32, deinterleaved
+Output Format: AudioStreamBasicDescription:  2 ch,  44100 Hz, Float32, deinterleaved
+Render Test at 512 frames
+Slicing Render Test at 64 frames
+  PASS
+
+
+Render Test at 64 frames, sample rate: 22050 Hz
+Render Test at 137 frames, sample rate: 96000 Hz
+Render Test at 4096 frames, sample rate: 48000 Hz
+Render Test at 4096 frames, sample rate: 192000 Hz
+Render Test at 4096 frames, sample rate: 11025 Hz
+Render Test at 512 frames, sample rate: 44100 Hz
+  PASS
+
+1 Channel Test:
+Render Test at 512 frames
+  PASS
+
+Checking connection semantics:
+Connection format:
+AudioStreamBasicDescription:  2 ch,  44100 Hz, Float32, deinterleaved
+  PASS
+
+Bad Max Frames - Render should fail
+  PASS
+
+Checking parameter setting
+Using AudioUnitSetParameter
+Using AudioUnitScheduleParameter
+  PASS
+
+Test MIDI
+  PASS
+
+* * PASS
+--------------------------------------------------
+AU VALIDATION SUCCEEDED.
+--------------------------------------------------

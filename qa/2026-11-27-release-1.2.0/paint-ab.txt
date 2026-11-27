@@ -1,0 +1,10 @@
+tests/editor.rs painting_at_2x_stays_inside_the_juce_builds_budget, 3D waterfall, fastest of 10 frames at 2x (budget 45 ms)
+Release code (db3827d) against OpenPluginSDK 1f608fe (old) and 07f97e1 (new), interleaved, same machine, 2026-11-27 ~19:12
+load 59.4  old 39.5  new 41.8
+load 53.4  old 39.2  new 55.0
+load 51.7  old 42.5  new 39.0
+load 42.7  old 38.2  new 37.7
+load 40.5  old 40.6  new 39.2
+load 37.2  old 40.3  new 38.2
+Earlier failures at load 120-220: 61.6 ms (commit tester, f1bf92c), 63.0 ms (rerun at load 62). Commit tester on db3827d: PASS.
+Conclusion: load, not a regression from the SDK update.
