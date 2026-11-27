@@ -20,7 +20,7 @@ From the [1.2.0 release](https://github.com/MistaMin/DualSone/releases/tag/v1.2.
 |---|---|---|
 | macOS 11 or later, Apple silicon and Intel | [DualSone-1.2.0-macos.pkg](https://github.com/MistaMin/DualSone/releases/download/v1.2.0/DualSone-1.2.0-macos.pkg) | VST3, AU, CLAP, LV2, AAX |
 | Windows 10 or later, 64-bit | [DualSone-1.2.0-windows-x64-setup.exe](https://github.com/MistaMin/DualSone/releases/download/v1.2.0/DualSone-1.2.0-windows-x64-setup.exe) | VST3, CLAP, LV2 |
-| Linux x86_64 | [DualSone-1.2.0-linux-x86_64.tar.gz](https://github.com/MistaMin/DualSone/releases/download/v1.2.0/DualSone-1.2.0-linux-x86_64.tar.gz) | VST3, CLAP, LV2 |
+| Linux x86_64, glibc 2.34 or later (Ubuntu 22.04 and later) | [DualSone-1.2.0-linux-x86_64.tar.gz](https://github.com/MistaMin/DualSone/releases/download/v1.2.0/DualSone-1.2.0-linux-x86_64.tar.gz) | VST3, CLAP, LV2 |
 
 The macOS installer lets you pick the formats; it is signed with Developer ID and notarized by Apple, and the
 AAX is signed with PACE for Pro Tools. The Windows installer installs to the standard `Common Files` folders and

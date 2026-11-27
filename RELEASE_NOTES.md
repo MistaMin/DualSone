@@ -14,7 +14,7 @@ Windows and Linux.
 |---|---|---|
 | macOS 11 or later, Apple silicon and Intel (universal) | `DualSone-1.2.0-macos.pkg` | VST3, AU, CLAP, LV2, AAX |
 | Windows 10 or later, 64-bit | `DualSone-1.2.0-windows-x64-setup.exe` | VST3, CLAP, LV2 |
-| Linux x86_64 | `DualSone-1.2.0-linux-x86_64.tar.gz` | VST3, CLAP, LV2 |
+| Linux x86_64, glibc 2.34 or later (Ubuntu 22.04 and later) | `DualSone-1.2.0-linux-x86_64.tar.gz` | VST3, CLAP, LV2 |
 
 ## Install
 

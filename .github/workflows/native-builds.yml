@@ -4,6 +4,7 @@
 name: native-builds
 on:
   pull_request:
+    paths-ignore: ['qa/**']
   push:
     tags: ['v*']
   workflow_dispatch:
