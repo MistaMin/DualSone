@@ -616,13 +616,28 @@
       "domain": "host",
       "threshold": "AU VALIDATION SUCCEEDED",
       "identity": "I11",
-      "fixture": "auval -v aufx Dsne OpGr, macOS 15.7.5, Apple M1 Max, no audio device; AU installed in ~/Library for the run and removed after",
+      "fixture": "auval -v aufx Dsne OpGr, macOS 15.7.5, Apple M1 Max; the signed 1.1.1 release in /Library moved aside, the test build alone in ~/Library",
       "command": "auval -v aufx Dsne OpGr",
-      "raw": "qa/2026-11-25-audit/auval.log",
+      "raw": "qa/2026-11-26-qa/auval.log",
       "result": "AU VALIDATION SUCCEEDED",
-      "limits": "validator only; no DAW session was run in this audit",
+      "limits": "validator only. The 2026-11-25 runs had the 1.1.1 release installed in /Library, which shadows ~/Library: they may have validated the release, so they are not counted",
       "status": "verified",
-      "updated": "2026-11-25 11:07"
+      "updated": "2026-11-26 08:38"
+    },
+    {
+      "id": "C33",
+      "created": "2026-11-26 08:38",
+      "claim": "The plugin works in REAPER as VST3 and AU: loads, finite and audible output, repeatable renders, every parameter acts and is shown, state survives save and reopen, editor reopens",
+      "domain": "host",
+      "threshold": "every suite check PASS",
+      "identity": "I11",
+      "fixture": "REAPER (hidden test instance), macOS 15.7.5, Apple M1 Max, generated test signal; lsof confirmed the ~/Library test build was loaded (release copies moved aside)",
+      "command": "reaper_qa.py suite --fx 'VST3: DualSone (OpenGrid)' / 'AU: DualSone (OpenGrid)' --exceptions qa/2026-11-26-qa/exceptions.txt",
+      "raw": "qa/2026-11-26-qa/reaper-vst3/report.md",
+      "result": "VST3 9/9 PASS, AU 9/9 PASS (repeat renders differ by -240 dB; 5 parameters CONDITIONAL: they act in a random state, the fast engine idles on the signal at defaults)",
+      "limits": "CLAP not run (the root-owned 1.1.1 CLAP in /Library shadows it; needs the owner's password); OpenGrid9: VST3 state FAIL on whole-step parameters (bridge limitation, same as 2026-11-14), LV2 renders not repeatable (-42.6 dB, same in 1.1.1, cause not established)",
+      "status": "verified",
+      "updated": "2026-11-26 08:38"
     }
   ]
 }

@@ -1,0 +1,6 @@
+# Based on qa/2026-10-31-qa/reaper-exceptions.txt. The plugin's own Delta/Autogain are NOT excused (real params now).
+# Host-provided controls (not plugin parameters of ours; only relevant if a visual sweep runs):
+visual:Bypass                     # JUCE VST3 host-bypass parameter / host's own bypass
+visual:Wet                        # host per-FX wet knob, not a plugin parameter
+# Fast engine idle on generated signal at defaults; test with crest threshold 0.
+Fast On @ Fast Crest=0

@@ -1,27 +1,29 @@
 # Third-party licenses
 
-DualSone's own source code is MIT licensed (see `LICENSE`). Official complete binaries are proprietary
-freeware under the publisher's commercial JUCE licence (see `BINARY_LICENSE.txt`), not a relicensing of
-JUCE or other dependencies under MIT. End users need no JUCE developer licence to use these official
-downloads. Independent builders must satisfy the JUCE licence applicable to their builds. Release archives
-include the license and notice texts below, copied from the exact dependency revisions of each build by
-`tools/collect_licenses.py` (with an `INDEX.txt` listing every file).
+DualSone's own source code is MIT licensed (see `LICENSE`). The official binaries are proprietary freeware
+(see `BINARY_LICENSE.txt`). That is not a relicensing of the components below, which keep their own terms. The
+installers carry copies of the licence texts in `Licenses/`.
 
 | Component | Used for | License |
 |---|---|---|
-| JUCE 8 | plugin framework, user interface, plugin formats | AGPLv3 or the commercial JUCE licence. OpenGrid builds its released binaries under its own JUCE licence. Anyone building from source needs a JUCE licence that covers their use and distribution. |
-| GoodLookinUI | knobs, keys, spectrum analyser | MIT |
-| CLAP, clap-helpers, clap-juce-extensions | CLAP format | MIT |
-| VST3 SDK (bundled with JUCE) | VST3 format | MIT |
-| LV2, serd, sord, sratom, lilv, zix (bundled with JUCE) | LV2 format | ISC |
-| Audio Unit SDK (bundled with JUCE, macOS only) | Audio Unit format | Apache License 2.0 |
-| AAX SDK (Avid) | AAX format | Avid AAX Developer Agreement / SDK License |
-| zlib, libpng, HarfBuzz, lunasvg, SheenBidi and audio codecs (bundled with JUCE) | JUCE internals | their own licenses, included |
+| OpenPluginSDK (openplugin, -core, -dsp, -dri, -host, -targets) | plugin framework; the CLAP and LV2 targets and the VST3, Audio Unit and AAX shells | MIT or Apache License 2.0 |
+| GoodLookinDri (including goodlookindri-shell) | the editor's drawing and window code (Rust, linked statically) | MIT |
+| Source Sans Pro (Adobe) | lettering where the computer has none of the system fonts the editor uses; embedded in GoodLookinDri | SIL Open Font License 1.1 (`Licenses/SourceSansPro-OFL.txt`) |
+| Rust standard library | all code | MIT or Apache License 2.0 |
+| fontdue, ttf-parser | lettering with the computer's own fonts | MIT or Apache License 2.0 (fontdue also Zlib) |
+| rustfft, num-complex, num-integer, num-traits, primal-check, strength_reduce, transpose | FFTs for the 3D waterfall | MIT or Apache License 2.0 |
+| hashbrown, ahash, allocator-api2, once_cell, cfg-if, log, memchr, itoa, serde, serde_core, serde_json, zerocopy, zmij | support libraries | MIT or Apache License 2.0 (zerocopy also BSD 2-Clause, memchr MIT or Unlicense, zmij MIT) |
+| serde_derive, syn, quote, proc-macro2, unicode-ident | code generation for serde at build time (not in the binaries) | MIT or Apache License 2.0 (unicode-ident also Unicode-3.0) |
+| x11rb, x11rb-protocol, rustix, linux-raw-sys, bitflags, gethostname | Linux system interfaces | MIT or Apache License 2.0 (linux-raw-sys and rustix also Apache-2.0 WITH LLVM-exception; gethostname Apache License 2.0) |
+| CLAP | CLAP format | MIT |
+| LV2 | LV2 format: the interface is written from the specification, and no LV2 code is linked | ISC |
+| VST3 SDK (Steinberg) | VST3 format | MIT |
+| AudioUnitSDK (Apple) | Audio Unit format (macOS) | Apache License 2.0 |
+| AAX SDK (Avid) | AAX format (macOS) | Avid AAX Developer Agreement / SDK License |
 
-The AAX SDK is an external proprietary dependency under the Avid AAX Developer Agreement and is not
-committed to this repository. Official AAX binaries are digitally signed with PACE Eden for Pro Tools
-compatibility.
+The AAX SDK is an external proprietary dependency under the Avid AAX Developer Agreement and is not committed
+to this repository. Official AAX binaries are digitally signed with PACE Eden for Pro Tools compatibility.
 
-VST is a trademark of Steinberg Media Technologies GmbH. AAX and Pro Tools are trademarks of Avid
-Technology, Inc. Audio Units is a trademark of Apple Inc. Other format names are used only to describe
+VST is a trademark of Steinberg Media Technologies GmbH. Audio Units is a trademark of Apple Inc. AAX and
+Pro Tools are trademarks of Avid Technology, Inc. Other format and host names are used only to describe
 compatibility.

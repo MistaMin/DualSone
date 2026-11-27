@@ -1,0 +1,938 @@
+{
+  "schema_version": 1,
+  "tool": "openplugin-port 1.0.0-beta",
+  "source": {
+    "format": "au",
+    "path": "/Volumes/Developer/OpenGrid/DualSone/dist/rust/DualSone.component",
+    "index": 0,
+    "count": 1,
+    "bundle_id": "com.opengrid.dualsone.au"
+  },
+  "plugin": {
+    "name": "DualSone",
+    "vendor": "OpenGrid",
+    "version": "1.1.1",
+    "url": "",
+    "email": "",
+    "description": "DualSone",
+    "categories": [
+      "aufx"
+    ],
+    "is_instrument": false,
+    "ids": {
+      "clap": null,
+      "vst3": null,
+      "au": {
+        "component_type": "aufx",
+        "subtype": "Dsne",
+        "manufacturer": "OpGr",
+        "factory_function": "OpenPluginAUFactory",
+        "version": 65793
+      },
+      "aax": null
+    },
+    "buses": [
+      {
+        "direction": "input",
+        "kind": "main",
+        "name": "",
+        "channels": 2,
+        "arrangement": null,
+        "layout": "stereo"
+      },
+      {
+        "direction": "output",
+        "kind": "main",
+        "name": "",
+        "channels": 2,
+        "arrangement": null,
+        "layout": "stereo"
+      }
+    ],
+    "channel_layouts": [
+      {
+        "inputs": 2,
+        "outputs": 2
+      },
+      {
+        "inputs": 1,
+        "outputs": 1
+      }
+    ],
+    "latency_samples": 1983,
+    "tail_samples": 0,
+    "tail_seconds": 0.0,
+    "params": [
+      {
+        "id": 1048254406,
+        "name": "Detector",
+        "short_name": null,
+        "group": null,
+        "units": "",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0,
+        "default_normalized": 0.0,
+        "step_count": 1,
+        "flags": [
+          "automatable",
+          "stepped"
+        ],
+        "flags_raw": 3357540368,
+        "samples": [
+          {
+            "normalized": 0.0,
+            "plain": 0.0,
+            "text": "LUFS (K)"
+          },
+          {
+            "normalized": 0.25,
+            "plain": 0.25,
+            "text": "LUFS (K)"
+          },
+          {
+            "normalized": 0.5,
+            "plain": 0.5,
+            "text": "RMS (flat)"
+          },
+          {
+            "normalized": 0.75,
+            "plain": 0.75,
+            "text": "RMS (flat)"
+          },
+          {
+            "normalized": 1.0,
+            "plain": 1.0,
+            "text": "RMS (flat)"
+          }
+        ],
+        "step_texts": [
+          "LUFS (K)",
+          "RMS (flat)"
+        ]
+      },
+      {
+        "id": 3357091,
+        "name": "Mode",
+        "short_name": null,
+        "group": null,
+        "units": "",
+        "min": 0.0,
+        "max": 3.0,
+        "default": 0.0,
+        "default_normalized": 0.0,
+        "step_count": 3,
+        "flags": [
+          "automatable",
+          "stepped"
+        ],
+        "flags_raw": 3357540368,
+        "samples": [
+          {
+            "normalized": 0.0,
+            "plain": 0.0,
+            "text": "Parallel"
+          },
+          {
+            "normalized": 0.25,
+            "plain": 0.75,
+            "text": "Series"
+          },
+          {
+            "normalized": 0.5,
+            "plain": 1.5,
+            "text": "Fast-led"
+          },
+          {
+            "normalized": 0.75,
+            "plain": 2.25,
+            "text": "Fast-led"
+          },
+          {
+            "normalized": 1.0,
+            "plain": 3.0,
+            "text": "Mix"
+          }
+        ],
+        "step_texts": [
+          "Parallel",
+          "Series",
+          "Fast-led",
+          "Mix"
+        ]
+      },
+      {
+        "id": 602006635,
+        "name": "Threshold",
+        "short_name": null,
+        "group": null,
+        "units": "",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.550000011920929,
+        "default_normalized": 0.550000011920929,
+        "step_count": 0,
+        "flags": [
+          "automatable"
+        ],
+        "flags_raw": 3357540368,
+        "samples": [
+          {
+            "normalized": 0.0,
+            "plain": 0.0,
+            "text": "-40 LUFS"
+          },
+          {
+            "normalized": 0.25,
+            "plain": 0.25,
+            "text": "-30 LUFS"
+          },
+          {
+            "normalized": 0.5,
+            "plain": 0.5,
+            "text": "-20 LUFS"
+          },
+          {
+            "normalized": 0.75,
+            "plain": 0.75,
+            "text": "-10 LUFS"
+          },
+          {
+            "normalized": 1.0,
+            "plain": 1.0,
+            "text": "0 LUFS"
+          }
+        ],
+        "step_texts": []
+      },
+      {
+        "id": 108124,
+        "name": "Mix",
+        "short_name": null,
+        "group": null,
+        "units": "",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0,
+        "default_normalized": 1.0,
+        "step_count": 0,
+        "flags": [
+          "automatable"
+        ],
+        "flags_raw": 3357540368,
+        "samples": [
+          {
+            "normalized": 0.0,
+            "plain": 0.0,
+            "text": "0 %"
+          },
+          {
+            "normalized": 0.25,
+            "plain": 0.25,
+            "text": "25 %"
+          },
+          {
+            "normalized": 0.5,
+            "plain": 0.5,
+            "text": "50 %"
+          },
+          {
+            "normalized": 0.75,
+            "plain": 0.75,
+            "text": "75 %"
+          },
+          {
+            "normalized": 1.0,
+            "plain": 1.0,
+            "text": "100 %"
+          }
+        ],
+        "step_texts": []
+      },
+      {
+        "id": 1141971201,
+        "name": "Output",
+        "short_name": null,
+        "group": null,
+        "units": "",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5,
+        "default_normalized": 0.5,
+        "step_count": 0,
+        "flags": [
+          "automatable"
+        ],
+        "flags_raw": 3357540368,
+        "samples": [
+          {
+            "normalized": 0.0,
+            "plain": 0.0,
+            "text": "-24 dB"
+          },
+          {
+            "normalized": 0.25,
+            "plain": 0.25,
+            "text": "-12 dB"
+          },
+          {
+            "normalized": 0.5,
+            "plain": 0.5,
+            "text": "0 dB"
+          },
+          {
+            "normalized": 0.75,
+            "plain": 0.75,
+            "text": "12 dB"
+          },
+          {
+            "normalized": 1.0,
+            "plain": 1.0,
+            "text": "24 dB"
+          }
+        ],
+        "step_texts": []
+      },
+      {
+        "id": 1248032704,
+        "name": "Slow On",
+        "short_name": null,
+        "group": null,
+        "units": "",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0,
+        "default_normalized": 1.0,
+        "step_count": 1,
+        "flags": [
+          "automatable",
+          "stepped"
+        ],
+        "flags_raw": 3357540368,
+        "samples": [
+          {
+            "normalized": 0.0,
+            "plain": 0.0,
+            "text": "Off"
+          },
+          {
+            "normalized": 0.25,
+            "plain": 0.25,
+            "text": "Off"
+          },
+          {
+            "normalized": 0.5,
+            "plain": 0.5,
+            "text": "On"
+          },
+          {
+            "normalized": 0.75,
+            "plain": 0.75,
+            "text": "On"
+          },
+          {
+            "normalized": 1.0,
+            "plain": 1.0,
+            "text": "On"
+          }
+        ],
+        "step_texts": [
+          "Off",
+          "On"
+        ]
+      },
+      {
+        "id": 760385162,
+        "name": "Slow Ratio",
+        "short_name": null,
+        "group": null,
+        "units": "",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.4274138808250427,
+        "default_normalized": 0.4274138808250427,
+        "step_count": 0,
+        "flags": [
+          "automatable"
+        ],
+        "flags_raw": 3357540368,
+        "samples": [
+          {
+            "normalized": 0.0,
+            "plain": 0.0,
+            "text": "1:1"
+          },
+          {
+            "normalized": 0.25,
+            "plain": 0.25,
+            "text": "1:1"
+          },
+          {
+            "normalized": 0.5,
+            "plain": 0.5,
+            "text": "3:1"
+          },
+          {
+            "normalized": 0.75,
+            "plain": 0.75,
+            "text": "5:1"
+          },
+          {
+            "normalized": 1.0,
+            "plain": 1.0,
+            "text": "10:1"
+          }
+        ],
+        "step_texts": []
+      },
+      {
+        "id": 1627946921,
+        "name": "Slow Attack",
+        "short_name": null,
+        "group": null,
+        "units": "",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.579560399055481,
+        "default_normalized": 0.579560399055481,
+        "step_count": 0,
+        "flags": [
+          "automatable"
+        ],
+        "flags_raw": 3357540368,
+        "samples": [
+          {
+            "normalized": 0.0,
+            "plain": 0.0,
+            "text": "50.0 ms"
+          },
+          {
+            "normalized": 0.25,
+            "plain": 0.25,
+            "text": "90.9 ms"
+          },
+          {
+            "normalized": 0.5,
+            "plain": 0.5,
+            "text": "500 ms"
+          },
+          {
+            "normalized": 0.75,
+            "plain": 0.75,
+            "text": "1.88 s"
+          },
+          {
+            "normalized": 1.0,
+            "plain": 1.0,
+            "text": "5.00 s"
+          }
+        ],
+        "step_texts": []
+      },
+      {
+        "id": 692699846,
+        "name": "Slow Release",
+        "short_name": null,
+        "group": null,
+        "units": "",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.6052284836769104,
+        "default_normalized": 0.6052284836769104,
+        "step_count": 0,
+        "flags": [
+          "automatable"
+        ],
+        "flags_raw": 3357540368,
+        "samples": [
+          {
+            "normalized": 0.0,
+            "plain": 0.0,
+            "text": "100 ms"
+          },
+          {
+            "normalized": 0.25,
+            "plain": 0.25,
+            "text": "298 ms"
+          },
+          {
+            "normalized": 0.5,
+            "plain": 0.5,
+            "text": "1.50 s"
+          },
+          {
+            "normalized": 0.75,
+            "plain": 0.75,
+            "text": "4.50 s"
+          },
+          {
+            "normalized": 1.0,
+            "plain": 1.0,
+            "text": "10.0 s"
+          }
+        ],
+        "step_texts": []
+      },
+      {
+        "id": 99970385,
+        "name": "Slow Window",
+        "short_name": null,
+        "group": null,
+        "units": "",
+        "min": 0.0,
+        "max": 2.0,
+        "default": 1.0,
+        "default_normalized": 0.5,
+        "step_count": 2,
+        "flags": [
+          "automatable",
+          "stepped"
+        ],
+        "flags_raw": 3357540368,
+        "samples": [
+          {
+            "normalized": 0.0,
+            "plain": 0.0,
+            "text": "200 ms"
+          },
+          {
+            "normalized": 0.25,
+            "plain": 0.5,
+            "text": "400 ms"
+          },
+          {
+            "normalized": 0.5,
+            "plain": 1.0,
+            "text": "400 ms"
+          },
+          {
+            "normalized": 0.75,
+            "plain": 1.5,
+            "text": "3 s"
+          },
+          {
+            "normalized": 1.0,
+            "plain": 2.0,
+            "text": "3 s"
+          }
+        ],
+        "step_texts": [
+          "200 ms",
+          "400 ms",
+          "3 s"
+        ]
+      },
+      {
+        "id": 865811291,
+        "name": "Fast On",
+        "short_name": null,
+        "group": null,
+        "units": "",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0,
+        "default_normalized": 1.0,
+        "step_count": 1,
+        "flags": [
+          "automatable",
+          "stepped"
+        ],
+        "flags_raw": 3357540368,
+        "samples": [
+          {
+            "normalized": 0.0,
+            "plain": 0.0,
+            "text": "Off"
+          },
+          {
+            "normalized": 0.25,
+            "plain": 0.25,
+            "text": "Off"
+          },
+          {
+            "normalized": 0.5,
+            "plain": 0.5,
+            "text": "On"
+          },
+          {
+            "normalized": 0.75,
+            "plain": 0.75,
+            "text": "On"
+          },
+          {
+            "normalized": 1.0,
+            "plain": 1.0,
+            "text": "On"
+          }
+        ],
+        "step_texts": [
+          "Off",
+          "On"
+        ]
+      },
+      {
+        "id": 2094695355,
+        "name": "Fast Crest",
+        "short_name": null,
+        "group": null,
+        "units": "",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.25,
+        "default_normalized": 0.25,
+        "step_count": 0,
+        "flags": [
+          "automatable"
+        ],
+        "flags_raw": 3357540368,
+        "samples": [
+          {
+            "normalized": 0.0,
+            "plain": 0.0,
+            "text": "0 dB"
+          },
+          {
+            "normalized": 0.25,
+            "plain": 0.25,
+            "text": "6 dB"
+          },
+          {
+            "normalized": 0.5,
+            "plain": 0.5,
+            "text": "12 dB"
+          },
+          {
+            "normalized": 0.75,
+            "plain": 0.75,
+            "text": "18 dB"
+          },
+          {
+            "normalized": 1.0,
+            "plain": 1.0,
+            "text": "24 dB"
+          }
+        ],
+        "step_texts": []
+      },
+      {
+        "id": 2108055823,
+        "name": "Fast Ratio",
+        "short_name": null,
+        "group": null,
+        "units": "",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.4293821454048157,
+        "default_normalized": 0.4293821454048157,
+        "step_count": 0,
+        "flags": [
+          "automatable"
+        ],
+        "flags_raw": 3357540368,
+        "samples": [
+          {
+            "normalized": 0.0,
+            "plain": 0.0,
+            "text": "1:1"
+          },
+          {
+            "normalized": 0.25,
+            "plain": 0.25,
+            "text": "1:1"
+          },
+          {
+            "normalized": 0.5,
+            "plain": 0.5,
+            "text": "4:1"
+          },
+          {
+            "normalized": 0.75,
+            "plain": 0.75,
+            "text": "10:1"
+          },
+          {
+            "normalized": 1.0,
+            "plain": 1.0,
+            "text": "20:1"
+          }
+        ],
+        "step_texts": []
+      },
+      {
+        "id": 456064452,
+        "name": "Fast Attack",
+        "short_name": null,
+        "group": null,
+        "units": "",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.6265028715133667,
+        "default_normalized": 0.6265028715133667,
+        "step_count": 0,
+        "flags": [
+          "automatable"
+        ],
+        "flags_raw": 3357540368,
+        "samples": [
+          {
+            "normalized": 0.0,
+            "plain": 0.0,
+            "text": "500 µs"
+          },
+          {
+            "normalized": 0.25,
+            "plain": 0.25,
+            "text": "1.53 ms"
+          },
+          {
+            "normalized": 0.5,
+            "plain": 0.5,
+            "text": "6.00 ms"
+          },
+          {
+            "normalized": 0.75,
+            "plain": 0.75,
+            "text": "15.2 ms"
+          },
+          {
+            "normalized": 1.0,
+            "plain": 1.0,
+            "text": "30.0 ms"
+          }
+        ],
+        "step_texts": []
+      },
+      {
+        "id": 871565323,
+        "name": "Fast Release",
+        "short_name": null,
+        "group": null,
+        "units": "",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5,
+        "default_normalized": 0.5,
+        "step_count": 0,
+        "flags": [
+          "automatable"
+        ],
+        "flags_raw": 3357540368,
+        "samples": [
+          {
+            "normalized": 0.0,
+            "plain": 0.0,
+            "text": "5.00 ms"
+          },
+          {
+            "normalized": 0.25,
+            "plain": 0.25,
+            "text": "14.1 ms"
+          },
+          {
+            "normalized": 0.5,
+            "plain": 0.5,
+            "text": "100 ms"
+          },
+          {
+            "normalized": 0.75,
+            "plain": 0.75,
+            "text": "380 ms"
+          },
+          {
+            "normalized": 1.0,
+            "plain": 1.0,
+            "text": "1.00 s"
+          }
+        ],
+        "step_texts": []
+      },
+      {
+        "id": 1097673094,
+        "name": "Fast Lookahead",
+        "short_name": null,
+        "group": null,
+        "units": "",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0,
+        "default_normalized": 1.0,
+        "step_count": 0,
+        "flags": [
+          "automatable"
+        ],
+        "flags_raw": 3357540368,
+        "samples": [
+          {
+            "normalized": 0.0,
+            "plain": 0.0,
+            "text": "0 %"
+          },
+          {
+            "normalized": 0.25,
+            "plain": 0.25,
+            "text": "25 %"
+          },
+          {
+            "normalized": 0.5,
+            "plain": 0.5,
+            "text": "50 %"
+          },
+          {
+            "normalized": 0.75,
+            "plain": 0.75,
+            "text": "75 %"
+          },
+          {
+            "normalized": 1.0,
+            "plain": 1.0,
+            "text": "100 %"
+          }
+        ],
+        "step_texts": []
+      },
+      {
+        "id": 100358090,
+        "name": "Input",
+        "short_name": null,
+        "group": null,
+        "units": "",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5,
+        "default_normalized": 0.5,
+        "step_count": 0,
+        "flags": [
+          "automatable"
+        ],
+        "flags_raw": 3357540368,
+        "samples": [
+          {
+            "normalized": 0.0,
+            "plain": 0.0,
+            "text": "-24 dB"
+          },
+          {
+            "normalized": 0.25,
+            "plain": 0.25,
+            "text": "-12 dB"
+          },
+          {
+            "normalized": 0.5,
+            "plain": 0.5,
+            "text": "0 dB"
+          },
+          {
+            "normalized": 0.75,
+            "plain": 0.75,
+            "text": "12 dB"
+          },
+          {
+            "normalized": 1.0,
+            "plain": 1.0,
+            "text": "24 dB"
+          }
+        ],
+        "step_texts": []
+      },
+      {
+        "id": 1438330318,
+        "name": "Autogain",
+        "short_name": null,
+        "group": null,
+        "units": "",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0,
+        "default_normalized": 0.0,
+        "step_count": 1,
+        "flags": [
+          "automatable",
+          "stepped"
+        ],
+        "flags_raw": 3357540368,
+        "samples": [
+          {
+            "normalized": 0.0,
+            "plain": 0.0,
+            "text": "Off"
+          },
+          {
+            "normalized": 0.25,
+            "plain": 0.25,
+            "text": "Off"
+          },
+          {
+            "normalized": 0.5,
+            "plain": 0.5,
+            "text": "On"
+          },
+          {
+            "normalized": 0.75,
+            "plain": 0.75,
+            "text": "On"
+          },
+          {
+            "normalized": 1.0,
+            "plain": 1.0,
+            "text": "On"
+          }
+        ],
+        "step_texts": [
+          "Off",
+          "On"
+        ]
+      },
+      {
+        "id": 95468472,
+        "name": "Delta",
+        "short_name": null,
+        "group": null,
+        "units": "",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0,
+        "default_normalized": 0.0,
+        "step_count": 1,
+        "flags": [
+          "automatable",
+          "stepped"
+        ],
+        "flags_raw": 3357540368,
+        "samples": [
+          {
+            "normalized": 0.0,
+            "plain": 0.0,
+            "text": "Off"
+          },
+          {
+            "normalized": 0.25,
+            "plain": 0.25,
+            "text": "Off"
+          },
+          {
+            "normalized": 0.5,
+            "plain": 0.5,
+            "text": "On"
+          },
+          {
+            "normalized": 0.75,
+            "plain": 0.75,
+            "text": "On"
+          },
+          {
+            "normalized": 1.0,
+            "plain": 1.0,
+            "text": "On"
+          }
+        ],
+        "step_texts": [
+          "Off",
+          "On"
+        ]
+      }
+    ],
+    "warnings": [
+      "Audio Unit latency is reported in seconds; converted at 44100 Hz"
+    ]
+  }
+}

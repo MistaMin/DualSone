@@ -1,0 +1,421 @@
+{
+  "schema_version": 1,
+  "tool": "openplugin-port 1.0.0-beta",
+  "source": {
+    "format": "au",
+    "path": "/Library/Audio/Plug-Ins/Components/DualSone.component",
+    "index": 0,
+    "count": 1,
+    "bundle_id": "com.opengrid.dualsone"
+  },
+  "plugin": {
+    "name": "DualSone",
+    "vendor": "OpenGrid",
+    "version": "1.1.1",
+    "ids": {
+      "clap": null,
+      "vst3": null,
+      "au": {
+        "component_type": "aufx",
+        "subtype": "Dsne",
+        "manufacturer": "OpGr",
+        "factory_function": "DualSoneAUFactory",
+        "version": 65793
+      },
+      "aax": null
+    }
+  },
+  "states": [
+    {
+      "name": "default",
+      "kind": "default",
+      "location": null,
+      "blobs": [
+        {
+          "role": "au-classinfo",
+          "file": "dualsone.au.blobs/000-default.au-classinfo.bin",
+          "bytes": 1203,
+          "fnv1a64": "473bb79102fe0ad8"
+        }
+      ],
+      "params": [
+        {
+          "id": 108124,
+          "name": "Mix",
+          "plain": 1.0,
+          "normalized": null
+        },
+        {
+          "id": 3357091,
+          "name": "Mode",
+          "plain": 0.0,
+          "normalized": null
+        },
+        {
+          "id": 95468472,
+          "name": "Delta",
+          "plain": 0.0,
+          "normalized": null
+        },
+        {
+          "id": 99970385,
+          "name": "Slow Window",
+          "plain": 1.0,
+          "normalized": null
+        },
+        {
+          "id": 100358090,
+          "name": "Input",
+          "plain": 0.5,
+          "normalized": null
+        },
+        {
+          "id": 456064452,
+          "name": "Fast Attack",
+          "plain": 0.6265028715133667,
+          "normalized": null
+        },
+        {
+          "id": 602006635,
+          "name": "Threshold",
+          "plain": 0.550000011920929,
+          "normalized": null
+        },
+        {
+          "id": 692699846,
+          "name": "Slow Release",
+          "plain": 0.6052284836769104,
+          "normalized": null
+        },
+        {
+          "id": 760385162,
+          "name": "Slow Ratio",
+          "plain": 0.4274138808250427,
+          "normalized": null
+        },
+        {
+          "id": 865811291,
+          "name": "Fast On",
+          "plain": 1.0,
+          "normalized": null
+        },
+        {
+          "id": 871565323,
+          "name": "Fast Release",
+          "plain": 0.4999999701976776,
+          "normalized": null
+        },
+        {
+          "id": 1048254406,
+          "name": "Detector",
+          "plain": 0.0,
+          "normalized": null
+        },
+        {
+          "id": 1097673094,
+          "name": "Fast Lookahead",
+          "plain": 1.0,
+          "normalized": null
+        },
+        {
+          "id": 1141971201,
+          "name": "Output",
+          "plain": 0.5,
+          "normalized": null
+        },
+        {
+          "id": 1248032704,
+          "name": "Slow On",
+          "plain": 1.0,
+          "normalized": null
+        },
+        {
+          "id": 1438330318,
+          "name": "Autogain",
+          "plain": 0.0,
+          "normalized": null
+        },
+        {
+          "id": 1627946921,
+          "name": "Slow Attack",
+          "plain": 0.5795603394508362,
+          "normalized": null
+        },
+        {
+          "id": 2094695355,
+          "name": "Fast Crest",
+          "plain": 0.25,
+          "normalized": null
+        },
+        {
+          "id": 2108055823,
+          "name": "Fast Ratio",
+          "plain": 0.4293821454048157,
+          "normalized": null
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "set",
+      "kind": "set",
+      "location": null,
+      "blobs": [
+        {
+          "role": "au-classinfo",
+          "file": "dualsone.au.blobs/001-set.au-classinfo.bin",
+          "bytes": 1191,
+          "fnv1a64": "dbcf23cf4f8b7bc4"
+        }
+      ],
+      "params": [
+        {
+          "id": 108124,
+          "name": "Mix",
+          "plain": 0.800000011920929,
+          "normalized": null
+        },
+        {
+          "id": 3357091,
+          "name": "Mode",
+          "plain": 2.0,
+          "normalized": null
+        },
+        {
+          "id": 95468472,
+          "name": "Delta",
+          "plain": 1.0,
+          "normalized": null
+        },
+        {
+          "id": 99970385,
+          "name": "Slow Window",
+          "plain": 2.0,
+          "normalized": null
+        },
+        {
+          "id": 100358090,
+          "name": "Input",
+          "plain": 0.625,
+          "normalized": null
+        },
+        {
+          "id": 456064452,
+          "name": "Fast Attack",
+          "plain": 0.4000000059604645,
+          "normalized": null
+        },
+        {
+          "id": 602006635,
+          "name": "Threshold",
+          "plain": 0.4000000059604645,
+          "normalized": null
+        },
+        {
+          "id": 692699846,
+          "name": "Slow Release",
+          "plain": 0.6499999761581421,
+          "normalized": null
+        },
+        {
+          "id": 760385162,
+          "name": "Slow Ratio",
+          "plain": 0.7307304739952087,
+          "normalized": null
+        },
+        {
+          "id": 865811291,
+          "name": "Fast On",
+          "plain": 0.0,
+          "normalized": null
+        },
+        {
+          "id": 871565323,
+          "name": "Fast Release",
+          "plain": 0.550000011920929,
+          "normalized": null
+        },
+        {
+          "id": 1048254406,
+          "name": "Detector",
+          "plain": 1.0,
+          "normalized": null
+        },
+        {
+          "id": 1097673094,
+          "name": "Fast Lookahead",
+          "plain": 0.5,
+          "normalized": null
+        },
+        {
+          "id": 1141971201,
+          "name": "Output",
+          "plain": 0.5625,
+          "normalized": null
+        },
+        {
+          "id": 1248032704,
+          "name": "Slow On",
+          "plain": 1.0,
+          "normalized": null
+        },
+        {
+          "id": 1438330318,
+          "name": "Autogain",
+          "plain": 1.0,
+          "normalized": null
+        },
+        {
+          "id": 1627946921,
+          "name": "Slow Attack",
+          "plain": 0.6000000238418579,
+          "normalized": null
+        },
+        {
+          "id": 2094695355,
+          "name": "Fast Crest",
+          "plain": 0.375,
+          "normalized": null
+        },
+        {
+          "id": 2108055823,
+          "name": "Fast Ratio",
+          "plain": 0.6057298183441162,
+          "normalized": null
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "Untitled",
+      "kind": "factory-preset",
+      "location": "factory-preset:0",
+      "blobs": [
+        {
+          "role": "au-classinfo",
+          "file": "dualsone.au.blobs/002-untitled.au-classinfo.bin",
+          "bytes": 1195,
+          "fnv1a64": "865e7b854227b899"
+        }
+      ],
+      "params": [
+        {
+          "id": 108124,
+          "name": "Mix",
+          "plain": 1.0,
+          "normalized": null
+        },
+        {
+          "id": 3357091,
+          "name": "Mode",
+          "plain": 0.0,
+          "normalized": null
+        },
+        {
+          "id": 95468472,
+          "name": "Delta",
+          "plain": 0.0,
+          "normalized": null
+        },
+        {
+          "id": 99970385,
+          "name": "Slow Window",
+          "plain": 1.0,
+          "normalized": null
+        },
+        {
+          "id": 100358090,
+          "name": "Input",
+          "plain": 0.5,
+          "normalized": null
+        },
+        {
+          "id": 456064452,
+          "name": "Fast Attack",
+          "plain": 0.6265028715133667,
+          "normalized": null
+        },
+        {
+          "id": 602006635,
+          "name": "Threshold",
+          "plain": 0.550000011920929,
+          "normalized": null
+        },
+        {
+          "id": 692699846,
+          "name": "Slow Release",
+          "plain": 0.6052284836769104,
+          "normalized": null
+        },
+        {
+          "id": 760385162,
+          "name": "Slow Ratio",
+          "plain": 0.4274138808250427,
+          "normalized": null
+        },
+        {
+          "id": 865811291,
+          "name": "Fast On",
+          "plain": 1.0,
+          "normalized": null
+        },
+        {
+          "id": 871565323,
+          "name": "Fast Release",
+          "plain": 0.4999999701976776,
+          "normalized": null
+        },
+        {
+          "id": 1048254406,
+          "name": "Detector",
+          "plain": 0.0,
+          "normalized": null
+        },
+        {
+          "id": 1097673094,
+          "name": "Fast Lookahead",
+          "plain": 1.0,
+          "normalized": null
+        },
+        {
+          "id": 1141971201,
+          "name": "Output",
+          "plain": 0.5,
+          "normalized": null
+        },
+        {
+          "id": 1248032704,
+          "name": "Slow On",
+          "plain": 1.0,
+          "normalized": null
+        },
+        {
+          "id": 1438330318,
+          "name": "Autogain",
+          "plain": 0.0,
+          "normalized": null
+        },
+        {
+          "id": 1627946921,
+          "name": "Slow Attack",
+          "plain": 0.5795603394508362,
+          "normalized": null
+        },
+        {
+          "id": 2094695355,
+          "name": "Fast Crest",
+          "plain": 0.25,
+          "normalized": null
+        },
+        {
+          "id": 2108055823,
+          "name": "Fast Ratio",
+          "plain": 0.4293821454048157,
+          "normalized": null
+        }
+      ],
+      "notes": []
+    }
+  ],
+  "notes": []
+}

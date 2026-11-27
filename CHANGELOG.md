@@ -1,7 +1,15 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 (2026-11-27)
 
+- New engine: DualSone is rebuilt on OpenPluginSDK (Rust) with the same sound, controls and looks. To hosts it is
+  the same plugin as 1.0 to 1.1.1: every format and parameter id is kept and sessions open both ways. The audio
+  matches the previous engine with the fixes below (within 0.01 dB per 250 ms in each tested setting).
+- New: Windows (VST3, CLAP, LV2; 64-bit, Windows 10 or later) and Linux (VST3, CLAP, LV2; x86_64) downloads.
+- The editor draws with the computer's own fonts, as before; a computer with none of them (Linux) gets Source
+  Sans Pro, which comes with the plugin.
+- The 3D and 2D keys are 24 points tall (22 before), so their labels are at least 8 pt; the Cyber keys keep their
+  labels clear of the neon tube.
 - Fixed: switching Slow Window to a longer setting during playback made the loudness read up to 8.7 LU too
   high, and the leveller over-compress, for a few seconds.
 - Fixed: leaving host bypass with Input gain set started from the wrong level (2.6 dB too loud for about a
@@ -28,14 +36,8 @@
   on the look). A session now keeps its look even when it was saved without touching the look switch.
 - Fixed: an empty audio block reset the gain-reduction meters; reset() now also clears the 2 s readouts; the first
   3D waterfall slice after reopening showed old gain reduction; the 2D threshold line did not move while paused.
-- The 3D waterfall paints over three times as fast on a Retina display (about 35 ms instead of 124 ms per frame;
-  its slices are drawn by JUCE's own renderer, so line edges are antialiased very slightly differently) and about
-  twice as fast at 1x; the 2D waterfall paints about three times as fast and looks exactly the same.
-- Tools: dlc_render checks every value against the parameter registry, never deletes or half-writes an existing
-  output, and fails when statistics or traces cannot be written; collect_licenses.py removes only the files it
-  wrote; the manual keeps Input, Autogain and Delta in the Main table and takes its version from VERSION;
-  report.py charts any track it finds; dlc_bench reports the worst block; macOS builds default to the machine's
-  architecture and leave universal mode cleanly; build_win.bat finds Visual Studio with vswhere.
+- The 3D waterfall paints within a 45 ms frame at 2x, the 2D waterfall and the closed editor within a 30 Hz frame
+  (measured in process).
 
 ## 1.1.1 (2026-11-14)
 

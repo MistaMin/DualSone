@@ -1,0 +1,142 @@
+# Windows and Linux builds (macOS is built on the Mac with scripts/build.sh). Runs on pull requests, on
+# release tags and by hand (gh workflow run native-builds.yml). Each job tests, builds VST3, CLAP and LV2,
+# validates them and uploads the installer or tarball as an artifact; nothing is published from here.
+name: native-builds
+on:
+  pull_request:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  # The VST3 SDK the macOS release is built with.
+  VST3_SDK_REF: v3.8.1_build_84
+  PLUGINVAL: v1.0.4
+  CLAPVAL: "0.4.1"
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    defaults: { run: { shell: bash } }
+    steps:
+      # The layout scripts/build.sh and Cargo.toml expect: the SDK at ../../Dependencies/OpenPluginSDK.
+      - uses: actions/checkout@v4
+        with: { path: OpenGrid/DualSone }
+      - name: OpenPluginSDK revision (pinned in scripts/build.sh)
+        run: echo "SDK_REV=$(sed -n 's/^SDK_REV=//p' OpenGrid/DualSone/scripts/build.sh)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        with: { repository: MistaMin/OpenPluginSDK, ref: "${{ env.SDK_REV }}", path: Dependencies/OpenPluginSDK }
+      - uses: actions/checkout@v4
+        with: { repository: steinbergmedia/vst3sdk, ref: "${{ env.VST3_SDK_REF }}", submodules: recursive, path: vst3sdk }
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Tests
+        working-directory: OpenGrid/DualSone
+        run: cargo test --release
+      - name: Build VST3, CLAP and LV2
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path OpenGrid\DualSone\Cargo.toml -Pattern '^version = "(.*)"').Matches[0].Groups[1].Value
+          & Dependencies\OpenPluginSDK\scripts\windows\build_plugin.ps1 -ManifestPath OpenGrid\DualSone\Cargo.toml `
+            -Name DualSone -Version $version -Manufacturer OpenGrid -BundleId com.opengrid.dualsone `
+            -TtlBin lv2_ttl -Editor -Tail -Formats clap,lv2,vst3 -Vst3Sdk "$env:GITHUB_WORKSPACE\vst3sdk" `
+            -Out "$env:GITHUB_WORKSPACE\out" -WorkDir "$env:GITHUB_WORKSPACE\work"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Fetch validators
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          mkdir validators && cd validators
+          gh release download "$PLUGINVAL" -R Tracktion/pluginval -p pluginval_Windows.zip
+          gh release download "$CLAPVAL" -R free-audio/clap-validator -p '*-windows.zip'
+          # Checked against the fingerprints of the versions named above.
+          echo 'd935c3af0a45c3911ea2e900f4aa5d6709dac82bb485f0c4ce28648ab2cd0c10  clap-validator-0.4.1-127-g152b982-windows.zip' | sha256sum -c -
+          echo 'c08e61ce3b96db41636f8ec7e76f4c7e2c13ebdac7fa1b5a1f52b4f32ec715ab  pluginval_Windows.zip' | sha256sum -c -
+          for z in *.zip; do 7z x -y "$z" >/dev/null; done
+      - name: pluginval (VST3, strictness 10)
+        run: |
+          pv=$(find validators -name pluginval.exe -print -quit)
+          "$pv" --strictness-level 10 --validate-in-process --timeout-ms 600000 "$PWD/out/DualSone.vst3"
+      - name: clap-validator
+        run: |
+          v=$(find validators -type f -name clap-validator.exe -print -quit)
+          "$v" validate --in-process out/DualSone.clap
+      - name: Installer
+        run: |
+          choco install innosetup -y --no-progress >/dev/null
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' OpenGrid/DualSone/Cargo.toml | head -1)
+          "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" "-DVersion=$version" "-DArt=$(cygpath -w "$PWD/out")" \
+            OpenGrid/DualSone/scripts/windows.iss
+          cd OpenGrid/DualSone/dist && sha256sum *.exe > "$(ls *.exe).sha256" && cat *.sha256
+      - uses: actions/upload-artifact@v4
+        with: { name: windows-x64, path: OpenGrid/DualSone/dist/* }
+  linux:
+    # 22.04: the oldest supported runner, so the plug-ins need no newer glibc than it has.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: OpenGrid/DualSone }
+      - name: OpenPluginSDK revision (pinned in scripts/build.sh)
+        run: echo "SDK_REV=$(sed -n 's/^SDK_REV=//p' OpenGrid/DualSone/scripts/build.sh)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        with: { repository: MistaMin/OpenPluginSDK, ref: "${{ env.SDK_REV }}", path: Dependencies/OpenPluginSDK }
+      - uses: actions/checkout@v4
+        with: { repository: steinbergmedia/vst3sdk, ref: "${{ env.VST3_SDK_REF }}", submodules: recursive, path: vst3sdk }
+      - uses: dtolnay/rust-toolchain@stable
+      # lv2-dev and sordi: lv2_validate and the specifications it reads.
+      - name: Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb libxcb1-dev lv2-dev sordi
+      - name: Tests
+        working-directory: OpenGrid/DualSone
+        run: xvfb-run -a cargo test --release
+      - name: Build VST3, CLAP and LV2
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' OpenGrid/DualSone/Cargo.toml | head -1)
+          Dependencies/OpenPluginSDK/scripts/build_plugin_linux.sh --manifest-path OpenGrid/DualSone/Cargo.toml \
+            --name DualSone --version "$version" --manufacturer OpenGrid --ttl-bin lv2_ttl --editor --tail --strip \
+            --formats clap,lv2,vst3 --vst3-sdk "$PWD/vst3sdk" --out "$PWD/out" --work-dir "$PWD/work"
+      # lv2_validate skips a file it cannot open and still prints "0 errors", so a skipped file fails too.
+      - name: lv2_validate
+        run: |
+          cd out/DualSone.lv2
+          lv2_validate manifest.ttl DualSone.ttl 2>&1 | tee "$RUNNER_TEMP/lv2_validate.log"
+          grep -q '^Found 0 errors' "$RUNNER_TEMP/lv2_validate.log"
+          if grep -Eq '^error|Skipping file (manifest|DualSone)\.ttl' "$RUNNER_TEMP/lv2_validate.log"; then exit 1; fi
+      - name: Fetch validators
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          mkdir validators && cd validators
+          gh release download "$PLUGINVAL" -R Tracktion/pluginval -p pluginval_Linux.zip
+          gh release download "$CLAPVAL" -R free-audio/clap-validator -p '*-ubuntu-22.04.zip'
+          echo '49edadcfb407ea0dd946ce418300e853fbd2660fa4b0d00e4f19ff8eef24ad90  clap-validator-0.4.1-127-g152b982-ubuntu-22.04.zip' | sha256sum -c -
+          echo 'c01c49d8063965c4c2dea8324468336768f5c9139e0b1caebde14c2400b55352  pluginval_Linux.zip' | sha256sum -c -
+          for z in *.zip; do unzip -oq "$z"; done
+          for t in *.tar.gz; do [ -e "$t" ] && tar -xzf "$t"; done
+      - name: pluginval (VST3, strictness 10)
+        run: |
+          pv=$(find validators -type f -name pluginval -print -quit); chmod +x "$pv"
+          xvfb-run -a "$pv" --strictness-level 10 --validate-in-process --timeout-ms 600000 "$PWD/out/DualSone.vst3"
+      - name: clap-validator
+        run: |
+          v=$(find validators -type f -name clap-validator -print -quit); chmod +x "$v"
+          xvfb-run -a "$v" validate --in-process out/DualSone.clap
+      - name: Package
+        working-directory: OpenGrid/DualSone
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          out="$GITHUB_WORKSPACE/out"
+          mkdir -p stage/usr/lib/vst3 stage/usr/lib/clap stage/usr/lib/lv2 stage/usr/share/doc/dualsone dist
+          cp -R "$out/DualSone.vst3" stage/usr/lib/vst3/
+          cp "$out/DualSone.clap" stage/usr/lib/clap/
+          cp -R "$out/DualSone.lv2" stage/usr/lib/lv2/
+          cp LICENSE BINARY_LICENSE.txt THIRD_PARTY_LICENSES.md README.md CHANGELOG.md RELEASE_NOTES.md stage/usr/share/doc/dualsone/
+          cp Licenses/* stage/usr/share/doc/dualsone/
+          name="DualSone-$version-linux-x86_64.tar.gz"
+          tar -C stage -czf "dist/$name" usr
+          (cd dist && sha256sum "$name" > "$name.sha256" && cat "$name.sha256")
+          ldd stage/usr/lib/clap/DualSone.clap
+          objdump -T stage/usr/lib/clap/DualSone.clap | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1
+      - uses: actions/upload-artifact@v4
+        with: { name: linux-x86_64, path: OpenGrid/DualSone/dist/* }

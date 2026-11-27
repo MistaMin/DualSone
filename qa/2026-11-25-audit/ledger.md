@@ -8,7 +8,7 @@ Baseline for every "before": HEAD + the uncommitted diff found at the start, bui
 Machine: Apple M1 Max, macOS 15.7.5, Release builds, load average 4-19 during the session (timings are upper bounds).
 
 Suites after the work: core 56/56, plugin 37/37, tools 17/17 (`ctest`: 3/3), ThreadSanitizer plugin suite 0 reports,
-auval AU VALIDATION SUCCEEDED, all formats build (AAX, AU, CLAP, LV2, Standalone, VST3). Baseline before: core 52,
+auval AU VALIDATION SUCCEEDED (correction 2026-11-26: those runs had the signed 1.1.1 release in /Library, which shadows ~/Library, so they may have validated the release; the clean run is qa/2026-11-26-qa/auval.log), all formats build (AAX, AU, CLAP, LV2, Standalone, VST3). Baseline before: core 52,
 plugin 30 (all pass; the new checks fail on it as listed below).
 
 | # | Finding | Verification | Root cause | Sev. | Decision / files | Regression test | Before -> after | Remaining risk | Status |

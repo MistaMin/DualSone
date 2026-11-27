@@ -1,0 +1,215 @@
+{
+ "fx": "LV2: DualSone",
+ "checks": [
+  {
+   "check": "loads",
+   "status": "PASS",
+   "detail": "DualSone, 20 parameters"
+  },
+  {
+   "check": "finite output",
+   "status": "PASS",
+   "detail": "peak -8.2 dBFS"
+  },
+  {
+   "check": "not silent",
+   "status": "PASS",
+   "detail": "rms -18.4 dBFS"
+  },
+  {
+   "check": "deterministic render",
+   "status": "FAIL",
+   "detail": "repeat differs by -42.7 dB"
+  },
+  {
+   "check": "editor opens",
+   "status": "SKIPPED",
+   "detail": "visual checks disabled"
+  },
+  {
+   "check": "every parameter changes the sound",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "state survives save and reopen",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "editor reopens",
+   "status": "SKIPPED",
+   "detail": "headless: OpenGrid9 runs without an editor window"
+  }
+ ],
+ "params": [
+  {
+   "index": 0,
+   "name": "Detector",
+   "ident": "Detector",
+   "default": 0,
+   "context": "",
+   "audio": "skipped (render not deterministic)"
+  },
+  {
+   "index": 1,
+   "name": "Mode",
+   "ident": "Mode",
+   "default": 0,
+   "context": "",
+   "audio": "skipped (render not deterministic)"
+  },
+  {
+   "index": 2,
+   "name": "Threshold",
+   "ident": "Threshold",
+   "default": 0.55,
+   "context": "",
+   "audio": "skipped (render not deterministic)"
+  },
+  {
+   "index": 3,
+   "name": "Mix",
+   "ident": "Mix",
+   "default": 1,
+   "context": "",
+   "audio": "skipped (render not deterministic)"
+  },
+  {
+   "index": 4,
+   "name": "Output",
+   "ident": "Output",
+   "default": 0.5,
+   "context": "",
+   "audio": "skipped (render not deterministic)"
+  },
+  {
+   "index": 5,
+   "name": "Slow On",
+   "ident": "Slow On",
+   "default": 1,
+   "context": "",
+   "audio": "skipped (render not deterministic)"
+  },
+  {
+   "index": 6,
+   "name": "Slow Ratio",
+   "ident": "Slow Ratio",
+   "default": 0.1111111111,
+   "context": "",
+   "audio": "skipped (render not deterministic)"
+  },
+  {
+   "index": 7,
+   "name": "Slow Attack",
+   "ident": "Slow Attack",
+   "default": 0.1515151515,
+   "context": "",
+   "audio": "skipped (render not deterministic)"
+  },
+  {
+   "index": 8,
+   "name": "Slow Release",
+   "ident": "Slow Release",
+   "default": 0.2424242424,
+   "context": "",
+   "audio": "skipped (render not deterministic)"
+  },
+  {
+   "index": 9,
+   "name": "Slow Window",
+   "ident": "Slow Window",
+   "default": 0.5,
+   "context": "",
+   "audio": "skipped (render not deterministic)"
+  },
+  {
+   "index": 10,
+   "name": "Fast On",
+   "ident": "Fast On",
+   "default": 1,
+   "context": "Fast Crest=0",
+   "audio": "skipped (render not deterministic)"
+  },
+  {
+   "index": 11,
+   "name": "Fast Crest",
+   "ident": "Fast Crest",
+   "default": 0.25,
+   "context": "",
+   "audio": "skipped (render not deterministic)"
+  },
+  {
+   "index": 12,
+   "name": "Fast Ratio",
+   "ident": "Fast Ratio",
+   "default": 0.1052631579,
+   "context": "",
+   "audio": "skipped (render not deterministic)"
+  },
+  {
+   "index": 13,
+   "name": "Fast Attack",
+   "ident": "Fast Attack",
+   "default": 0.3220338983,
+   "context": "",
+   "audio": "skipped (render not deterministic)"
+  },
+  {
+   "index": 14,
+   "name": "Fast Release",
+   "ident": "Fast Release",
+   "default": 0.09547738693,
+   "context": "",
+   "audio": "skipped (render not deterministic)"
+  },
+  {
+   "index": 15,
+   "name": "Fast Lookahead",
+   "ident": "Fast Lookahead",
+   "default": 1,
+   "context": "",
+   "audio": "skipped (render not deterministic)"
+  },
+  {
+   "index": 16,
+   "name": "Input",
+   "ident": "Input",
+   "default": 0.5,
+   "context": "",
+   "audio": "skipped (render not deterministic)"
+  },
+  {
+   "index": 17,
+   "name": "Autogain",
+   "ident": "Autogain",
+   "default": 0,
+   "context": "",
+   "audio": "skipped (render not deterministic)"
+  },
+  {
+   "index": 18,
+   "name": "Delta",
+   "ident": "Delta",
+   "default": 0,
+   "context": "",
+   "audio": "skipped (render not deterministic)"
+  },
+  {
+   "index": 19,
+   "name": "Freewheel",
+   "ident": "Freewheel",
+   "default": 0,
+   "context": "",
+   "audio": "skipped (render not deterministic)"
+  }
+ ],
+ "info": {
+  "name": "DualSone",
+  "numParams": 20,
+  "fx": 0
+ },
+ "failed": [
+  "deterministic render"
+ ]
+}

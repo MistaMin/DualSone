@@ -1,0 +1,31 @@
+[package]
+name = "dualsone"
+description = "DualSone: two-engine loudness compressor (BS.1770 leveller and lookahead crest engine) on OpenPluginSDK"
+version = "1.2.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[lib]
+# cdylib: CLAP and LV2; staticlib: the VST3, Audio Unit and AAX shells (scripts/build.sh); rlib: tests and bench.
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+# OpenPluginSDK main, with GoodLookin DRI in its tree, beside the repo in ../../Dependencies (pinned in scripts/build.sh).
+openplugin = { path = "../../Dependencies/OpenPluginSDK/crates/openplugin" }
+# The SDK's rasteriser (backdrop) and its own face, used where the system has none of the JUCE fonts.
+goodlookindri-shell = { path = "../../Dependencies/OpenPluginSDK/crates/goodlookindri/shell" }
+# Draws the system's fonts as JUCE did (src/ui/font.rs); the version the SDK's text already uses.
+fontdue = "=0.8.0"
+
+[dev-dependencies]
+openplugin = { path = "../../Dependencies/OpenPluginSDK/crates/openplugin", features = ["testing"] }
+# reads the capture manifests in tests/fixtures (already in the SDK's dependency tree)
+serde_json = "1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+
+[workspace]

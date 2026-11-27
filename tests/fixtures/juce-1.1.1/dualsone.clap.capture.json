@@ -1,0 +1,289 @@
+{
+  "schema_version": 1,
+  "tool": "openplugin-port 1.0.0-beta",
+  "source": {
+    "format": "clap",
+    "path": "/Library/Audio/Plug-Ins/CLAP/DualSone.clap",
+    "index": 0,
+    "count": 1,
+    "bundle_id": "com.opengrid.dualsone"
+  },
+  "plugin": {
+    "name": "DualSone",
+    "vendor": "OpenGrid",
+    "version": "1.1.1",
+    "ids": {
+      "clap": {
+        "id": "com.opengrid.dualsone"
+      },
+      "vst3": null,
+      "au": null,
+      "aax": null
+    }
+  },
+  "states": [
+    {
+      "name": "default",
+      "kind": "default",
+      "location": null,
+      "blobs": [
+        {
+          "role": "clap-state",
+          "file": "dualsone.clap.blobs/000-default.clap-state.bin",
+          "bytes": 796,
+          "fnv1a64": "c9571c7549bb28fa"
+        }
+      ],
+      "params": [
+        {
+          "id": 1048254406,
+          "name": "Detector",
+          "plain": 0.0,
+          "normalized": null
+        },
+        {
+          "id": 3357091,
+          "name": "Mode",
+          "plain": 0.0,
+          "normalized": null
+        },
+        {
+          "id": 2749490283,
+          "name": "Threshold",
+          "plain": 0.550000011920929,
+          "normalized": null
+        },
+        {
+          "id": 108124,
+          "name": "Mix",
+          "plain": 1.0,
+          "normalized": null
+        },
+        {
+          "id": 3289454849,
+          "name": "Output",
+          "plain": 0.5,
+          "normalized": null
+        },
+        {
+          "id": 3395516352,
+          "name": "Slow On",
+          "plain": 1.0,
+          "normalized": null
+        },
+        {
+          "id": 760385162,
+          "name": "Slow Ratio",
+          "plain": 0.4274138808250427,
+          "normalized": null
+        },
+        {
+          "id": 1627946921,
+          "name": "Slow Attack",
+          "plain": 0.5795603394508362,
+          "normalized": null
+        },
+        {
+          "id": 692699846,
+          "name": "Slow Release",
+          "plain": 0.6052284836769104,
+          "normalized": null
+        },
+        {
+          "id": 2247454033,
+          "name": "Slow Window",
+          "plain": 0.5,
+          "normalized": null
+        },
+        {
+          "id": 3013294939,
+          "name": "Fast On",
+          "plain": 1.0,
+          "normalized": null
+        },
+        {
+          "id": 4242179003,
+          "name": "Fast Crest",
+          "plain": 0.25,
+          "normalized": null
+        },
+        {
+          "id": 4255539471,
+          "name": "Fast Ratio",
+          "plain": 0.4293821454048157,
+          "normalized": null
+        },
+        {
+          "id": 2603548100,
+          "name": "Fast Attack",
+          "plain": 0.6265028715133667,
+          "normalized": null
+        },
+        {
+          "id": 871565323,
+          "name": "Fast Release",
+          "plain": 0.4999999701976776,
+          "normalized": null
+        },
+        {
+          "id": 1097673094,
+          "name": "Fast Lookahead",
+          "plain": 1.0,
+          "normalized": null
+        },
+        {
+          "id": 100358090,
+          "name": "Input",
+          "plain": 0.5,
+          "normalized": null
+        },
+        {
+          "id": 1438330318,
+          "name": "Autogain",
+          "plain": 0.0,
+          "normalized": null
+        },
+        {
+          "id": 95468472,
+          "name": "Delta",
+          "plain": 0.0,
+          "normalized": null
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "set",
+      "kind": "set",
+      "location": null,
+      "blobs": [
+        {
+          "role": "clap-state",
+          "file": "dualsone.clap.blobs/001-set.clap-state.bin",
+          "bytes": 784,
+          "fnv1a64": "bedc7bee4685a5fa"
+        }
+      ],
+      "params": [
+        {
+          "id": 1048254406,
+          "name": "Detector",
+          "plain": 1.0,
+          "normalized": null
+        },
+        {
+          "id": 3357091,
+          "name": "Mode",
+          "plain": 0.6666666865348816,
+          "normalized": null
+        },
+        {
+          "id": 2749490283,
+          "name": "Threshold",
+          "plain": 0.4000000059604645,
+          "normalized": null
+        },
+        {
+          "id": 108124,
+          "name": "Mix",
+          "plain": 0.800000011920929,
+          "normalized": null
+        },
+        {
+          "id": 3289454849,
+          "name": "Output",
+          "plain": 0.5625,
+          "normalized": null
+        },
+        {
+          "id": 3395516352,
+          "name": "Slow On",
+          "plain": 1.0,
+          "normalized": null
+        },
+        {
+          "id": 760385162,
+          "name": "Slow Ratio",
+          "plain": 0.7307304739952087,
+          "normalized": null
+        },
+        {
+          "id": 1627946921,
+          "name": "Slow Attack",
+          "plain": 0.6000000238418579,
+          "normalized": null
+        },
+        {
+          "id": 692699846,
+          "name": "Slow Release",
+          "plain": 0.6499999761581421,
+          "normalized": null
+        },
+        {
+          "id": 2247454033,
+          "name": "Slow Window",
+          "plain": 1.0,
+          "normalized": null
+        },
+        {
+          "id": 3013294939,
+          "name": "Fast On",
+          "plain": 0.0,
+          "normalized": null
+        },
+        {
+          "id": 4242179003,
+          "name": "Fast Crest",
+          "plain": 0.375,
+          "normalized": null
+        },
+        {
+          "id": 4255539471,
+          "name": "Fast Ratio",
+          "plain": 0.6057298183441162,
+          "normalized": null
+        },
+        {
+          "id": 2603548100,
+          "name": "Fast Attack",
+          "plain": 0.4000000059604645,
+          "normalized": null
+        },
+        {
+          "id": 871565323,
+          "name": "Fast Release",
+          "plain": 0.550000011920929,
+          "normalized": null
+        },
+        {
+          "id": 1097673094,
+          "name": "Fast Lookahead",
+          "plain": 0.5,
+          "normalized": null
+        },
+        {
+          "id": 100358090,
+          "name": "Input",
+          "plain": 0.625,
+          "normalized": null
+        },
+        {
+          "id": 1438330318,
+          "name": "Autogain",
+          "plain": 1.0,
+          "normalized": null
+        },
+        {
+          "id": 95468472,
+          "name": "Delta",
+          "plain": 1.0,
+          "normalized": null
+        }
+      ],
+      "notes": []
+    }
+  ],
+  "notes": [
+    "the bundle has no preset-discovery factory"
+  ]
+}

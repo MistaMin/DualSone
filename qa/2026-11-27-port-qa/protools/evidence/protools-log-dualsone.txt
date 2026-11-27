@@ -1,0 +1,35 @@
+1363:281606.730561,00103,0f09: Progress: Scanning Plugins: DualSone
+1364:281606.730572,00103,00e0: InternalProToolsProgress. Message: Scanning Plugins: DualSone, level: 1
+5157:281607.248297,36a0b,0e24: CFicPlugInCache::OpenCacheFile() (0x14b669af0) for /Users/Shared/Pro Tools/AAXPlugInCache/DualSone.aaxplugin.plugincache
+5160:281607.248801,36a0b,0e24: Cache for DualSone.aaxplugin: missing or invalid cache
+9284:281607.488763,00103,0f09: Progress: Scanning Plugins: DualSone (382 of 1879)
+9285:281607.488781,00103,00e0: InternalProToolsProgress. Message: Scanning Plugins: DualSone (382 of 1879), level: 1
+13895:281608.313137,00103,0f09: Progress: Checking Plugin Auths: DualSone.aaxplugin (1 of 7)
+13896:281608.313209,00103,00e0: InternalProToolsProgress. Message: Checking Plugin Auths: DualSone.aaxplugin (1 of 7), level: 1
+13913:281608.319770,00103,0e24: CFicPlugInCache::OpenCacheFile() (0x14b669af0) for /Users/Shared/Pro Tools/AAXPlugInCache/DualSone.aaxplugin.plugincache
+13914:281608.320296,00103,0f09: Progress: Preparing Plugin Cache: DualSone
+13915:281608.320320,00103,00e0: InternalProToolsProgress. Message: Preparing Plugin Cache: DualSone, level: 1
+13921:281608.321701,00103,0e24: CFicWidgetManager - Running OOP cache generation for DualSone.aaxplugin
+13923:281608.366075,00103,0f09: Progress: Preparing Plugin Cache: DualSone.aaxplugin (1 of 3)
+13924:281608.366144,00103,00e0: InternalProToolsProgress. Message: Preparing Plugin Cache: DualSone.aaxplugin (1 of 3), level: 1
+13934:281609.094777,00103,0e24: DualSone.aaxplugin
+14427:281654.452881,00103,0f09: Progress: Loading Plugins: DualSone.aaxplugin (2 of 8)
+14428:281654.452938,00103,00e0: InternalProToolsProgress. Message: Loading Plugins: DualSone.aaxplugin (2 of 8), level: 1
+14572:281654.995234,00103,0f09: Progress: Loading Plugins: DualSone.aaxplugin (1 of 8)
+14573:281654.995319,00103,00e0: InternalProToolsProgress. Message: Loading Plugins: DualSone.aaxplugin (1 of 8), level: 1
+14574:281654.996204,00103,0e24: CFicPlugInCache::OpenCacheFile() (0x14b669af0) for /Users/Shared/Pro Tools/AAXPlugInCache/DualSone.aaxplugin.plugincache
+14575:281654.996284,00103,0e24: Cache for DualSone.aaxplugin: missing or invalid cache
+14576:281655.075401,00103,0000: AAXH_CEffectFactory::ParseDLL - loading plugin DLL DualSone.aaxplugin of DualSone.aaxplugin
+14577:281655.343989,00103,0e24: CFicPlugInCache::OpenCacheFile() (0x14b669af0) for /Users/Shared/Pro Tools/AAXPlugInCache/DualSone.aaxplugin.plugincache
+14578:281655.344074,00103,0e24: CFicPlugInCache::UpdateWidgetData() (0x14b669af0) - name: DualSone.aaxplugin, mod_utc: 134402382402634153
+14581:281655.347239,00103,0e24: CFicPlugInCache::OpenCacheFile() (0x14b669af0) for /Users/Shared/Pro Tools/AAXPlugInCache/DualSone.aaxplugin.plugincache
+14583:281655.349617,00103,0e24: CFicPlugInCache::OpenCacheFile() (0x14b669af0) for /Users/Shared/Pro Tools/AAXPlugInCache/DualSone.aaxplugin_Pro Tools.plugincache.txt
+14584:281655.350943,00103,0e0d: Plug-In: DualSone.aaxplugin, 1.1.1 (), /Library/Application Support/Avid/Audio/Plug-Ins/DualSone.aaxplugin, 27. Nov 2026 at 08:30:40
+14944:281823.503763,00103,0033: SMgr_DSPCache::InstantiatePlugIn - pluginType: Host, name: "DualSone", track "DS"
+14949:281823.533573,00103,0073: WARNING: CFicAAXWidget::GetPlugInChunk - chunk 'OpSt' size is 0; did the plug-in forget to set a size? plugin: DualSone (OpGr, Dsne, jccc)
+15055:282012.891850,00103,0d02: Closing session: Developer:OpenGrid:DualSone:qa:2026-11-27-port-qa:protools:sessions:DualSone-PT:DualSone-PT.ptx
+15098:282013.024088,00103,0000: Sys_FileUtils::DeleteFolderWithContent - path='/Volumes/Developer/OpenGrid/DualSone/qa/2026-11-27-port-qa/protools/sessions/DualSone-PT/Track Downloads/', error=0, syst
+15101:282013.046747,00103,0033: SMgr_DSPCache::FreePlugIn - pluginType: Host, name: "DualSone", track "DS"
+15152:282015.562830,00103,0d02: Performing TCommand: PTSL_TrackedTCommandI12TODocCommand26PTSL_N10n_TODocCommandDoneE - "DualSone-PT.ptx"
+15362:282016.931827,00103,0033: SMgr_DSPCache::InstantiatePlugIn - pluginType: Host, name: "DualSone", track "DS"
+15363:282016.969518,00103,0073: WARNING: CFicAAXWidget::GetPlugInChunk - chunk 'OpSt' size is 0; did the plug-in forget to set a size? plugin: DualSone (OpGr, Dsne, jccc)

@@ -2,6 +2,9 @@
 
 Read first: README, manual, `dsp/reports/STATUS.md`, `dsp/decisions/`, this file.
 
+Since 2026-11-26 the plugin is the OpenPluginSDK port (`src/`); the JUCE tree this ledger cites (`Source/`,
+`tests/*.cpp`, `tools/*.cpp`) is removed; it is in git history (commit caf0370 and earlier).
+
 ```text
 Product / version / owners:
 Source/tag, binary and dependency identities:
@@ -37,19 +40,19 @@ Short unless the user asks for long: read the handoff and the status, then start
 
 # DualSone: DSP evidence status
 
-Generated 2026-11-25 11:07 by dsp_ledger.py. Edit claims with `dsp_ledger.py claim set`, not here.
+Generated 2026-11-26 08:38 by dsp_ledger.py. Edit claims with `dsp_ledger.py claim set`, not here.
 
 ## Summary
 
 ```text
-DualSone: 32 claim(s), 30 verified, 0 violation(s)
+DualSone: 33 claim(s), 31 verified, 0 violation(s)
   fit       reproduces identification data           5 verified
   holdout   generalises to fresh signals             NOT STARTED
   compat    old sessions and parameters              3 verified
   runtime   realtime safety and stability            13 verified
   perf      speed and deadlines                      1 measured, 1 verified
   listening sound accepted by the owner              1 proposed
-  host      works in the target DAWs and devices     1 verified
+  host      works in the target DAWs and devices     2 verified
   ui        controls and layouts                     6 verified
   release   shipped bytes match tested bytes         1 verified
 ```
@@ -90,6 +93,7 @@ DualSone: 32 claim(s), 30 verified, 0 violation(s)
 - C30: measured on uncommitted source (I11)
 - C31: measured on uncommitted source (I11)
 - C32: measured on uncommitted source (I11)
+- C33: measured on uncommitted source (I11)
 
 ## Failing
 
@@ -137,7 +141,8 @@ None recorded.
 | C29 | ui | The 3D waterfall paints at 2x (Retina) in about 35 ms, the budget the owner accepted | 45 ms guard; ~35 ms accepted by the owner (2026-11-25), 30 Hz budget 33 ms | 29.8-37.2 ms at 960 x 520 across the looks (124 ms before; 60 ms with CoreGraphics strokes) | verified | I11 | dsp/evidence/plugin_tests.txt | slices and wall drawn by JUCE's software rasteriser: line edges differ from CoreGraphics (more than 8/255 on 0.1 % of pixels); larger windows at 2x stay above 33 ms (89-95 ms at 1600 x 900); one machine under load |
 | C30 | compat | Steady-state output is unchanged by the 2026-11-25 fixes | 0 samples differ at Input 0 dB | 0 samples differ in all 15 settings at Input 0 dB, every rate; with Input set at most -138.8 dB re peak (float rounding: Input now reaches the audio after the delay) | verified | I11 | qa/2026-11-25-audit/ab_null.txt | offline render path; plugin path covered by the suites |
 | C31 | release | Offline tools never destroy or fake evidence: dlc_render validates against the registry and writes transactionally, stats/trace failures fail the run; collect_licenses.py removes only files it wrote; the manual groups Main correctly, reports empty tables and takes VERSION; report.py charts any track | every case | 17 of 17 pass (the baseline tools fail every one, and deleted an existing file on an unsupported extension) | verified | I11 | dsp/evidence/tools_tests.txt | Windows file replacement not run; build_win.bat not run |
-| C32 | host | The AU passes Apple's validator | AU VALIDATION SUCCEEDED | AU VALIDATION SUCCEEDED | verified | I11 | qa/2026-11-25-audit/auval.log | validator only; no DAW session was run in this audit |
+| C32 | host | The AU passes Apple's validator | AU VALIDATION SUCCEEDED | AU VALIDATION SUCCEEDED | verified | I11 | qa/2026-11-26-qa/auval.log | validator only. The 2026-11-25 runs had the 1.1.1 release installed in /Library, which shadows ~/Library: they may have validated the release, so they are not counted |
+| C33 | host | The plugin works in REAPER as VST3 and AU: loads, finite and audible output, repeatable renders, every parameter acts and is shown, state survives save and reopen, editor reopens | every suite check PASS | VST3 9/9 PASS, AU 9/9 PASS (repeat renders differ by -240 dB; 5 parameters CONDITIONAL: they act in a random state, the fast engine idles on the signal at defaults) | verified | I11 | qa/2026-11-26-qa/reaper-vst3/report.md | CLAP not run (the root-owned 1.1.1 CLAP in /Library shadows it; needs the owner's password); OpenGrid9: VST3 state FAIL on whole-step parameters (bridge limitation, same as 2026-11-14), LV2 renders not repeatable (-42.6 dB, same in 1.1.1, cause not established) |
 
 ## Identities
 

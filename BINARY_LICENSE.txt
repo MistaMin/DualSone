@@ -2,8 +2,8 @@ DualSone Binary Freeware License
 Copyright (c) 2026 Marcos Quirino Deida
 
 Scope
-This license applies to the official compiled DualSone plug-ins, standalone
-application, and installers distributed by Marcos Quirino Deida / OpenGrid.
+This license applies to the official compiled DualSone plug-ins and
+installers distributed by Marcos Quirino Deida / OpenGrid.
 DualSone source code is separately available under the MIT License.
 
 Permission to use
@@ -15,16 +15,12 @@ it does not place the complete binaries in the public domain or grant the
 MIT source license over third-party code incorporated into them.
 
 Third-party components
-The official binaries are built using the publisher's JUCE commercial
-license. End users do not need a JUCE developer license to install or use
-these binaries. The publisher's JUCE license is not transferred to anyone
-building or distributing their own versions from source.
-DualSone's MIT-licensed source and the MIT-licensed GoodLookinUI components
-retain their respective MIT permissions. See THIRD_PARTY_LICENSES.md, the
-included MIT license texts and the third-party license texts in the
-Licenses folder (installed with the binaries). These freeware terms do not restrict rights
+DualSone's MIT-licensed source and the MIT-licensed GoodLookinDri drawing
+library and OpenPluginSDK retain their respective MIT permissions. See
+THIRD_PARTY_LICENSES.md and the licence texts in the Licenses folder
+(installed with the binaries). These freeware terms do not restrict rights
 granted by those component licenses. External components retain their own
-licenses; no license to JUCE or the Avid AAX SDK is granted by this document.
+licenses; no license to the Avid AAX SDK is granted by this document.
 
 Warranty
 THE BINARIES ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR

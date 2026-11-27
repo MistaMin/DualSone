@@ -1,0 +1,84 @@
+Response received for task 0ace1a76-e45b-443c-9f91-fdf4de8739fc
+Response received for task 0ace1a76-e45b-443c-9f91-fdf4de8739fc
+Response received for task 0ace1a76-e45b-443c-9f91-fdf4de8739fc
+Response received for task 0ace1a76-e45b-443c-9f91-fdf4de8739fc
+
+ JSON result:
+--------------------------------------------------
+{
+  "header": {
+    "command": "CreateNewTracks",
+    "progress": 0,
+    "status": "Queued",
+    "taskId": "0ace1a76-e45b-443c-9f91-fdf4de8739fc",
+    "version": 0,
+    "versionMinor": 0,
+    "versionRevision": 0,
+    "versionedResponseHeaderJson": ""
+  },
+  "responseBodyJson": {},
+  "responseErrorJson": {}
+}
+--------------------------------------------------
+
+
+ JSON result:
+--------------------------------------------------
+{
+  "header": {
+    "command": "CreateNewTracks",
+    "progress": 0,
+    "status": "InProgress",
+    "taskId": "0ace1a76-e45b-443c-9f91-fdf4de8739fc",
+    "version": 2025,
+    "versionMinor": 10,
+    "versionRevision": 0,
+    "versionedResponseHeaderJson": ""
+  },
+  "responseBodyJson": {},
+  "responseErrorJson": {}
+}
+--------------------------------------------------
+
+
+ JSON result:
+--------------------------------------------------
+{
+  "header": {
+    "command": "CreateNewTracks",
+    "progress": 100,
+    "status": "Completed",
+    "taskId": "0ace1a76-e45b-443c-9f91-fdf4de8739fc",
+    "version": 2025,
+    "versionMinor": 10,
+    "versionRevision": 0,
+    "versionedResponseHeaderJson": ""
+  },
+  "responseBodyJson": {
+    "created_track_ids": [
+      "{00000000-2a000000-51ec2ee7-bed114bc}"
+    ],
+    "created_track_names": [
+      "DS"
+    ],
+    "number_of_tracks": 1,
+    "pagination_response": {
+      "limit": 0,
+      "offset": 0,
+      "total": 1
+    }
+  },
+  "responseErrorJson": {}
+}
+--------------------------------------------------
+
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from Client
+[ RUN      ] Client.Result
+[       OK ] Client.Result (0 ms)
+[----------] 1 test from Client (0 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (0 ms total)
+[  PASSED  ] 1 test.

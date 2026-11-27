@@ -1,0 +1,432 @@
+numPlugInFileEntries: 1
+file entry: 1
+	numPlugIns: 2
+	fileName: DualSone.aaxplugin
+	modificationDate: 134402382402634153
+	autoType: 0
+	IOModes: 0
+	procGroupName: DualSone
+	procGroupName32: DualSone
+	procGroupName16: DualSone
+	plugin: 1
+		plugin cache data version: 3
+		name: DualSone
+		manufacturerID: OpGr (1332758386)
+		productID: Dsne (1148415589)
+		plugInID: jcbb (1784898146)
+		PIName: DualSone
+		MfgName: OpenGrid
+		NumInputs: 1
+		NumOutputs: 1
+		ViewRect: 0, 0, 0, 0
+		Flags: 0
+		IsIOPlugIn: 0
+		PlugInType: 3
+		TIPlugInSpecTriad.manufacturerID:  (0)
+		TIDspPlugInSpecTriad.productID:  (0)
+		TIDspPlugInSpecTriad.plugInID:  (0)
+		NativePlugInSpecTriad.manufacturerID: OpGr (1332758386)
+		NativePlugInSpecTriad.productID: Dsne (1148415589)
+		NativePlugInSpecTriad.plugInID: jcbb (1784898146)
+		StemFormats.Input: 0
+		StemFormats.Output: 0
+		StemFormats.SideChainIn: -100
+		numGestalts: 74
+			1: 0
+			2: 0
+			3: 0
+			4: 0
+			5: 0
+			6: 0
+			7: 1
+			8: 1
+			9: 0
+			10: 0
+			11: 0
+			12: 0
+			13: 0
+			14: 1
+			15: 0
+			16: 0
+			17: 0
+			18: 1
+			19: 0
+			20: 0
+			21: 2
+			22: 0
+			23: 0
+			24: 0
+			25: 1
+			26: 0
+			27: 0
+			28: 0
+			29: 1
+			30: 0
+			31: 0
+			32: 6
+			33: 0
+			34: 0
+			35: 0
+			36: 0
+			37: 0
+			38: 0
+			39: 0
+			40: 0
+			41: 0
+			42: 0
+			43: 0
+			44: 0
+			45: 0
+			46: 0
+			47: 0
+			48: 1
+			49: 0
+			50: 1
+			51: 0
+			52: 0
+			53: 0
+			54: 0
+			55: 0
+			56: 0
+			57: 0
+			58: 0
+			59: 0
+			60: 1
+			61: 1
+			62: 0
+			63: 0
+			64: 0
+			65: 0
+			66: 0
+			67: 3
+			68: 0
+			69: 0
+			70: 0
+			71: 1
+			72: 47
+			73: 0
+			74: 1
+		EffectID: com.opengrid.dualsone
+		num related types: 0
+		related types array size: 0
+		num deprecated types: 0
+		deprecated types array size: 0
+		name 1: D
+		name 2: DS
+		name 3: DlS
+		name 4: DlSn
+		name 5: DulSn
+		name 6: DualSn
+		name 7: DualSon
+		name 8: DualSone
+		name 9: DualSone
+		name 10: DualSone
+		name 11: DualSone
+		name 12: DualSone
+		name 13: DualSone
+		name 14: DualSone
+		name 15: DualSone
+		name 16: DualSone
+		name 17: DualSone
+		name 18: DualSone
+		name 19: DualSone
+		name 20: DualSone
+		name 21: DualSone
+		name 22: DualSone
+		name 23: DualSone
+		name 24: DualSone
+		name 25: DualSone
+		name 26: DualSone
+		name 27: DualSone
+		name 28: DualSone
+		name 29: DualSone
+		name 30: DualSone
+		name 31: DualSone
+		FoundGestaltData:
+			1: 1
+			2: 0
+			3: 0
+			4: 0
+			5: 1
+			6: 1
+			7: 1
+			8: 1
+			9: 0
+			10: 0
+			11: 0
+			12: 0
+			13: 0
+			14: 1
+			15: 0
+			16: 0
+			17: 0
+			18: 1
+			19: 0
+			20: 0
+			21: 1
+			22: 0
+			23: 0
+			24: 0
+			25: 1
+			26: 0
+			27: 0
+			28: 0
+			29: 1
+			30: 1
+			31: 0
+			32: 1
+			33: 0
+			34: 0
+			35: 0
+			36: 0
+			37: 0
+			38: 0
+			39: 1
+			40: 0
+			41: 1
+			42: 0
+			43: 0
+			44: 0
+			45: 0
+			46: 1
+			47: 1
+			48: 1
+			49: 0
+			50: 1
+			51: 0
+			52: 0
+			53: 1
+			54: 1
+			55: 0
+			56: 1
+			57: 0
+			58: 0
+			59: 0
+			60: 1
+			61: 1
+			62: 0
+			63: 0
+			64: 0
+			65: 0
+			66: 0
+			67: 1
+			68: 0
+			69: 1
+			70: 0
+			71: 0
+			72: 1
+			73: 0
+			74: 1
+		num extended gestalt data: 0
+		num extended gestalt data for collection: 0
+	plugin: 2
+		plugin cache data version: 3
+		name: DualSone
+		manufacturerID: OpGr (1332758386)
+		productID: Dsne (1148415589)
+		plugInID: jccc (1784898403)
+		PIName: DualSone
+		MfgName: OpenGrid
+		NumInputs: 2
+		NumOutputs: 2
+		ViewRect: 0, 0, 0, 0
+		Flags: 0
+		IsIOPlugIn: 0
+		PlugInType: 3
+		TIPlugInSpecTriad.manufacturerID:  (0)
+		TIDspPlugInSpecTriad.productID:  (0)
+		TIDspPlugInSpecTriad.plugInID:  (0)
+		NativePlugInSpecTriad.manufacturerID: OpGr (1332758386)
+		NativePlugInSpecTriad.productID: Dsne (1148415589)
+		NativePlugInSpecTriad.plugInID: jccc (1784898403)
+		StemFormats.Input: 1
+		StemFormats.Output: 1
+		StemFormats.SideChainIn: -100
+		numGestalts: 74
+			1: 0
+			2: 0
+			3: 0
+			4: 0
+			5: 0
+			6: 0
+			7: 1
+			8: 1
+			9: 0
+			10: 0
+			11: 0
+			12: 0
+			13: 0
+			14: 1
+			15: 0
+			16: 0
+			17: 0
+			18: 1
+			19: 0
+			20: 0
+			21: 2
+			22: 0
+			23: 0
+			24: 0
+			25: 1
+			26: 0
+			27: 0
+			28: 0
+			29: 1
+			30: 0
+			31: 0
+			32: 6
+			33: 0
+			34: 0
+			35: 0
+			36: 0
+			37: 0
+			38: 0
+			39: 0
+			40: 0
+			41: 0
+			42: 0
+			43: 0
+			44: 0
+			45: 0
+			46: 0
+			47: 0
+			48: 1
+			49: 0
+			50: 1
+			51: 0
+			52: 0
+			53: 0
+			54: 0
+			55: 0
+			56: 0
+			57: 0
+			58: 0
+			59: 0
+			60: 1
+			61: 1
+			62: 0
+			63: 0
+			64: 0
+			65: 0
+			66: 0
+			67: 3
+			68: 0
+			69: 0
+			70: 0
+			71: 1
+			72: 47
+			73: 0
+			74: 1
+		EffectID: com.opengrid.dualsone
+		num related types: 0
+		related types array size: 0
+		num deprecated types: 0
+		deprecated types array size: 0
+		name 1: D
+		name 2: DS
+		name 3: DlS
+		name 4: DlSn
+		name 5: DulSn
+		name 6: DualSn
+		name 7: DualSon
+		name 8: DualSone
+		name 9: DualSone
+		name 10: DualSone
+		name 11: DualSone
+		name 12: DualSone
+		name 13: DualSone
+		name 14: DualSone
+		name 15: DualSone
+		name 16: DualSone
+		name 17: DualSone
+		name 18: DualSone
+		name 19: DualSone
+		name 20: DualSone
+		name 21: DualSone
+		name 22: DualSone
+		name 23: DualSone
+		name 24: DualSone
+		name 25: DualSone
+		name 26: DualSone
+		name 27: DualSone
+		name 28: DualSone
+		name 29: DualSone
+		name 30: DualSone
+		name 31: DualSone
+		FoundGestaltData:
+			1: 1
+			2: 0
+			3: 0
+			4: 0
+			5: 1
+			6: 1
+			7: 1
+			8: 1
+			9: 0
+			10: 0
+			11: 0
+			12: 0
+			13: 0
+			14: 1
+			15: 0
+			16: 0
+			17: 0
+			18: 1
+			19: 0
+			20: 0
+			21: 1
+			22: 0
+			23: 0
+			24: 0
+			25: 1
+			26: 0
+			27: 0
+			28: 0
+			29: 1
+			30: 1
+			31: 0
+			32: 1
+			33: 0
+			34: 0
+			35: 0
+			36: 0
+			37: 0
+			38: 0
+			39: 1
+			40: 0
+			41: 1
+			42: 0
+			43: 0
+			44: 0
+			45: 0
+			46: 1
+			47: 1
+			48: 1
+			49: 0
+			50: 1
+			51: 0
+			52: 0
+			53: 1
+			54: 1
+			55: 0
+			56: 1
+			57: 0
+			58: 0
+			59: 0
+			60: 1
+			61: 1
+			62: 0
+			63: 0
+			64: 0
+			65: 0
+			66: 0
+			67: 1
+			68: 0
+			69: 1
+			70: 0
+			71: 0
+			72: 1
+			73: 0
+			74: 1
+		num extended gestalt data: 0
+		num extended gestalt data for collection: 0

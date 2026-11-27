@@ -1,5 +1,40 @@
 # DualSone
 
+**A two-engine loudness compressor: a BS.1770 leveller and a lookahead crest engine, by OpenGrid.**
+
+![DualSone, Cyber look](docs/images/dualsone-cyber.png)
+
+## Version 1.2.0
+
+- A new engine on OpenPluginSDK (Rust) with the same sound, controls and looks; sessions from 1.0 to 1.1.1 open
+  unchanged.
+- Windows and Linux downloads (VST3, CLAP, LV2) next to macOS.
+- Fixes from the 1.1.1 follow-up work: bypass and Input gain jumps, Slow Window switching, Autogain after Input
+  moves, readouts after silence (see `CHANGELOG.md`).
+
+## Download
+
+From the [1.2.0 release](https://github.com/MistaMin/DualSone/releases/tag/v1.2.0) or the OpenGrid Plugin Manager:
+
+| Platform | File | Formats |
+|---|---|---|
+| macOS 11 or later, Apple silicon and Intel | [DualSone-1.2.0-macos.pkg](https://github.com/MistaMin/DualSone/releases/download/v1.2.0/DualSone-1.2.0-macos.pkg) | VST3, AU, CLAP, LV2, AAX |
+| Windows 10 or later, 64-bit | [DualSone-1.2.0-windows-x64-setup.exe](https://github.com/MistaMin/DualSone/releases/download/v1.2.0/DualSone-1.2.0-windows-x64-setup.exe) | VST3, CLAP, LV2 |
+| Linux x86_64 | [DualSone-1.2.0-linux-x86_64.tar.gz](https://github.com/MistaMin/DualSone/releases/download/v1.2.0/DualSone-1.2.0-linux-x86_64.tar.gz) | VST3, CLAP, LV2 |
+
+The macOS installer lets you pick the formats; it is signed with Developer ID and notarized by Apple, and the
+AAX is signed with PACE for Pro Tools. The Windows installer installs to the standard `Common Files` folders and
+is not code-signed. The Linux archive unpacks to `usr/lib/vst3`, `usr/lib/clap` and `usr/lib/lv2` (copy them to
+`~/.vst3`, `~/.clap` and `~/.lv2`, or to `/usr/lib`). There is no Standalone app and no AAX for Windows. The
+Windows and Linux builds pass their tests and validators but have not been tried in a host.
+
+## User guide
+
+The [user manual](docs/USER_MANUAL.md) (also installed as a PDF on macOS), the [changelog](CHANGELOG.md) and the
+[release notes](RELEASE_NOTES.md).
+
+## What it does
+
 A two-engine compressor modelled on how hearing integrates loudness. The audio path is a pure delay
 times a gain, so the plugin adds no phase distortion at all; everything else happens in the sidechain.
 
@@ -34,7 +69,8 @@ All three gain lanes run all the time, and a mode is a blend of their gains, so 
 
 Four looks over the same layout, chosen with CYBER / MODERN / DARK / MATRIX in the header. The choice is saved
 with the session (a state property, not a host parameter), and new instances open in the look last chosen on
-the machine (`~/Library/Application Support/OpenGrid/DualSone.settings`).
+the machine (`OpenGrid/DualSone.settings` in `~/Library/Application Support` on macOS, `%APPDATA%` on Windows,
+`~/.config` on Linux).
 
 - **Cyber**: GoodLookinUI Cyb neon knobs, neon keys, glow strokes, chamfered plates, scanlines; cyan is the
   slow engine, magenta the fast engine, yellow the main controls.
@@ -44,7 +80,7 @@ the machine (`~/Library/Application Support/OpenGrid/DualSone.settings`).
   bracketed tabs, inverse-video keys, `flat_Led` dot-ring knobs and dot-matrix meter arcs; green is the slow
   engine, lime the fast engine.
 
-**WATERFALL** opens a separate, resizable window with a **3D spectral waterfall**: spectrum slices (20 Hz to
+**WATERFALL** shows a **3D spectral waterfall** over the meters and controls (WATERFALL again hides it): spectrum slices (20 Hz to
 20 kHz, 1/6-octave smoothed, tilted 4.5 dB/octave so pink noise reads flat) receding into depth, newest at the
 front, about 2.7 s deep. Each slice is the output spectrum, filled so nearer slices hide the ones behind, with
 the input spectrum as a faint line above it: the gap is what the compressor took, frequency by frequency. The
@@ -52,7 +88,7 @@ output edge is coloured by that moment's total gain reduction (slow colour at 0 
 12 dB). A gain-reduction wall runs down the right side, as in the 2D view: the slow engine's reduction as one
 band and the total (slow + fast) as a second band below it. The input is delayed by the plugin's latency before
 analysis, so each slice compares the same audio. The FFTs run on the UI thread only while the 3D view is on
-screen. A **3D / 2D** switch in the window offers the 2D history instead (levels and gain reduction over the
+screen. A **3D / 2D** switch in its corner offers the 2D history instead (levels and gain reduction over the
 last 10 s on one dB scale).
 
 | 3D | 2D |
@@ -156,38 +192,40 @@ Lookahead and Mode changes glide, so they can be automated without clicks.
   context exists, and the floor is the programme loudness, so the hit after a break is judged
   against the song, not the break.
 
-## Build
+## Build from source
+
+OpenPluginSDK (Rust, GoodLookin DRI editor). To hosts it is the same plugin as the JUCE releases 1.0 to 1.1.1:
+every id they published is pinned (CLAP id, VST3 class ids, AU `aufx Dsne OpGr`, AAX `OpGr Dsne jcbb/jccc`,
+LV2 URI, each parameter's VST3/AU/CLAP/AAX id), it reads and writes their state (sessions open both ways), and
+its audio nulls against them.
 
 ```bash
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build
-ctest --test-dir build
+cargo test --release                     # unit, conformance kit, core checks, editor, state import
+VST3_SDK=<path> AU_SDK=<path> scripts/build.sh   # dist/rust: VST3, AU, CLAP, LV2 (+ AAX with the SDK), universal
+python3 tools/build_user_manual.py       # output/pdf/DualSone-User-Manual.pdf from docs/USER_MANUAL.md
+cargo run --release --example screenshot -- <dir> 2   # every look and the waterfall, with paint times
 ```
 
-JUCE is taken from `../Min Comp/HarmonicCompressor/JUCE` (override with `-DJUCE_ROOT=...`).
-Targets: the plugin (VST3, AU, CLAP, LV2, Standalone, and AAX when `../aax-sdk-2-8-1` exists),
-`dlc_core_tests` (DSP, no JUCE), `dlc_plugin_tests` (processor + editor; pass a path to write an editor
-snapshot), `dlc_render` and `dlc_bench`. The version lives in `VERSION`.
+OpenPluginSDK is expected at `../../Dependencies/OpenPluginSDK` (revision pinned in `scripts/build.sh`). The VST3,
+Audio Unit and AAX SDKs come from `VST3_SDK`, `AU_SDK` and `AAX_SDK`, or from a `Dependencies` or `SDKs` folder
+next to the repo or its parent. The version lives in `Cargo.toml`. The editor draws with the computer's own Lucida
+Grande and Menlo (Verdana and Lucida Console on Windows), as the JUCE build did; where neither is installed (Linux)
+it uses Source Sans Pro, which comes with GoodLookin DRI. `scripts/make_installer.sh` signs the macOS bundles and
+builds the notarized installer. Windows and Linux are built, tested and validated by the `native-builds` GitHub
+workflow (`.github/workflows/native-builds.yml`, `scripts/windows.iss`) with the SDK's
+`scripts/windows/build_plugin.ps1` and `scripts/build_plugin_linux.sh`.
 
-Release build (universal arm64 + x86_64, macOS 11+):
+`tests/core.rs` holds the JUCE build's core checks and a render compared with the JUCE 1.1.1 core's output.
+`tests/fixtures/juce-1.1.1` holds states captured from the signed 1.1.1 bundles (`openplugin-port capture`);
+`tests/state_import.rs` loads each one.
 
-```bash
-cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=Release -DDUALSONE_UNIVERSAL=ON
-cmake --build build/release
-python3 tools/build_user_manual.py          # output/pdf/DualSone-User-Manual.pdf from docs/USER_MANUAL.md
-python3 tools/collect_licenses.py build/release <dest>/Licenses mac
-```
+Layout: `src/` (DSP in `src/dsp`, editor in `src/ui`, parameters in `src/params.rs`), `tests/`, `bench/` and
+`examples/` (benchmark, screenshots), `docs/` (manual and pictures), `tools/build_user_manual.py`, `scripts/`
+(builds and installer), `qa/` (test reports), `dsp/` (engine evidence).
 
-CLAP comes from clap-juce-extensions at a pinned commit (`-DDUALSONE_CLAP_EXT_SOURCE=<checkout>` to use a
-local copy). Licensing: source MIT (`LICENSE`), official binaries freeware (`BINARY_LICENSE.txt`), third
-parties in `THIRD_PARTY_LICENSES.md`.
+## License
 
-## Offline render
-
-```bash
-build/dlc_render_artefacts/Release/dlc_render in.flac out.flac --stats s.json --trace t.csv fastAttack=20 fastLookahead=0
-```
-
-Parameter IDs are the ones in `Source/Params.h`. The output is latency-compensated. `--stats` writes
-integrated loudness, LRA, crest and gain-reduction statistics; `--trace` writes 10 ms gain and
-loudness traces. `python3 tools/report.py <qa folder>` turns a folder of them into an HTML report.
+The source code is MIT licensed, copyright Marcos Quirino Deida (`LICENSE`). The official binaries are freeware
+under `BINARY_LICENSE.txt`. Third-party components and their licences are listed in `THIRD_PARTY_LICENSES.md`;
+the licence texts ship in `Licenses/`. VST is a trademark of Steinberg Media Technologies GmbH. Audio Units is a
+trademark of Apple Inc. AAX and Pro Tools are trademarks of Avid Technology, Inc.

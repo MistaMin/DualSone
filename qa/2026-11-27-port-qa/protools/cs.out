@@ -1,0 +1,71 @@
+Response received for task 9f38ce9d-33f6-4925-8017-b28e0e0171e3
+Response received for task 9f38ce9d-33f6-4925-8017-b28e0e0171e3
+Response received for task 9f38ce9d-33f6-4925-8017-b28e0e0171e3
+Response received for task 9f38ce9d-33f6-4925-8017-b28e0e0171e3
+
+ JSON result:
+--------------------------------------------------
+{
+  "header": {
+    "command": "CreateSession",
+    "progress": 0,
+    "status": "Queued",
+    "taskId": "9f38ce9d-33f6-4925-8017-b28e0e0171e3",
+    "version": 0,
+    "versionMinor": 0,
+    "versionRevision": 0,
+    "versionedResponseHeaderJson": ""
+  },
+  "responseBodyJson": {},
+  "responseErrorJson": {}
+}
+--------------------------------------------------
+
+
+ JSON result:
+--------------------------------------------------
+{
+  "header": {
+    "command": "CreateSession",
+    "progress": 0,
+    "status": "InProgress",
+    "taskId": "9f38ce9d-33f6-4925-8017-b28e0e0171e3",
+    "version": 2025,
+    "versionMinor": 10,
+    "versionRevision": 0,
+    "versionedResponseHeaderJson": ""
+  },
+  "responseBodyJson": {},
+  "responseErrorJson": {}
+}
+--------------------------------------------------
+
+
+ JSON result:
+--------------------------------------------------
+{
+  "header": {
+    "command": "CreateSession",
+    "progress": 100,
+    "status": "Completed",
+    "taskId": "9f38ce9d-33f6-4925-8017-b28e0e0171e3",
+    "version": 2025,
+    "versionMinor": 10,
+    "versionRevision": 0,
+    "versionedResponseHeaderJson": ""
+  },
+  "responseBodyJson": {},
+  "responseErrorJson": {}
+}
+--------------------------------------------------
+
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from Client
+[ RUN      ] Client.Result
+[       OK ] Client.Result (0 ms)
+[----------] 1 test from Client (0 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (0 ms total)
+[  PASSED  ] 1 test.

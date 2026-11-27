@@ -42,3 +42,16 @@ qa/*/startup_backup.txt
 
 # A local clone of a third-party agent plugin (its own git repository), never part of DualSone
 /ponytail/
+
+# Rust port (OpenPluginSDK): cargo output and the SDK build script work folder
+/target/
+/build-op/
+/build-op.log
+
+# Pro Tools runs: host sessions, the machine's Pro Tools logs and the PTSL registration stay local;
+# AAX Validator output stays out of the repository with the rest of the AAX SDK material
+qa/**/protools/sessions/
+qa/**/protools/evidence/Pro_Tools_*.txt
+qa/**/ptsl.id*
+qa/**/aax-validator/
+__pycache__/

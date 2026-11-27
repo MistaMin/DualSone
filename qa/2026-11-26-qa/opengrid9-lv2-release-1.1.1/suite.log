@@ -1,0 +1,11 @@
+PASS     loads DualSone, 2 parameters
+PASS     finite output peak -8.2 dBFS
+PASS     not silent rms -18.4 dBFS
+FAIL     deterministic render repeat differs by -42.4 dB
+SKIPPED  editor opens visual checks disabled
+  Free Wheeling                    audio=skipped (render not deterministic) visual=-
+  Enabled                          audio=skipped (render not deterministic) visual=-
+PASS     every parameter changes the sound 
+PASS     state survives save and reopen 
+PASS     editor reopens 5 close/open cycles
+report: /Volumes/Developer/OpenGrid/DualSone/qa/2026-11-26-qa/opengrid9-lv2-release-1.1.1/report.md

@@ -1,0 +1,71 @@
+{
+ "fx": "LV2: DualSone",
+ "checks": [
+  {
+   "check": "loads",
+   "status": "PASS",
+   "detail": "DualSone, 2 parameters"
+  },
+  {
+   "check": "finite output",
+   "status": "PASS",
+   "detail": "peak -8.2 dBFS"
+  },
+  {
+   "check": "not silent",
+   "status": "PASS",
+   "detail": "rms -18.4 dBFS"
+  },
+  {
+   "check": "deterministic render",
+   "status": "FAIL",
+   "detail": "repeat differs by -42.4 dB"
+  },
+  {
+   "check": "editor opens",
+   "status": "SKIPPED",
+   "detail": "visual checks disabled"
+  },
+  {
+   "check": "every parameter changes the sound",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "state survives save and reopen",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "editor reopens",
+   "status": "SKIPPED",
+   "detail": "headless: OpenGrid9 runs without an editor window"
+  }
+ ],
+ "params": [
+  {
+   "index": 1,
+   "name": "Free Wheeling",
+   "ident": "Free Wheeling",
+   "default": 0,
+   "context": "",
+   "audio": "skipped (render not deterministic)"
+  },
+  {
+   "index": 2,
+   "name": "Enabled",
+   "ident": "Enabled",
+   "default": 1,
+   "context": "",
+   "audio": "skipped (render not deterministic)"
+  }
+ ],
+ "info": {
+  "numParams": 2,
+  "fx": 0,
+  "name": "DualSone"
+ },
+ "failed": [
+  "deterministic render"
+ ]
+}

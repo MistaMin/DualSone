@@ -19,7 +19,7 @@ DualSone is a dual-engine loudness compressor by OpenGrid. One engine levels the
 
 ## Installing
 
-DualSone comes as VST3, Audio Unit, CLAP, LV2 and AAX plug-ins for macOS (Apple silicon and Intel, macOS 11 or later). The OpenGrid Plugin Manager installs it into the standard plug-in folders. In your host it appears as **DualSone** by **OpenGrid**, in the dynamics or compressor group.
+DualSone comes as VST3, Audio Unit, CLAP, LV2 and AAX plug-ins for macOS (Apple silicon and Intel, macOS 11 or later), and as VST3, CLAP and LV2 plug-ins for Windows (10 or later, 64-bit) and Linux (x86_64). The OpenGrid Plugin Manager or the macOS and Windows installers put it into the standard plug-in folders; on Linux, copy the folders from the archive to `~/.vst3`, `~/.clap` and `~/.lv2`. In your host it appears as **DualSone** by **OpenGrid**, in the dynamics or compressor group.
 
 ## How it works
 
@@ -37,7 +37,7 @@ The window has three rows: the header, the meters, and the controls in three sec
 ### Header
 
 - **Look switch** (CYBER, MODERN, DARK, MATRIX): the four looks share one layout. The choice is saved with the session, and new instances open in the look you chose last.
-- **WATERFALL** opens the waterfall window (below).
+- **WATERFALL** shows the waterfall over the meters and controls (below).
 - **LOUDNESS**: the current loudness as the slow engine measures it, in LUFS, or in dB with the RMS detector (the same measurement without K-weighting).
 - **CREST**: how far the current short-term peaks stand above the loudness, in dB. It shows dashes until there is audio to measure, and after 2 s of silence.
 - **LATENCY**: the plugin's delay, 45 ms.
@@ -104,9 +104,9 @@ Threshold, Input, Output, Crest and both Ratios move in whole steps (1 dB, 1:1).
 
 Switching modes crossfades over 50 ms between finished gain curves, so you can switch or automate the mode while playing without clicks or jumps.
 
-## Waterfall window
+## Waterfall
 
-**WATERFALL** opens a separate, resizable window that shows what DualSone is doing to the sound over the last few seconds.
+**WATERFALL** shows, over the meters and controls, what DualSone is doing to the sound over the last few seconds. Press it again to go back to the controls.
 
 ![3D waterfall](images/waterfall-3d.png)
 
@@ -115,7 +115,7 @@ Switching modes crossfades over 50 ms between finished gain curves, so you can s
 
 ![2D waterfall](images/waterfall-2d.png)
 
-The input is delayed by the plugin's latency before it is shown, so input and output in the window are always the same moment of audio.
+The input is delayed by the plugin's latency before it is shown, so input and output in the view are always the same moment of audio.
 
 ## Tips
 
@@ -135,7 +135,7 @@ The input is delayed by the plugin's latency before it is shown, so input and ou
 | Sample rates | 44.1 to 192 kHz |
 | CPU | About 1 % of one core at 48 kHz (Apple silicon) |
 | Channels | Mono and stereo, linked detection |
-| Formats (macOS) | VST3, Audio Unit, CLAP, LV2, AAX |
+| Formats | macOS 11 or later (Apple silicon and Intel): VST3, Audio Unit, CLAP, LV2, AAX. Windows 10 or later (64-bit) and Linux (x86_64): VST3, CLAP, LV2 |
 
 <!-- PARAMETERS -->
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds output/pdf/DualSone-User-Manual.pdf from docs/USER_MANUAL.md and docs/images.
 
-The parameter reference is generated from the registry in Source/Params.h, so it cannot go stale.
+The parameter reference is generated from the parameter table in src/params.rs, so it cannot go stale.
 """
 import re
 from pathlib import Path
@@ -15,7 +15,7 @@ from reportlab.platypus.tableofcontents import TableOfContents
 from PIL import Image as PILImage
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = (ROOT / 'VERSION').read_text().strip()
+VERSION = re.search(r'^version = "([^"]+)"', (ROOT / 'Cargo.toml').read_text(), re.M).group(1)
 PRODUCT = 'DualSone'
 DOC = ROOT / 'docs'
 OUT = ROOT / f'output/pdf/{PRODUCT}-User-Manual.pdf'
@@ -26,26 +26,28 @@ PANEL = colors.HexColor('#eaf6f8')
 
 
 def read_parameters():
-    """[(group, [(name, range or choices, default)])], groups in order of first appearance, rows in registry order.
+    """[(group, [(name, range or choices, default)])], groups in order of first appearance, rows in table order.
 
-    Parameters added later sit at the end of the registry (so sessions keep their order) but belong to their group."""
-    text = (ROOT / 'Source/Params.h').read_text()
-    entry = re.compile(r'\{\s*"(\w+)",\s*"([^"]+)",\s*"([^"]+)",\s*Kind::(\w+),\s*([-\d.f]+),\s*([-\d.f]+),\s*([-\d.f]+),'
-                       r'\s*[-\d.f]+,\s*"([^"]*)"(?:,\s*\{([^}]*)\})?\s*\}')
+    Parameters added later sit at the end of the table (so sessions keep their order) but belong to their group."""
+    text = (ROOT / 'src/params.rs').read_text()
+    entry = re.compile(r'^\s*ids\((?:skewed\()?(?:ParamInfo::new|float)\("(\w+)", "([^"]+)", ([-\d.]+), ([-\d.]+), ([-\d.]+)(?:, Unit::(\w+))?\)(.*)$', re.M)
+    units = {'lufs': 'LUFS', 'db': 'dB', 'percent': '%', 'ratio': ':1', 'ms': 'ms'}  # the value text each control uses
     groups = {}
-    for pid, name, group, kind, lo, hi, default, unit, choices in entry.findall(text):
-        num = lambda v: ('%g' % float(v.rstrip('f')))
+    for pid, name, lo, hi, default, kind, rest in entry.findall(text):
+        num = lambda v: ('%g' % float(v))
+        group = 'Slow engine (loudness)' if pid.startswith('slow') else 'Fast engine (crest)' if pid.startswith('fast') else 'Main'
         if kind == 'Choice':
-            items = re.findall(r'"([^"]*)"', choices)
-            row = (name, ', '.join(items), items[int(float(default.rstrip('f')))])
-        elif kind == 'Bool':
-            row = (name, 'Off / On', 'On' if float(default.rstrip('f')) > 0.5 else 'Off')
+            items = re.findall(r'"([^"]*)"', re.search(r'with_choices\(&\[([^\]]*)\]', rest).group(1))
+            row = (name, ', '.join(items), items[int(float(default))])
+        elif kind == 'Toggle':
+            row = (name, 'Off / On', 'On' if float(default) > 0.5 else 'Off')
         else:
-            u = (' ' + unit) if unit and not unit.startswith(':') else unit
+            unit = units[re.search(r'with_text\((\w+)', rest).group(1)]
+            u = (' ' + unit) if not unit.startswith(':') else unit
             row = (name, f'{num(lo)} to {num(hi)}{u}', f'{num(default)}{u}')
         groups.setdefault(group, []).append(row)
-    if sum(len(rows) for rows in groups.values()) != len(re.findall(r'Kind::(?:Float|Bool|Choice),', text)):
-        raise SystemExit('Params.h: a registry entry was not parsed; fix the pattern before publishing the manual')
+    if sum(len(rows) for rows in groups.values()) != len(re.findall(r'^\s*ids\(', text, re.M)):
+        raise SystemExit('src/params.rs: a parameter was not parsed; fix the pattern before publishing the manual')
     return list(groups.items())
 
 
@@ -112,10 +114,10 @@ def main():
     while i < len(lines):
         line = lines[i]
         if line.startswith('# '):
-            # The version comes from VERSION only: the Markdown title names the product, the PDF adds the version.
+            # The version comes from Cargo.toml only: the Markdown title names the product, the PDF adds the version.
             title = line[2:]
             if re.search(r'\d+\.\d+', title) or not title.startswith(PRODUCT + ' '):
-                raise SystemExit(f'USER_MANUAL.md: the title must be "{PRODUCT} User Manual" without a version (VERSION gives it)')
+                raise SystemExit(f'USER_MANUAL.md: the title must be "{PRODUCT} User Manual" without a version (Cargo.toml gives it)')
             flow.append(Spacer(1, 6 * mm))
             flow.append(Paragraph(inline(f'{PRODUCT} {VERSION}' + title[len(PRODUCT):]), styles['title']))
             flow.append(HRFlowable(width='100%', thickness=2, color=ACCENT, spaceAfter=8))

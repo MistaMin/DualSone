@@ -1,0 +1,309 @@
+{
+  "schema_version": 1,
+  "tool": "openplugin-port 1.0.0-beta",
+  "source": {
+    "format": "vst3",
+    "path": "/Library/Audio/Plug-Ins/VST3/DualSone.vst3",
+    "index": 0,
+    "count": 1,
+    "bundle_id": "com.opengrid.dualsone"
+  },
+  "plugin": {
+    "name": "DualSone",
+    "vendor": "OpenGrid",
+    "version": "1.1.1",
+    "ids": {
+      "clap": null,
+      "vst3": {
+        "class_id": "ABCDEF019182FAEB4F70477244736E65",
+        "controller_class_id": "ABCDEF011234ABCD4F70477244736E65",
+        "category": "Audio Module Class",
+        "sub_categories": "Fx|Fx Dynamics",
+        "class_flags": 0,
+        "sdk_version": "VST 3.8.0",
+        "single_component": false,
+        "module_info": false,
+        "module_info_class": null
+      },
+      "au": null,
+      "aax": null
+    }
+  },
+  "states": [
+    {
+      "name": "default",
+      "kind": "default",
+      "location": null,
+      "blobs": [
+        {
+          "role": "vst3-component",
+          "file": "dualsone.vst3.blobs/000-default.vst3-component.bin",
+          "bytes": 856,
+          "fnv1a64": "dd3ee2e10355b508"
+        }
+      ],
+      "params": [
+        {
+          "id": 1048254406,
+          "name": "Detector",
+          "plain": 0.0,
+          "normalized": 0.0
+        },
+        {
+          "id": 3357091,
+          "name": "Mode",
+          "plain": 0.0,
+          "normalized": 0.0
+        },
+        {
+          "id": 602006635,
+          "name": "Threshold",
+          "plain": 0.550000011920929,
+          "normalized": 0.550000011920929
+        },
+        {
+          "id": 108124,
+          "name": "Mix",
+          "plain": 1.0,
+          "normalized": 1.0
+        },
+        {
+          "id": 1141971201,
+          "name": "Output",
+          "plain": 0.5,
+          "normalized": 0.5
+        },
+        {
+          "id": 1248032704,
+          "name": "Slow On",
+          "plain": 1.0,
+          "normalized": 1.0
+        },
+        {
+          "id": 760385162,
+          "name": "Slow Ratio",
+          "plain": 0.4274138808250427,
+          "normalized": 0.4274138808250427
+        },
+        {
+          "id": 1627946921,
+          "name": "Slow Attack",
+          "plain": 0.5795603394508362,
+          "normalized": 0.5795603394508362
+        },
+        {
+          "id": 692699846,
+          "name": "Slow Release",
+          "plain": 0.6052284836769104,
+          "normalized": 0.6052284836769104
+        },
+        {
+          "id": 99970385,
+          "name": "Slow Window",
+          "plain": 0.5,
+          "normalized": 0.5
+        },
+        {
+          "id": 865811291,
+          "name": "Fast On",
+          "plain": 1.0,
+          "normalized": 1.0
+        },
+        {
+          "id": 2094695355,
+          "name": "Fast Crest",
+          "plain": 0.25,
+          "normalized": 0.25
+        },
+        {
+          "id": 2108055823,
+          "name": "Fast Ratio",
+          "plain": 0.4293821454048157,
+          "normalized": 0.4293821454048157
+        },
+        {
+          "id": 456064452,
+          "name": "Fast Attack",
+          "plain": 0.6265028715133667,
+          "normalized": 0.6265028715133667
+        },
+        {
+          "id": 871565323,
+          "name": "Fast Release",
+          "plain": 0.4999999701976776,
+          "normalized": 0.4999999701976776
+        },
+        {
+          "id": 1097673094,
+          "name": "Fast Lookahead",
+          "plain": 1.0,
+          "normalized": 1.0
+        },
+        {
+          "id": 100358090,
+          "name": "Input",
+          "plain": 0.5,
+          "normalized": 0.5
+        },
+        {
+          "id": 1438330318,
+          "name": "Autogain",
+          "plain": 0.0,
+          "normalized": 0.0
+        },
+        {
+          "id": 95468472,
+          "name": "Delta",
+          "plain": 0.0,
+          "normalized": 0.0
+        },
+        {
+          "id": 1652125811,
+          "name": "Bypass",
+          "plain": 0.0,
+          "normalized": 0.0
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "set",
+      "kind": "set",
+      "location": null,
+      "blobs": [
+        {
+          "role": "vst3-component",
+          "file": "dualsone.vst3.blobs/001-set.vst3-component.bin",
+          "bytes": 844,
+          "fnv1a64": "1ccdae93bd17e208"
+        }
+      ],
+      "params": [
+        {
+          "id": 1048254406,
+          "name": "Detector",
+          "plain": 1.0,
+          "normalized": 1.0
+        },
+        {
+          "id": 3357091,
+          "name": "Mode",
+          "plain": 0.67,
+          "normalized": 0.67
+        },
+        {
+          "id": 602006635,
+          "name": "Threshold",
+          "plain": 0.4,
+          "normalized": 0.4
+        },
+        {
+          "id": 108124,
+          "name": "Mix",
+          "plain": 0.8,
+          "normalized": 0.8
+        },
+        {
+          "id": 1141971201,
+          "name": "Output",
+          "plain": 0.5625,
+          "normalized": 0.5625
+        },
+        {
+          "id": 1248032704,
+          "name": "Slow On",
+          "plain": 1.0,
+          "normalized": 1.0
+        },
+        {
+          "id": 760385162,
+          "name": "Slow Ratio",
+          "plain": 0.7,
+          "normalized": 0.7
+        },
+        {
+          "id": 1627946921,
+          "name": "Slow Attack",
+          "plain": 0.6,
+          "normalized": 0.6
+        },
+        {
+          "id": 692699846,
+          "name": "Slow Release",
+          "plain": 0.65,
+          "normalized": 0.65
+        },
+        {
+          "id": 99970385,
+          "name": "Slow Window",
+          "plain": 1.0,
+          "normalized": 1.0
+        },
+        {
+          "id": 865811291,
+          "name": "Fast On",
+          "plain": 0.0,
+          "normalized": 0.0
+        },
+        {
+          "id": 2094695355,
+          "name": "Fast Crest",
+          "plain": 0.375,
+          "normalized": 0.375
+        },
+        {
+          "id": 2108055823,
+          "name": "Fast Ratio",
+          "plain": 0.6,
+          "normalized": 0.6
+        },
+        {
+          "id": 456064452,
+          "name": "Fast Attack",
+          "plain": 0.4,
+          "normalized": 0.4
+        },
+        {
+          "id": 871565323,
+          "name": "Fast Release",
+          "plain": 0.55,
+          "normalized": 0.55
+        },
+        {
+          "id": 1097673094,
+          "name": "Fast Lookahead",
+          "plain": 0.5,
+          "normalized": 0.5
+        },
+        {
+          "id": 100358090,
+          "name": "Input",
+          "plain": 0.625,
+          "normalized": 0.625
+        },
+        {
+          "id": 1438330318,
+          "name": "Autogain",
+          "plain": 1.0,
+          "normalized": 1.0
+        },
+        {
+          "id": 95468472,
+          "name": "Delta",
+          "plain": 1.0,
+          "normalized": 1.0
+        },
+        {
+          "id": 1652125811,
+          "name": "Bypass",
+          "plain": 0.0,
+          "normalized": 0.0
+        }
+      ],
+      "notes": []
+    }
+  ],
+  "notes": [
+    "program list \"Factory Presets\": 1 programs but no program-change parameter and no program data"
+  ]
+}

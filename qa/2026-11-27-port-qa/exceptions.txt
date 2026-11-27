@@ -1,0 +1,6 @@
+# Carried over from qa/2026-11-26-qa/exceptions.txt (the JUCE 1.1.1 run); Delta and Autogain are real parameters, not excused.
+# Host-provided controls (not plugin parameters of ours; only relevant if a visual sweep runs):
+visual:Bypass                     # the format shell's host-bypass parameter / the host's own bypass: no editor control by design
+visual:Wet                        # host per-FX wet knob, not a plugin parameter
+# Fast engine idle on generated signal at defaults; test with crest threshold 0.
+Fast On @ Fast Crest=0

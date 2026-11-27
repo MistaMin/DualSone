@@ -1,0 +1,54 @@
+{
+  "original": {
+    "path": "/Volumes/Developer/OpenGrid/DualSone/build-release/DualLoudnessComp_artefacts/Release/VST3/DualSone.vst3",
+    "format": "vst3",
+    "name": "DualSone",
+    "latency_samples": 2160,
+    "input_channels": 2,
+    "output_channels": 2
+  },
+  "port": {
+    "path": "/Volumes/Developer/OpenGrid/DualSone/target/release/libdualsone.dylib",
+    "format": "clap",
+    "name": "DualSone",
+    "latency_samples": 2160,
+    "input_channels": 2,
+    "output_channels": 2
+  },
+  "rate": 48000,
+  "block": 512,
+  "frames": 384000,
+  "tolerance": 1e-6,
+  "latency_differs": false,
+  "channels": [
+    {
+      "channel": 0,
+      "max_abs_diff": 1.4901161193847656e-8,
+      "max_at": 0,
+      "rms_diff_db": -171.69384748006905,
+      "first_differing": {
+        "index": 0,
+        "original": 0.1771594,
+        "port": 0.17715941
+      },
+      "first_over_tolerance": null,
+      "samples_over_tolerance": 0
+    },
+    {
+      "channel": 1,
+      "max_abs_diff": 1.4901161193847656e-8,
+      "max_at": 26,
+      "rms_diff_db": -171.65242303957945,
+      "first_differing": {
+        "index": 6,
+        "original": 0.045864336,
+        "port": 0.04586434
+      },
+      "first_over_tolerance": null,
+      "samples_over_tolerance": 0
+    }
+  ],
+  "parameter_map": [],
+  "notes": [],
+  "pass": true
+}
