@@ -1,0 +1,30 @@
+PASS     loads VST3: DualSone (OpenGrid), 21 parameters
+PASS     finite output peak -4.7 dBFS
+PASS     not silent rms -17.2 dBFS
+PASS     deterministic render repeat differs by -240.0 dB
+PASS     editor opens 1000x689, 0.0% animates by itself
+  Detector                         audio=-        visual=ok
+  Mode                             audio=-        visual=ok
+  Threshold                        audio=-        visual=ok
+  Mix                              audio=-        visual=ok
+  Output                           audio=-        visual=ok
+  Slow On                          audio=-        visual=ok
+  Slow Ratio                       audio=-        visual=ok
+  Slow Attack                      audio=-        visual=ok
+  Slow Release                     audio=-        visual=ok
+  Slow Window                      audio=-        visual=ok
+  Fast On                          audio=-        visual=ok
+  Fast Crest                       audio=-        visual=ok
+  Fast Ratio                       audio=-        visual=ok
+  Fast Attack                      audio=-        visual=ok
+  Fast Release                     audio=-        visual=ok
+  Fast Lookahead                   audio=-        visual=ok
+  Input                            audio=-        visual=ok
+  Bypass                           audio=-        visual=excused
+  Bypass                           audio=-        visual=excused
+  Wet                              audio=-        visual=excused
+  Delta                            audio=-        visual=excused
+PASS     every parameter is shown in the GUI 
+PASS     state survives save and reopen 
+PASS     editor reopens 5 close/open cycles
+report: /Volumes/Developer/Dev Projects/DualLoudnessComp/qa/2026-11-01-release-1.1.0/reaper-vst3-visual-only/report.md

@@ -1,0 +1,11 @@
+PASS     loads VST3: DualSone (OpenGrid), 21 parameters
+PASS     finite output peak -4.7 dBFS
+PASS     not silent rms -17.2 dBFS
+PASS     deterministic render repeat differs by -240.0 dB
+PASS     editor opens 1000x689, 0.0% animates by itself
+  Mix                              audio=ok       visual=ok
+PASS     every parameter changes the sound 
+PASS     every parameter is shown in the GUI 
+PASS     state survives save and reopen 
+PASS     editor reopens 5 close/open cycles
+report: /Volumes/Developer/Dev Projects/DualLoudnessComp/qa/2026-11-01-wiki-qa/reaper-vst3-mix-rerun/report.md

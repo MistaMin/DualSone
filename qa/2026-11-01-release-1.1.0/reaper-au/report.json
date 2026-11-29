@@ -1,0 +1,279 @@
+{
+ "fx": "AU: DualSone (OpenGrid)",
+ "checks": [
+  {
+   "check": "loads",
+   "status": "PASS",
+   "detail": "AU: DualSone (OpenGrid), 20 parameters"
+  },
+  {
+   "check": "finite output",
+   "status": "PASS",
+   "detail": "peak -4.7 dBFS"
+  },
+  {
+   "check": "not silent",
+   "status": "PASS",
+   "detail": "rms -17.2 dBFS"
+  },
+  {
+   "check": "deterministic render",
+   "status": "PASS",
+   "detail": "repeat differs by -240.0 dB"
+  },
+  {
+   "check": "editor opens",
+   "status": "PASS",
+   "detail": "1000x689, 0.0% animates by itself"
+  },
+  {
+   "check": "every parameter changes the sound",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "every parameter is shown in the GUI",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "state survives save and reopen",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "editor reopens",
+   "status": "PASS",
+   "detail": "5 close/open cycles"
+  }
+ ],
+ "params": [
+  {
+   "index": 0,
+   "name": "Mix",
+   "ident": "0:108124",
+   "default": 1,
+   "context": "",
+   "audioDiffDb": -11.5,
+   "audio": "ok",
+   "visualChange": 0.183,
+   "visual": "ok"
+  },
+  {
+   "index": 1,
+   "name": "Mode",
+   "ident": "1:3357091",
+   "default": 0,
+   "context": "",
+   "audioDiffDb": -26.9,
+   "audio": "ok",
+   "visualChange": 0.465,
+   "visual": "ok"
+  },
+  {
+   "index": 2,
+   "name": "Slow Window",
+   "ident": "2:99970385",
+   "default": 0.5,
+   "context": "",
+   "audioDiffDb": -26.7,
+   "audio": "ok",
+   "visualChange": 0.387,
+   "visual": "ok"
+  },
+  {
+   "index": 3,
+   "name": "Input",
+   "ident": "3:100358090",
+   "default": 0.5,
+   "context": "",
+   "audioDiffDb": -0.6,
+   "audio": "ok",
+   "visualChange": 0.192,
+   "visual": "ok"
+  },
+  {
+   "index": 4,
+   "name": "Fast Attack",
+   "ident": "4:456064452",
+   "default": 0.6265028715,
+   "context": "random state 1",
+   "audioDiffDb": -15.3,
+   "audio": "CONDITIONAL",
+   "visualChange": 0.248,
+   "visual": "ok"
+  },
+  {
+   "index": 5,
+   "name": "Threshold",
+   "ident": "5:602006635",
+   "default": 0.5500000119,
+   "context": "",
+   "audioDiffDb": -8.0,
+   "audio": "ok",
+   "visualChange": 0.111,
+   "visual": "ok"
+  },
+  {
+   "index": 6,
+   "name": "Slow Release",
+   "ident": "6:692699846",
+   "default": 0.6052284837,
+   "context": "",
+   "audioDiffDb": -43.9,
+   "audio": "ok",
+   "visualChange": 0.245,
+   "visual": "ok"
+  },
+  {
+   "index": 7,
+   "name": "Slow Ratio",
+   "ident": "7:760385162",
+   "default": 0.4274138808,
+   "context": "",
+   "audioDiffDb": -11.5,
+   "audio": "ok",
+   "visualChange": 0.219,
+   "visual": "ok"
+  },
+  {
+   "index": 8,
+   "name": "Fast On",
+   "ident": "8:865811291",
+   "default": 1,
+   "context": "Fast Crest=0",
+   "audioDiffDb": -19.8,
+   "audio": "ok",
+   "visualChange": 1.601,
+   "visual": "ok"
+  },
+  {
+   "index": 9,
+   "name": "Fast Release",
+   "ident": "9:871565323",
+   "default": 0.4999999702,
+   "context": "random state 1",
+   "audioDiffDb": -12.4,
+   "audio": "CONDITIONAL",
+   "visualChange": 0.224,
+   "visual": "ok"
+  },
+  {
+   "index": 10,
+   "name": "Detector",
+   "ident": "10:1048254406",
+   "default": 0,
+   "context": "",
+   "audioDiffDb": -21.2,
+   "audio": "ok",
+   "visualChange": 0.509,
+   "visual": "ok"
+  },
+  {
+   "index": 11,
+   "name": "Fast Lookahead",
+   "ident": "11:1097673094",
+   "default": 1,
+   "context": "random state 1",
+   "audioDiffDb": -14.1,
+   "audio": "CONDITIONAL",
+   "visualChange": 0.365,
+   "visual": "ok"
+  },
+  {
+   "index": 12,
+   "name": "Output",
+   "ident": "12:1141971201",
+   "default": 0.5,
+   "context": "",
+   "audioDiffDb": -0.6,
+   "audio": "ok",
+   "visualChange": 0.14,
+   "visual": "ok"
+  },
+  {
+   "index": 13,
+   "name": "Slow On",
+   "ident": "13:1248032704",
+   "default": 1,
+   "context": "",
+   "audioDiffDb": -11.5,
+   "audio": "ok",
+   "visualChange": 1.006,
+   "visual": "ok"
+  },
+  {
+   "index": 14,
+   "name": "Slow Attack",
+   "ident": "14:1627946921",
+   "default": 0.5795603395,
+   "context": "",
+   "audioDiffDb": -19.6,
+   "audio": "ok",
+   "visualChange": 0.27,
+   "visual": "ok"
+  },
+  {
+   "index": 15,
+   "name": "Fast Crest",
+   "ident": "15:2094695355",
+   "default": 0.25,
+   "context": "",
+   "audioDiffDb": -19.8,
+   "audio": "ok",
+   "visualChange": 0.303,
+   "visual": "ok"
+  },
+  {
+   "index": 16,
+   "name": "Fast Ratio",
+   "ident": "16:2108055823",
+   "default": 0.4293821454,
+   "context": "random state 1",
+   "audioDiffDb": -11.5,
+   "audio": "CONDITIONAL",
+   "visualChange": 0.241,
+   "visual": "ok"
+  },
+  {
+   "index": 17,
+   "name": "Bypass",
+   "ident": "17:bypass",
+   "default": 0,
+   "context": "",
+   "audioDiffDb": -11.5,
+   "audio": "ok",
+   "visualChange": 0.323,
+   "visual": "excused"
+  },
+  {
+   "index": 18,
+   "name": "Wet",
+   "ident": "18:wet",
+   "default": 1,
+   "context": "",
+   "audioDiffDb": -11.5,
+   "audio": "ok",
+   "visualChange": 0.036,
+   "visual": "excused"
+  },
+  {
+   "index": 19,
+   "name": "Delta",
+   "ident": "19:delta",
+   "default": 0,
+   "context": "",
+   "audioDiffDb": -3.3,
+   "audio": "ok",
+   "visualChange": 0.07,
+   "visual": "excused"
+  }
+ ],
+ "info": {
+  "numParams": 20,
+  "latency": "0",
+  "name": "AU: DualSone (OpenGrid)",
+  "fx": 0
+ },
+ "failed": []
+}
