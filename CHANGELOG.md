@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1 (2026-11-29)
+
+- Fixed (macOS): a control's hover highlight stayed lit after the pointer left the editor. Built on OpenPluginSDK
+  247999b; sound, parameters and sessions are unchanged.
+
 ## 1.2.0 (2026-11-27)
 
 - New engine: DualSone is rebuilt on OpenPluginSDK (Rust) with the same sound, controls and looks. To hosts it is

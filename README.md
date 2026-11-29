@@ -4,23 +4,22 @@
 
 ![DualSone, Cyber look](docs/images/dualsone-cyber.png)
 
-## Version 1.2.0
+## Version 1.2.1
 
-- A new engine on OpenPluginSDK (Rust) with the same sound, controls and looks; sessions from 1.0 to 1.1.1 open
-  unchanged.
-- Windows and Linux downloads (VST3, CLAP, LV2) next to macOS.
-- Fixes from the 1.1.1 follow-up work: bypass and Input gain jumps, Slow Window switching, Autogain after Input
-  moves, readouts after silence (see `CHANGELOG.md`).
+- macOS: a control's hover highlight clears when the pointer leaves the editor (it stayed lit until the pointer
+  came back).
+- Same sound, controls and sessions as 1.2.0, which brought the new engine on OpenPluginSDK (Rust) and the Windows
+  and Linux downloads (VST3, CLAP, LV2). Sessions from 1.0 on open unchanged.
 
 ## Download
 
-From the [1.2.0 release](https://github.com/MistaMin/DualSone/releases/tag/v1.2.0) or the OpenGrid Plugin Manager:
+From the [1.2.1 release](https://github.com/MistaMin/DualSone/releases/tag/v1.2.1) or the OpenGrid Plugin Manager:
 
 | Platform | File | Formats |
 |---|---|---|
-| macOS 11 or later, Apple silicon and Intel | [DualSone-1.2.0-macos.pkg](https://github.com/MistaMin/DualSone/releases/download/v1.2.0/DualSone-1.2.0-macos.pkg) | VST3, AU, CLAP, LV2, AAX |
-| Windows 10 or later, 64-bit | [DualSone-1.2.0-windows-x64-setup.exe](https://github.com/MistaMin/DualSone/releases/download/v1.2.0/DualSone-1.2.0-windows-x64-setup.exe) | VST3, CLAP, LV2 |
-| Linux x86_64, glibc 2.34 or later (Ubuntu 22.04 and later) | [DualSone-1.2.0-linux-x86_64.tar.gz](https://github.com/MistaMin/DualSone/releases/download/v1.2.0/DualSone-1.2.0-linux-x86_64.tar.gz) | VST3, CLAP, LV2 |
+| macOS 11 or later, Apple silicon and Intel | [DualSone-1.2.1-macos.pkg](https://github.com/MistaMin/DualSone/releases/download/v1.2.1/DualSone-1.2.1-macos.pkg) | VST3, AU, CLAP, LV2, AAX |
+| Windows 10 or later, 64-bit | [DualSone-1.2.1-windows-x64-setup.exe](https://github.com/MistaMin/DualSone/releases/download/v1.2.1/DualSone-1.2.1-windows-x64-setup.exe) | VST3, CLAP, LV2 |
+| Linux x86_64, glibc 2.34 or later (Ubuntu 22.04 and later) | [DualSone-1.2.1-linux-x86_64.tar.gz](https://github.com/MistaMin/DualSone/releases/download/v1.2.1/DualSone-1.2.1-linux-x86_64.tar.gz) | VST3, CLAP, LV2 |
 
 The macOS installer lets you pick the formats; it is signed with Developer ID and notarized by Apple, and the
 AAX is signed with PACE for Pro Tools. The Windows installer installs to the standard `Common Files` folders and
