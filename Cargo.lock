@@ -195,7 +195,7 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
 name = "openplugin"
-version = "1.0.0-beta"
+version = "1.0.0-beta.2"
 dependencies = [
  "openplugin-core",
  "openplugin-dri",
@@ -207,14 +207,14 @@ dependencies = [
 
 [[package]]
 name = "openplugin-core"
-version = "1.0.0-beta"
+version = "1.0.0-beta.2"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "openplugin-dri"
-version = "1.0.0-beta"
+version = "1.0.0-beta.2"
 dependencies = [
  "goodlookindri",
  "goodlookindri-shell",
@@ -226,7 +226,7 @@ dependencies = [
 
 [[package]]
 name = "openplugin-dsp"
-version = "1.0.0-beta"
+version = "1.0.0-beta.2"
 dependencies = [
  "openplugin-core",
  "rustfft",
@@ -235,14 +235,14 @@ dependencies = [
 
 [[package]]
 name = "openplugin-host"
-version = "1.0.0-beta"
+version = "1.0.0-beta.2"
 dependencies = [
  "openplugin-core",
 ]
 
 [[package]]
 name = "openplugin-targets"
-version = "1.0.0-beta"
+version = "1.0.0-beta.2"
 dependencies = [
  "openplugin-core",
  "openplugin-dri",
@@ -251,9 +251,10 @@ dependencies = [
 
 [[package]]
 name = "openplugin-testing"
-version = "1.0.0-beta"
+version = "1.0.0-beta.2"
 dependencies = [
  "openplugin-core",
+ "openplugin-host",
 ]
 
 [[package]]
