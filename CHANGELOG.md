@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Built on OpenPluginSDK 25de1de; sound, parameters and sessions are unchanged.
+- Fixed (VST3): an offline render starts on the session's settings, where the first moments could run on the defaults,
+  and no raw input gets into a render.
+- Fixed (VST3 on Linux): a typed value shows in the editor at once while the host is stopped.
+
 ## 1.2.1 (2026-11-29)
 
 - Fixed (macOS): a control's hover highlight stayed lit after the pointer left the editor. Built on OpenPluginSDK
