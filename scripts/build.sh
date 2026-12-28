@@ -8,7 +8,7 @@
 set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SDK="$(cd "$ROOT/../../Dependencies/OpenPluginSDK" && pwd)"
-SDK_REV=25de1deb0037b96461c349d450dd8ddb7ddd43c2
+SDK_REV=1461b363e0dd6d16690b1566cc026bda49b611e3
 
 find_sdk() { # env override, then folder names under nearby Dependencies or SDKs folders
   if [ -n "$1" ] && [ -d "$1" ]; then echo "$1"; return 0; fi
