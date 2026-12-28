@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Built on OpenPluginSDK 25de1de; sound, parameters and sessions are unchanged.
+- Built on OpenPluginSDK 1461b36; sound, parameters and sessions are unchanged.
 - Fixed (VST3): an offline render starts on the session's settings, where the first moments could run on the defaults,
   and no raw input gets into a render.
 - Fixed (VST3 on Linux): a typed value shows in the editor at once while the host is stopped.
